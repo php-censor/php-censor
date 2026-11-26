@@ -244,15 +244,20 @@ class GithubBuild extends GitBuild
             if (\in_array($this->getSource(), Build::$pullRequestSources, true)) {
                 $pullRequestId = $this->getExtra('pull_request_number');
 
-                $cmd = 'cd "%s" && git checkout -b php-censor/'
+                $cmd = 'cd %s && git checkout -b php-censor/'
                     . $this->getId()
-                    . ' %s && git pull -q --no-edit origin pull/%s/head';
+                    . ' %s && git pull -q --no-edit origin %s';
 
                 if (!empty($extra['git_ssh_wrapper'])) {
                     $cmd = 'export GIT_SSH="' . $extra['git_ssh_wrapper'] . '" && ' . $cmd;
                 }
 
-                $success = $builder->executeCommand($cmd, $cloneTo, $this->getBranch(), $pullRequestId);
+                $success = $builder->executeCommand(
+                    $cmd,
+                    \escapeshellarg($cloneTo),
+                    \escapeshellarg($this->getBranch()),
+                    \escapeshellarg('pull/' . $pullRequestId . '/head')
+                );
             }
         } catch (\Throwable $ex) {
             $success = false;
