@@ -36,11 +36,6 @@ class BuildWorker
     final public const JOB_TYPE_STOP_FLAG = 'php-censor.stop-flag';
 
     /**
-     * Seconds to wait for a job when reserving it.
-     */
-    private const RESERVE_TIMEOUT = 5;
-
-    /**
      * If this variable changes to false, the worker will stop after the current build.
      */
     private bool $canRun = true;
@@ -237,12 +232,12 @@ class BuildWorker
     }
 
     /**
-     * Reserves the next job without blocking the loop (and the periodical work) forever.
+     * Reserves the next job, or re-subscribes after a lost connection.
      */
     protected function reserveJob(): ?Job
     {
         try {
-            return $this->pheanstalk->reserveWithTimeout(self::RESERVE_TIMEOUT);
+            return $this->pheanstalk->reserve();
         } catch (\Throwable $e) {
             $this->logger->error(
                 \sprintf('Unable to reserve a job from the queue tube "%s": %s', $this->queueTube, $e->getMessage())
@@ -268,9 +263,6 @@ class BuildWorker
         }
     }
 
-    /**
-     * Rewinds the loop (to let the periodical work run) when no job is ready in the queue tube.
-     */
     protected function canForceRewindLoop(): bool
     {
         if (!$this->subscribed) {
@@ -281,7 +273,7 @@ class BuildWorker
         }
 
         try {
-            return null === $this->pheanstalk->peekReady();
+            $this->pheanstalk->peekReady();
         } catch (\Throwable $e) {
             $this->logger->warning(\sprintf('Unable to peek the queue tube "%s": %s', $this->queueTube, $e->getMessage()));
 
@@ -289,6 +281,8 @@ class BuildWorker
 
             return true;
         }
+
+        return false;
     }
 
     protected function canRunPeriodicalWork(): bool

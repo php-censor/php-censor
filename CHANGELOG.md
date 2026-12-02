@@ -15,21 +15,18 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/) a
   Psalm 7, Infection 0.35, PHP_CodeSniffer 4, PHPMD 3.
 - Emails are sent with Symfony Mailer instead of SwiftMailer (abandoned). The `email_settings` config is unchanged:
   `smtp_encryption: ssl` is implicit TLS, `smtp_encryption: tls` is mandatory STARTTLS, no encryption is plain SMTP.
-- The `php-censor/common` library (which required `symfony/mailer ^5.4`) is now part of the application
-  (`src/Common`, same `PHPCensor\Common\` namespace; only PHP 8.2+ deprecation fixes).
+- `php-censor/common` upgraded to 2.0 (PHP 8.4+, `symfony/mailer` 7.4, `psr/container` 2).
 - Phinx 0.16 is configured to keep the Phinx 0.12 schema defaults used by the existing migrations
   (signed primary keys, NOT NULL columns). On a new installation, MySQL tables are created with the `utf8mb4`
   charset and PostgreSQL primary keys as identity columns.
 
 ### Fixed
 
-- Worker watched the "default" queue tube for the "is a job ready?" check (since Pheanstalk 4) instead of the
-  configured one, and did not recover from a lost queue connection.
+- Worker: ported to Pheanstalk 8. It uses and watches only the configured tube, and re-subscribes after a lost
+  queue connection (Pheanstalk 8 silently reconnects on the "default" tube).
 - `Request::get()` (removed in Symfony 8) replaced in `Controller::getParam()`, same lookup order.
 - **[PhpCsFixer]** Report parsing adapted to the `sebastian/diff` 7+ API (the `get*()` getters were removed).
-- Webhooks always failed with HTTP 500 (`Controller::handleAction()` return type did not allow the webhook arrays).
 - Sending an email outside of a build (password reset) no longer fails on a missing build logger.
-- Invalid `app/periodical.yml` triggered a `TypeError` while logging the error.
 - PHP 8.4/8.5 deprecations (implicitly nullable parameters, `${var}` interpolation, `E_STRICT`,
   `PDO::MYSQL_ATTR_INIT_COMMAND`, `is_dir(null)`, `null` array offsets).
 

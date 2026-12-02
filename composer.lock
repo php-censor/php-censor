@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "08541d2c2cec54c46ae124bdee4f1ea2",
+    "content-hash": "4c581834ab0c84771f23a130f736cc36",
     "packages": [
         {
             "name": "cakephp/chronos",
@@ -1221,6 +1221,76 @@
                 "source": "https://github.com/pheanstalk/pheanstalk/tree/v8.0.2"
             },
             "time": "2025-11-11T13:49:01+00:00"
+        },
+        {
+            "name": "php-censor/common",
+            "version": "2.0.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/php-censor/common.git",
+                "reference": "171dd404b06091cc173bf26b6115ccbf4b9a95ff"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/php-censor/common/zipball/171dd404b06091cc173bf26b6115ccbf4b9a95ff",
+                "reference": "171dd404b06091cc173bf26b6115ccbf4b9a95ff",
+                "shasum": ""
+            },
+            "require": {
+                "ext-json": "*",
+                "php": ">=8.4.0",
+                "psr/container": "^2.0",
+                "symfony/mailer": "~7.4.0"
+            },
+            "require-dev": {
+                "friendsofphp/php-cs-fixer": "^3.90",
+                "infection/infection": "^0.35",
+                "php-parallel-lint/php-parallel-lint": "^1.4",
+                "phpmd/phpmd": "^3.0",
+                "phpunit/phpunit": "^13.0",
+                "rector/rector": "^2.2",
+                "vimeo/psalm": "^7.0"
+            },
+            "type": "library",
+            "extra": {
+                "platform": {
+                    "php": "8.4.*"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "PHPCensor\\Common\\": "src"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "BSD-2-Clause"
+            ],
+            "authors": [
+                {
+                    "name": "Dmitry Khomutov",
+                    "email": "poisoncorpsee@gmail.com",
+                    "homepage": "https://corpsee.com",
+                    "role": "PHP Censor developer"
+                }
+            ],
+            "description": "PHP Censor Common Library",
+            "homepage": "https://php-censor.info",
+            "keywords": [
+                "ci",
+                "ci-server",
+                "continuous integration",
+                "open-source",
+                "php",
+                "php-censor",
+                "self-hosted",
+                "testing"
+            ],
+            "support": {
+                "issues": "https://github.com/php-censor/common/issues",
+                "source": "https://github.com/php-censor/common"
+            },
+            "time": "2026-12-01T04:11:47+00:00"
         },
         {
             "name": "pimple/pimple",
@@ -3057,35 +3127,39 @@
         },
         {
             "name": "symfony/mailer",
-            "version": "v8.1.12",
+            "version": "v7.4.24",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/mailer.git",
-                "reference": "535515ab0bdc7efbfb7161fe23c6bf7434e26b93"
+                "reference": "19470de2526c9d5cdb136c5574e504024f523882"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/mailer/zipball/535515ab0bdc7efbfb7161fe23c6bf7434e26b93",
-                "reference": "535515ab0bdc7efbfb7161fe23c6bf7434e26b93",
+                "url": "https://api.github.com/repos/symfony/mailer/zipball/19470de2526c9d5cdb136c5574e504024f523882",
+                "reference": "19470de2526c9d5cdb136c5574e504024f523882",
                 "shasum": ""
             },
             "require": {
                 "egulias/email-validator": "^2.1.10|^3|^4",
-                "php": ">=8.4.1",
+                "php": ">=8.2",
                 "psr/event-dispatcher": "^1",
                 "psr/log": "^1|^2|^3",
-                "symfony/event-dispatcher": "^7.4|^8.0",
-                "symfony/mime": "^7.4|^8.0",
+                "symfony/event-dispatcher": "^6.4|^7.0|^8.0",
+                "symfony/mime": "^7.2|^8.0",
                 "symfony/service-contracts": "^2.5|^3"
             },
             "conflict": {
-                "symfony/http-client-contracts": "<2.5"
+                "symfony/http-client-contracts": "<2.5",
+                "symfony/http-kernel": "<6.4",
+                "symfony/messenger": "<6.4",
+                "symfony/mime": "<6.4",
+                "symfony/twig-bridge": "<6.4"
             },
             "require-dev": {
-                "symfony/console": "^7.4|^8.0",
-                "symfony/http-client": "^7.4|^8.0",
-                "symfony/messenger": "^7.4|^8.0",
-                "symfony/twig-bridge": "^7.4|^8.0"
+                "symfony/console": "^6.4|^7.0|^8.0",
+                "symfony/http-client": "^6.4|^7.0|^8.0",
+                "symfony/messenger": "^6.4|^7.0|^8.0",
+                "symfony/twig-bridge": "^6.4|^7.0|^8.0"
             },
             "type": "library",
             "autoload": {
@@ -3113,7 +3187,7 @@
             "description": "Helps sending emails",
             "homepage": "https://symfony.com",
             "support": {
-                "source": "https://github.com/symfony/mailer/tree/v8.1.12"
+                "source": "https://github.com/symfony/mailer/tree/v7.4.24"
             },
             "funding": [
                 {
@@ -3133,7 +3207,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-11-24T18:01:43+00:00"
+            "time": "2026-11-24T17:14:14+00:00"
         },
         {
             "name": "symfony/mime",

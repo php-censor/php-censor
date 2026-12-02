@@ -17,11 +17,6 @@ class TestController extends Controller
     public function init(): void
     {
     }
-
-    public function data(): array
-    {
-        return ['status' => 'ok'];
-    }
 }
 
 class ControllerTest extends TestCase
@@ -95,12 +90,6 @@ class ControllerTest extends TestCase
         $controller = $this->createController(new Request(['param5' => 'value5']));
 
         self::assertEquals('value5', $controller->handleAction('getParam', ['param5']));
-    }
-
-    public function testHandleActionReturningArray(): void
-    {
-        // Webhook actions return arrays (see WebhookController::handleAction()).
-        self::assertEquals(['status' => 'ok'], $this->controller->handleAction('data', []));
     }
 
     public function testHasActionSuccess(): void
