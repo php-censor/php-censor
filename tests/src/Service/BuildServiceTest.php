@@ -17,6 +17,8 @@ use PHPCensor\Store\EnvironmentStore;
 use PHPCensor\Store\ProjectStore;
 use PHPCensor\StoreRegistry;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
+use Symfony\Component\Yaml\Exception\ParseException;
 
 /**
  * Unit tests for the ProjectService class.
@@ -279,5 +281,32 @@ class BuildServiceTest extends TestCase
 
         $build->setId(22);
         self::assertEquals(true, $service->deleteBuild($build));
+    }
+
+    public function testCreatePeriodicalBuildsWithInvalidConfigLogsError(): void
+    {
+        $configPath = APP_DIR . 'periodical.yml';
+        if (\file_exists($configPath)) {
+            self::markTestSkipped('"app/periodical.yml" already exists.');
+        }
+
+        \file_put_contents($configPath, "projects: [invalid\n");
+
+        try {
+            $logger = $this->createMock(LoggerInterface::class);
+            $logger
+                ->expects($this->once())
+                ->method('error')
+                ->with(
+                    $this->stringContains('Invalid periodical builds config'),
+                    $this->callback(
+                        fn (array $context): bool => ($context['exception'] ?? null) instanceof ParseException
+                    )
+                );
+
+            $this->testedService->createPeriodicalBuilds($logger);
+        } finally {
+            \unlink($configPath);
+        }
     }
 }

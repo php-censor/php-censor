@@ -139,7 +139,7 @@ class BuildService
                         'Invalid periodical builds config ("app/periodical.yml")! Exception: %s',
                         $e->getMessage()
                     ),
-                    $e
+                    ['exception' => $e]
                 );
 
                 return;
