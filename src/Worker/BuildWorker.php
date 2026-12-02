@@ -79,6 +79,8 @@ class BuildWorker
     protected function runWorker(): void
     {
         $this->pheanstalk->watchOnly($this->queueTube);
+        // peekReady() checks the used tube.
+        $this->pheanstalk->useTube($this->queueTube);
 
         while ($this->canRun) {
             if ($this->canPeriodicalWork &&
@@ -199,15 +201,16 @@ class BuildWorker
         }
     }
 
+    /**
+     * Rewinds the loop when no job is ready, so that reserve() does not block the periodical work.
+     */
     protected function canForceRewindLoop(): bool
     {
         try {
-            $this->pheanstalk->peekReady();
+            return null === $this->pheanstalk->peekReady();
         } catch (\Throwable) {
             return true;
         }
-
-        return false;
     }
 
     protected function canRunPeriodicalWork(): bool
