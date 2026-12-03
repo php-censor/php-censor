@@ -263,6 +263,9 @@ class BuildWorker
         }
     }
 
+    /**
+     * Rewinds the loop when no job is ready, so that reserve() does not block the periodical work.
+     */
     protected function canForceRewindLoop(): bool
     {
         if (!$this->subscribed) {
@@ -278,11 +281,7 @@ class BuildWorker
             $this->logger->warning(\sprintf('Unable to peek the queue tube "%s": %s', $this->queueTube, $e->getMessage()));
 
             $this->resubscribe();
-
-            return true;
         }
-
-        return false;
     }
 
     protected function canRunPeriodicalWork(): bool
