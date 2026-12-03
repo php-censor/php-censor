@@ -131,37 +131,40 @@ class GitBuild extends TypedBuild
     protected function cloneBySsh(Builder $builder, $cloneTo)
     {
         $keyFile       = $this->writeSshKey();
-        $gitSshWrapper = $this->writeSshWrapper($keyFile);
+        $gitSshWrapper = null;
 
-        // Do the git clone:
-        $cmd = 'cd .. && git clone --recursive ';
+        try {
+            $gitSshWrapper = $this->writeSshWrapper($keyFile);
 
-        $buildSettings = $builder->getConfig('build_settings');
-        if ($buildSettings && isset($buildSettings['clone_depth']) && (0 < (int)$buildSettings['clone_depth'])) {
-            $cmd .= ' --depth ' . \intval($buildSettings['clone_depth']) . ' ';
+            // Do the git clone:
+            $cmd = 'cd .. && git clone --recursive ';
+
+            $buildSettings = $builder->getConfig('build_settings');
+            if ($buildSettings && isset($buildSettings['clone_depth']) && (0 < (int)$buildSettings['clone_depth'])) {
+                $cmd .= ' --depth ' . \intval($buildSettings['clone_depth']) . ' ';
+            }
+
+            $cmd .= ' -b %s %s %s';
+            $cmd = 'export GIT_SSH="' . $gitSshWrapper . '" && ' . $cmd;
+
+            $success = $builder->executeCommand(
+                $cmd,
+                \escapeshellarg($this->getBranch()),
+                \escapeshellarg($this->getCloneUrl()),
+                \escapeshellarg($cloneTo),
+            );
+
+            if ($success) {
+                $extra = [
+                    'git_ssh_wrapper' => $gitSshWrapper
+                ];
+
+                $success = $this->postCloneSetup($builder, $cloneTo, $extra);
+            }
+        } finally {
+            // Remove the key file and git wrapper, even when the clone throws:
+            $this->removeTemporaryFiles($keyFile, $gitSshWrapper);
         }
-
-        $cmd .= ' -b %s %s %s';
-        $cmd = 'export GIT_SSH="' . $gitSshWrapper . '" && ' . $cmd;
-
-        $success = $builder->executeCommand(
-            $cmd,
-            \escapeshellarg($this->getBranch()),
-            \escapeshellarg($this->getCloneUrl()),
-            \escapeshellarg($cloneTo),
-        );
-
-        if ($success) {
-            $extra = [
-                'git_ssh_wrapper' => $gitSshWrapper
-            ];
-
-            $success = $this->postCloneSetup($builder, $cloneTo, $extra);
-        }
-
-        // Remove the key file and git wrapper:
-        \unlink($keyFile);
-        \unlink($gitSshWrapper);
 
         return $success;
     }

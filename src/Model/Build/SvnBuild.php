@@ -138,20 +138,22 @@ class SvnBuild extends TypedBuild
      */
     protected function cloneBySsh(Builder $builder, $cloneTo)
     {
-        $cmd        = $this->svnCommand . ' %s %s';
         $keyFile    = $this->writeSshKey();
-        $sshWrapper = $this->writeSshWrapper($keyFile);
-        $cmd        = 'export SVN_SSH="' . $sshWrapper . '" && ' . $cmd;
+        $sshWrapper = null;
 
-        $success = $builder->executeCommand(
-            $cmd,
-            \escapeshellarg($this->getCloneUrl()),
-            \escapeshellarg($cloneTo)
-        );
+        try {
+            $sshWrapper = $this->writeSshWrapper($keyFile);
+            $cmd        = 'export SVN_SSH="' . $sshWrapper . '" && ' . $this->svnCommand . ' %s %s';
 
-        // Remove the key file and svn wrapper:
-        \unlink($keyFile);
-        \unlink($sshWrapper);
+            $success = $builder->executeCommand(
+                $cmd,
+                \escapeshellarg($this->getCloneUrl()),
+                \escapeshellarg($cloneTo)
+            );
+        } finally {
+            // Remove the key file and svn wrapper, even when the export throws:
+            $this->removeTemporaryFiles($keyFile, $sshWrapper);
+        }
 
         return $success;
     }

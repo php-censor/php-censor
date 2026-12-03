@@ -93,21 +93,23 @@ class HgBuild extends Build
     {
         $keyFile = $this->writeSshKey();
 
-        // Do the hg clone:
-        $cmd     = 'hg clone --ssh "ssh -i ' . $keyFile . '" %s %s -r %s';
-        $success = $builder->executeCommand(
-            $cmd,
-            \escapeshellarg($this->getCloneUrl()),
-            \escapeshellarg($cloneTo),
-            \escapeshellarg($this->getBranch())
-        );
+        try {
+            // Not the git/svn wrapper: its StrictHostKeyChecking=no would drop the host key checking hg relies on.
+            $success = $builder->executeCommand(
+                'hg clone --ssh %s %s %s -r %s',
+                \escapeshellarg('ssh -i ' . \escapeshellarg($keyFile)),
+                \escapeshellarg($this->getCloneUrl()),
+                \escapeshellarg($cloneTo),
+                \escapeshellarg($this->getBranch())
+            );
 
-        if ($success) {
-            $success = $this->postCloneSetup($builder, $cloneTo);
+            if ($success) {
+                $success = $this->postCloneSetup($builder, $cloneTo);
+            }
+        } finally {
+            // Remove the key file, even when the clone throws:
+            $this->removeTemporaryFiles($keyFile);
         }
-
-        // Remove the key file:
-        \unlink($keyFile);
 
         return $success;
     }

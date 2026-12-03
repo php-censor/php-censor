@@ -11,6 +11,7 @@ use PHPCensor\Builder;
 use PHPCensor\Exception\HttpException;
 use PHPCensor\Common\Exception\InvalidArgumentException;
 use PHPCensor\Helper\Lang;
+use PHPCensor\Helper\SshKey;
 use PHPCensor\Model\Base\Build as BaseBuild;
 use PHPCensor\Plugin\PhpParallelLint;
 use PHPCensor\Store\BuildErrorStore;
@@ -520,13 +521,26 @@ class Build extends BaseBuild
     {
         $tempKeyFile = \tempnam(\sys_get_temp_dir(), 'key_');
 
-        \file_put_contents($tempKeyFile, $this->getProject()->getSshPrivateKey());
+        // tempnam() creates the file with 0600 permissions, as required by ssh.
+        \file_put_contents($tempKeyFile, SshKey::normalizePrivateKey($this->getProject()->getSshPrivateKey()));
 
         return $tempKeyFile;
     }
 
     /**
-     * Create an SSH wrapper script for Svn to use, to disable host key checking, etc.
+     * Remove the SSH key file and wrapper script written for a clone.
+     */
+    protected function removeTemporaryFiles(?string ...$files): void
+    {
+        foreach ($files as $file) {
+            if (null !== $file && \is_file($file)) {
+                \unlink($file);
+            }
+        }
+    }
+
+    /**
+     * Create an SSH wrapper script for git and svn to use, to disable host key checking, etc.
      *
      * @param string $keyFile
      *
@@ -536,16 +550,19 @@ class Build extends BaseBuild
     {
         $sshFlags = '-o CheckHostIP=no -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -o PasswordAuthentication=no';
 
-        // Write out the wrapper script for this build:
+        // -i rather than "-o IdentityFile=": ssh would split a path with spaces in an -o option.
+        $identityFile = \escapeshellarg($keyFile);
+
+        // Write out the wrapper script for this build ("$@" keeps the arguments of git/hg/svn as they are):
         $script = <<<OUT
 #!/bin/sh
-ssh {$sshFlags} -o IdentityFile={$keyFile} $*
+exec ssh {$sshFlags} -i {$identityFile} "\$@"
 
 OUT;
         $tempShFile = \tempnam(\sys_get_temp_dir(), 'sh_');
 
         \file_put_contents($tempShFile, $script);
-        \shell_exec('chmod +x "' . $tempShFile . '"');
+        \chmod($tempShFile, 0700);
 
         return $tempShFile;
     }
