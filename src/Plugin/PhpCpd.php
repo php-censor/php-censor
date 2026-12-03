@@ -87,7 +87,7 @@ class PhpCpd extends Plugin implements ZeroConfigPluginInterface
         $this->builder->logExecOutput(true);
 
         $lastOutput = $this->builder->getLastOutput();
-        if (\str_contains($lastLine, '--names-exclude')) {
+        if (\str_contains($lastOutput, '--names-exclude')) {
             $ignore = $ignoreForNewVersion;
         }
 
