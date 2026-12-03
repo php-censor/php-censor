@@ -32,13 +32,13 @@ class ServiceTest extends TestCase
 
         $this->configuration = $this->createStub(ConfigurationInterface::class);
         $databaseManager     = $this
-            ->getMockBuilder(DatabaseManager::class)
+            ->getStubBuilder(DatabaseManager::class)
             ->setConstructorArgs([$this->configuration])
-            ->getMock();
+            ->getStub();
         $this->storeRegistry = $this
-            ->getMockBuilder(StoreRegistry::class)
+            ->getStubBuilder(StoreRegistry::class)
             ->setConstructorArgs([$databaseManager])
-            ->getMock();
+            ->getStub();
     }
 
     public function testBuildBuiltinProvider(): void

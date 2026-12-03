@@ -37,14 +37,14 @@ class ControllerTest extends TestCase
         $this->configuration = $configuration = new Configuration('');
 
         $databaseManager = $this
-            ->getMockBuilder(DatabaseManager::class)
+            ->getStubBuilder(DatabaseManager::class)
             ->setConstructorArgs([$configuration])
-            ->getMock();
+            ->getStub();
 
         $this->storeRegistry = $this
-            ->getMockBuilder(StoreRegistry::class)
+            ->getStubBuilder(StoreRegistry::class)
             ->setConstructorArgs([$databaseManager])
-            ->getMock();
+            ->getStub();
 
         $this->controller = $this->createController(new Request());
     }

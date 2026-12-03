@@ -33,27 +33,27 @@ class CreateAdminCommandTest extends TestCase
 
         $this->configuration   = $this->createStub(ConfigurationInterface::class);
         $this->databaseManager = $this
-            ->getMockBuilder(DatabaseManager::class)
+            ->getStubBuilder(DatabaseManager::class)
             ->setConstructorArgs([$this->configuration])
-            ->getMock();
+            ->getStub();
         $storeRegistry = $this
-            ->getMockBuilder(StoreRegistry::class)
+            ->getStubBuilder(StoreRegistry::class)
             ->setConstructorArgs([$this->databaseManager])
-            ->getMock();
-        $this->logger = $this->getMockBuilder(Logger::class)
+            ->getStub();
+        $this->logger = $this->getStubBuilder(Logger::class)
             ->setConstructorArgs(['logger'])
-            ->getMock();
+            ->getStub();
         $userStore = $this
-            ->getMockBuilder(UserStore::class)
+            ->getStubBuilder(UserStore::class)
             ->setConstructorArgs([$this->databaseManager, $storeRegistry])
-            ->getMock();
+            ->getStub();
 
         $this->command = new CreateAdminCommand($this->configuration, $this->databaseManager, $storeRegistry, $this->logger, $userStore);
 
         $this->helper = $this
-            ->getMockBuilder(QuestionHelper::class)
+            ->getStubBuilder(QuestionHelper::class)
             ->onlyMethods(['ask'])
-            ->getMock();
+            ->getStub();
 
         $this->application = new Application();
     }

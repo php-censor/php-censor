@@ -42,33 +42,33 @@ class BuildServiceTest extends TestCase
     {
         $this->configuration   = $this->createStub(ConfigurationInterface::class);
         $this->databaseManager = $this
-            ->getMockBuilder(DatabaseManager::class)
+            ->getStubBuilder(DatabaseManager::class)
             ->setConstructorArgs([$this->configuration])
-            ->getMock();
+            ->getStub();
         $this->storeRegistry = $this
-            ->getMockBuilder(StoreRegistry::class)
+            ->getStubBuilder(StoreRegistry::class)
             ->setConstructorArgs([$this->databaseManager])
-            ->getMock();
+            ->getStub();
         $this->buildStore = $this
-            ->getMockBuilder(BuildStore::class)
+            ->getStubBuilder(BuildStore::class)
             ->setConstructorArgs([$this->databaseManager, $this->storeRegistry])
-            ->getMock();
+            ->getStub();
         $this->buildStore
             ->method('save')
             ->willReturnArgument(0);
 
         $this->environmentStore = $this
-            ->getMockBuilder(EnvironmentStore::class)
+            ->getStubBuilder(EnvironmentStore::class)
             ->setConstructorArgs([$this->databaseManager, $this->storeRegistry])
-            ->getMock();
+            ->getStub();
         $this->environmentStore
             ->method('getByProjectId')
             ->willReturn(['items' => [], 'count' => 0]);
 
         $projectStore = $this
-            ->getMockBuilder(ProjectStore::class)
+            ->getStubBuilder(ProjectStore::class)
             ->setConstructorArgs([$this->databaseManager, $this->storeRegistry])
-            ->getMock();
+            ->getStub();
 
         $this->buildFactory = new BuildFactory(
             $this->configuration,
@@ -87,10 +87,10 @@ class BuildServiceTest extends TestCase
     public function testExecute_CreateBasicBuild(): void
     {
         $project = $this
-            ->getMockBuilder(Project::class)
+            ->getStubBuilder(Project::class)
             ->setConstructorArgs([$this->storeRegistry])
             ->onlyMethods(['getEnvironmentStore'])
-            ->getMock();
+            ->getStub();
 
         $project
             ->method('getEnvironmentStore')
@@ -167,10 +167,10 @@ class BuildServiceTest extends TestCase
     private function createProjectForCommitterTest(): Project
     {
         $project = $this
-            ->getMockBuilder(Project::class)
+            ->getStubBuilder(Project::class)
             ->setConstructorArgs([$this->storeRegistry])
             ->onlyMethods(['getEnvironmentStore'])
-            ->getMock();
+            ->getStub();
 
         $project
             ->method('getEnvironmentStore')
@@ -185,10 +185,10 @@ class BuildServiceTest extends TestCase
     public function testExecute_CreateBuildWithExtra(): void
     {
         $project = $this
-            ->getMockBuilder(Project::class)
+            ->getStubBuilder(Project::class)
             ->setConstructorArgs([$this->storeRegistry])
             ->onlyMethods(['getEnvironmentStore'])
-            ->getMock();
+            ->getStub();
 
         $project
             ->method('getEnvironmentStore')
@@ -263,9 +263,9 @@ class BuildServiceTest extends TestCase
             ->willReturn(true);
 
         $projectStore = $this
-            ->getMockBuilder(ProjectStore::class)
+            ->getStubBuilder(ProjectStore::class)
             ->setConstructorArgs([$this->databaseManager, $this->storeRegistry])
-            ->getMock();
+            ->getStub();
 
         $service = new BuildService(
             $this->configuration,

@@ -65,18 +65,18 @@ class PhpUnitTest extends TestCase
 
     protected function getPluginBuilder(array $options = []): MockBuilder
     {
-        $configuration   = $this->createMock(ConfigurationInterface::class);
+        $configuration   = $this->createStub(ConfigurationInterface::class);
         $databaseManager = $this
-            ->getMockBuilder(DatabaseManager::class)
+            ->getStubBuilder(DatabaseManager::class)
             ->setConstructorArgs([$configuration])
-            ->getMock();
+            ->getStub();
 
         $storeRegistry = new StoreRegistry($databaseManager);
 
         $build = $this
-            ->getMockBuilder(Build::class)
+            ->getStubBuilder(Build::class)
             ->setConstructorArgs([$storeRegistry])
-            ->getMock();
+            ->getStub();
 
         $build
             ->method('getId')
@@ -86,18 +86,18 @@ class PhpUnitTest extends TestCase
             ->method('getProjectId')
             ->willReturn(1);
 
-        $logger = $this->getMockBuilder(Logger::class)
+        $logger = $this->getStubBuilder(Logger::class)
             ->setConstructorArgs(['Test'])
             ->onlyMethods(['addRecord'])
-            ->getMock();
-        $buildLogger = $this->getMockBuilder(BuildLogger::class)
+            ->getStub();
+        $buildLogger = $this->getStubBuilder(BuildLogger::class)
             ->setConstructorArgs([$logger, $build])
-            ->getMock();
+            ->getStub();
 
-        $builder = $this->getMockBuilder(Builder::class)
+        $builder = $this->getStubBuilder(Builder::class)
             ->setConstructorArgs([$configuration, $databaseManager, $storeRegistry, $build, $buildLogger])
             ->onlyMethods(['executeCommand'])
-            ->getMock();
+            ->getStub();
 
         return $this->getMockBuilder(PhpUnit::class)->setConstructorArgs(
             [$builder, $build, $options]

@@ -32,20 +32,20 @@ class BuildTest extends TestCase
 
     protected function setUp(): void
     {
-        $configuration   = $this->createMock(ConfigurationInterface::class);
+        $configuration   = $this->createStub(ConfigurationInterface::class);
         $this->databaseManager = $this
-            ->getMockBuilder(DatabaseManager::class)
+            ->getStubBuilder(DatabaseManager::class)
             ->setConstructorArgs([$configuration])
-            ->getMock();
+            ->getStub();
         $this->storeRegistry = $this
-            ->getMockBuilder(StoreRegistry::class)
+            ->getStubBuilder(StoreRegistry::class)
             ->setConstructorArgs([$this->databaseManager])
-            ->getMock();
+            ->getStub();
 
         $projectStore = $this
-            ->getMockBuilder(ProjectStore::class)
+            ->getStubBuilder(ProjectStore::class)
             ->setConstructorArgs([$this->databaseManager, $this->storeRegistry])
-            ->getMock();
+            ->getStub();
 
         $this->projectService = new ProjectService($this->storeRegistry, $projectStore);
     }
@@ -191,10 +191,10 @@ class BuildTest extends TestCase
 
         $configuration = $this->createStub(ConfigurationInterface::class);
 
-        $stub = $this->getMockBuilder(GitBuild::class)
+        $stub = $this->getStubBuilder(GitBuild::class)
             ->setConstructorArgs([$configuration, $this->storeRegistry])
             ->onlyMethods(['getProject', 'getCommitId', 'getBranch'])
-            ->getMock();
+            ->getStub();
 
         $stub->method('getProject')
             ->willReturn($project);
@@ -221,10 +221,10 @@ class BuildTest extends TestCase
 
         $configuration = $this->createStub(ConfigurationInterface::class);
 
-        $stub = $this->getMockBuilder(GithubBuild::class)
+        $stub = $this->getStubBuilder(GithubBuild::class)
             ->setConstructorArgs([$configuration, $this->storeRegistry])
             ->onlyMethods(['getProject', 'getCommitId', 'getBranch', 'getTag'])
-            ->getMock();
+            ->getStub();
 
         $stub->method('getProject')
             ->willReturn($project);
@@ -268,10 +268,10 @@ class BuildTest extends TestCase
 
         $configuration = $this->createStub(ConfigurationInterface::class);
 
-        $stub = $this->getMockBuilder(GitlabBuild::class)
+        $stub = $this->getStubBuilder(GitlabBuild::class)
             ->setConstructorArgs([$configuration, $this->storeRegistry])
             ->onlyMethods(['getProject', 'getCommitId', 'getBranch'])
-            ->getMock();
+            ->getStub();
 
         $stub->method('getProject')
             ->willReturn($project);
@@ -306,10 +306,10 @@ class BuildTest extends TestCase
 
         $configuration = $this->createStub(ConfigurationInterface::class);
 
-        $stub = $this->getMockBuilder(GogsBuild::class)
+        $stub = $this->getStubBuilder(GogsBuild::class)
             ->setConstructorArgs([$configuration, $this->storeRegistry])
             ->onlyMethods(['getProject', 'getCommitId', 'getBranch'])
-            ->getMock();
+            ->getStub();
 
         $stub->method('getProject')
             ->willReturn($project);

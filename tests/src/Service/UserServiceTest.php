@@ -32,18 +32,18 @@ class UserServiceTest extends TestCase
     {
         $this->configuration   = $this->createStub(ConfigurationInterface::class);
         $this->databaseManager = $this
-            ->getMockBuilder(DatabaseManager::class)
+            ->getStubBuilder(DatabaseManager::class)
             ->setConstructorArgs([$this->configuration])
-            ->getMock();
+            ->getStub();
         $this->storeRegistry = $this
-            ->getMockBuilder(StoreRegistry::class)
+            ->getStubBuilder(StoreRegistry::class)
             ->setConstructorArgs([$this->databaseManager])
-            ->getMock();
+            ->getStub();
 
         $this->userStore = $this
-            ->getMockBuilder(UserStore::class)
+            ->getStubBuilder(UserStore::class)
             ->setConstructorArgs([$this->databaseManager, $this->storeRegistry])
-            ->getMock();
+            ->getStub();
         $this->userStore
             ->method('save')
             ->willReturnArgument(0);

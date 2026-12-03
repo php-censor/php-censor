@@ -22,7 +22,7 @@ class PharTest extends TestCase
 
     protected function getPlugin(array $options = []): Plugin
     {
-        $builder = $this->createMock(Builder::class);
+        $builder = $this->createStub(Builder::class);
 
         $builder
             ->method('interpolate')

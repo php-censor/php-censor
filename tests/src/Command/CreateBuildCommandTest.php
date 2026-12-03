@@ -35,33 +35,33 @@ class CreateBuildCommandTest extends TestCase
 
         $this->configuration   = $this->createStub(ConfigurationInterface::class);
         $this->databaseManager = $this
-            ->getMockBuilder(DatabaseManager::class)
+            ->getStubBuilder(DatabaseManager::class)
             ->setConstructorArgs([$this->configuration])
-            ->getMock();
+            ->getStub();
         $storeRegistry = $this
-            ->getMockBuilder(StoreRegistry::class)
+            ->getStubBuilder(StoreRegistry::class)
             ->setConstructorArgs([$this->databaseManager])
-            ->getMock();
+            ->getStub();
 
-        $this->logger = $this->getMockBuilder(Logger::class)
+        $this->logger = $this->getStubBuilder(Logger::class)
             ->setConstructorArgs(['logger'])
-            ->getMock();
+            ->getStub();
         $project  = $this
-            ->getMockBuilder(Project::class)
+            ->getStubBuilder(Project::class)
             ->setConstructorArgs([$storeRegistry])
-            ->getMock();
+            ->getStub();
 
         $projectStore = $this
-            ->getMockBuilder(ProjectStore::class)
+            ->getStubBuilder(ProjectStore::class)
             ->setConstructorArgs([$this->databaseManager, $storeRegistry])
-            ->getMock();
+            ->getStub();
         $projectStore->method('getById')
             ->willReturnMap([
                 [1, 'read', $project],
                 [2, 'read', null],
             ]);
 
-        $buildService = $this->createMock(BuildService::class);
+        $buildService = $this->createStub(BuildService::class);
 
         $expectedCalls = [
             [$project, null, null, null, null, null],

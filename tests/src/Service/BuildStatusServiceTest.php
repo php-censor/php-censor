@@ -28,15 +28,15 @@ class BuildStatusServiceTest extends TestCase
 
     protected function setUp(): void
     {
-        $configuration   = $this->createMock(ConfigurationInterface::class);
+        $configuration   = $this->createStub(ConfigurationInterface::class);
         $databaseManager = $this
-            ->getMockBuilder(DatabaseManager::class)
+            ->getStubBuilder(DatabaseManager::class)
             ->setConstructorArgs([$configuration])
-            ->getMock();
+            ->getStub();
         $this->storeRegistry = $this
-            ->getMockBuilder(StoreRegistry::class)
+            ->getStubBuilder(StoreRegistry::class)
             ->setConstructorArgs([$databaseManager])
-            ->getMock();
+            ->getStub();
 
         $project = new Project($this->storeRegistry);
         $project->setId(3);
@@ -119,10 +119,10 @@ class BuildStatusServiceTest extends TestCase
     protected function getProjectMock(?int $prevBuildId = null, bool $setProject = true): Project
     {
         $project = $this
-            ->getMockBuilder(Project::class)
+            ->getStubBuilder(Project::class)
             ->setConstructorArgs([$this->storeRegistry])
             ->onlyMethods(['getLatestBuild'])
-            ->getMock();
+            ->getStub();
 
         $prevBuild = ($prevBuildId) ? $this->getBuild($prevBuildId, false) : null;
 

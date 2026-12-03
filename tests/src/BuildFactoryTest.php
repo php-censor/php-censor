@@ -40,19 +40,19 @@ class BuildFactoryTest extends TestCase
         $this->configuration = new Configuration('');
 
         $this->databaseManager = $this
-            ->getMockBuilder(DatabaseManager::class)
+            ->getStubBuilder(DatabaseManager::class)
             ->setConstructorArgs([$this->configuration])
-            ->getMock();
+            ->getStub();
 
         $this->storeRegistry = $this
-            ->getMockBuilder(StoreRegistry::class)
+            ->getStubBuilder(StoreRegistry::class)
             ->setConstructorArgs([$this->databaseManager])
-            ->getMock();
+            ->getStub();
 
         $this->projectStore = $this
-            ->getMockBuilder(ProjectStore::class)
+            ->getStubBuilder(ProjectStore::class)
             ->setConstructorArgs([$this->databaseManager, $this->storeRegistry])
-            ->getMock();
+            ->getStub();
 
         $this->factory = new BuildFactory($this->configuration, $this->storeRegistry);
     }
@@ -71,8 +71,7 @@ class BuildFactoryTest extends TestCase
     {
         $this->storeRegistry
             ->method('get')
-            ->with('Project')
-            ->willReturn($this->projectStore);
+            ->willReturnMap([['Project', $this->projectStore]]);
 
         $rawBuild = new Build($this->storeRegistry, []);
         $build = $this->factory->getBuild($rawBuild);
@@ -85,15 +84,13 @@ class BuildFactoryTest extends TestCase
     {
         $this->storeRegistry
             ->method('get')
-            ->with('Project')
-            ->willReturn($this->projectStore);
+            ->willReturnMap([['Project', $this->projectStore]]);
 
         $rawBuild = new Build($this->storeRegistry, ['project_id' => 10]);
 
         $this->projectStore
             ->method('getById')
-            ->with(10)
-            ->willReturn(new Project($this->storeRegistry, ['type' => $buildType]));
+            ->willReturnMap([[10, new Project($this->storeRegistry, ['type' => $buildType])]]);
 
         $build = $this->factory->getBuild($rawBuild);
 
@@ -122,21 +119,19 @@ class BuildFactoryTest extends TestCase
         $rawBuild = new Build($this->storeRegistry, ['project_id' => 10]);
 
         $buildStore = $this
-            ->getMockBuilder(BuildStore::class)
+            ->getStubBuilder(BuildStore::class)
             ->setConstructorArgs([$this->databaseManager, $this->storeRegistry])
-            ->getMock();
+            ->getStub();
 
         $build = new Build($this->storeRegistry, ['id' => 222]);
 
         $buildStore
             ->method('getById')
-            ->with(20)
-            ->willReturn($build);
+            ->willReturnMap([[20, $build]]);
 
         $this->storeRegistry
             ->method('get')
-            ->with('Build')
-            ->willReturn($buildStore);
+            ->willReturnMap([['Build', $buildStore]]);
 
         $buildByFactory = $this->factory->getBuildById(20);
 
@@ -146,19 +141,17 @@ class BuildFactoryTest extends TestCase
     public function testGetBuildByIdWithEmptyBuild(): void
     {
         $buildStore = $this
-            ->getMockBuilder(BuildStore::class)
+            ->getStubBuilder(BuildStore::class)
             ->setConstructorArgs([$this->databaseManager, $this->storeRegistry])
-            ->getMock();
+            ->getStub();
 
         $buildStore
             ->method('getById')
-            ->with(20)
-            ->willReturn(null);
+            ->willReturnMap([[20, null]]);
 
         $this->storeRegistry
             ->method('get')
-            ->with('Build')
-            ->willReturn($buildStore);
+            ->willReturnMap([['Build', $buildStore]]);
 
         $buildByFactory = $this->factory->getBuildById(20);
 

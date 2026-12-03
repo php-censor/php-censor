@@ -75,7 +75,7 @@ class CopyBuildTest extends TestCase
     protected function getPlugin(array $options = []): Plugin
     {
         /** @var Builder|MockObject $builder */
-        $builder = $this->createMock(Builder::class);
+        $builder = $this->createStub(Builder::class);
 
         $executor = new CommandExecutor($this->createStub(BuildLogger::class), '');
 

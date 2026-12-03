@@ -26,25 +26,25 @@ class BuildInterpolatorTest extends TestCase
     {
         parent::setUp();
 
-        $configuration   = $this->createMock(ConfigurationInterface::class);
+        $configuration   = $this->createStub(ConfigurationInterface::class);
         $databaseManager = $this
-            ->getMockBuilder(DatabaseManager::class)
+            ->getStubBuilder(DatabaseManager::class)
             ->setConstructorArgs([$configuration])
-            ->getMock();
+            ->getStub();
         $this->storeRegistry = $this
-            ->getMockBuilder(StoreRegistry::class)
+            ->getStubBuilder(StoreRegistry::class)
             ->setConstructorArgs([$databaseManager])
-            ->getMock();
+            ->getStub();
 
         $secretStore = $this
-            ->getMockBuilder(SecretStore::class)
+            ->getStubBuilder(SecretStore::class)
             ->setConstructorArgs([$databaseManager, $this->storeRegistry])
-            ->getMock();
+            ->getStub();
 
         $environmentStore = $this
-            ->getMockBuilder(EnvironmentStore::class)
+            ->getStubBuilder(EnvironmentStore::class)
             ->setConstructorArgs([$databaseManager, $this->storeRegistry])
-            ->getMock();
+            ->getStub();
 
         $this->testedInterpolator = new BuildInterpolator($environmentStore, $secretStore);
     }

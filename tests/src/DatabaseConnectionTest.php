@@ -12,7 +12,7 @@ class DatabaseConnectionTest extends TestCase
 {
     public function testConstructorWithNewPDO(): void
     {
-        $databaseConnection = new DatabaseConnection('sqlite::memory');
+        $databaseConnection = new DatabaseConnection('sqlite::memory:');
 
         self::assertInstanceOf(DatabaseConnection::class, $databaseConnection);
         self::assertInstanceOf(\PDO::class, $databaseConnection->getPdo());
@@ -34,6 +34,7 @@ class DatabaseConnectionTest extends TestCase
         $pdoConnection = $this->createMock(\PDO::class);
 
         $pdoConnection
+            ->expects($this->atLeastOnce())
             ->method('getAttribute')
             ->with(\PDO::ATTR_DRIVER_NAME)
             ->willReturn(DatabaseManager::MYSQL_TYPE);
@@ -54,6 +55,7 @@ class DatabaseConnectionTest extends TestCase
         $pdoConnection = $this->createMock(\PDO::class);
 
         $pdoConnection
+            ->expects($this->atLeastOnce())
             ->method('getAttribute')
             ->with(\PDO::ATTR_DRIVER_NAME)
             ->willReturn(DatabaseManager::POSTGRESQL_TYPE);
@@ -75,11 +77,13 @@ class DatabaseConnectionTest extends TestCase
         $pdoConnection = $this->createMock(\PDO::class);
 
         $pdoConnection
+            ->expects($this->atLeastOnce())
             ->method('getAttribute')
             ->with(\PDO::ATTR_DRIVER_NAME)
             ->willReturn(DatabaseManager::POSTGRESQL_TYPE);
 
         $pdoConnection
+            ->expects($this->atLeastOnce())
             ->method('prepare')
             ->with(
                 'SELECT "test_table"."id","test", "date" FROM "test_table" WHERE "condition" > 2',
@@ -104,11 +108,13 @@ class DatabaseConnectionTest extends TestCase
         $pdoConnection = $this->createMock(\PDO::class);
 
         $pdoConnection
+            ->expects($this->atLeastOnce())
             ->method('getAttribute')
             ->with(\PDO::ATTR_DRIVER_NAME)
             ->willReturn(DatabaseManager::POSTGRESQL_TYPE);
 
         $pdoConnection
+            ->expects($this->atLeastOnce())
             ->method('lastInsertId')
             ->with('"test_table_id_seq"')
             ->willReturn('10');
@@ -127,11 +133,13 @@ class DatabaseConnectionTest extends TestCase
         $pdoConnection = $this->createMock(\PDO::class);
 
         $pdoConnection
+            ->expects($this->atLeastOnce())
             ->method('getAttribute')
             ->with(\PDO::ATTR_DRIVER_NAME)
             ->willReturn(DatabaseManager::POSTGRESQL_TYPE);
 
         $pdoConnection
+            ->expects($this->atLeastOnce())
             ->method('lastInsertId')
             ->with('"sequence_test_table"')
             ->willReturn('10');
@@ -150,6 +158,7 @@ class DatabaseConnectionTest extends TestCase
         $pdoConnection = $this->createMock(\PDO::class);
 
         $pdoConnection
+            ->expects($this->atLeastOnce())
             ->method('getAttribute')
             ->with(\PDO::ATTR_DRIVER_NAME)
             ->willReturn(DatabaseManager::MYSQL_TYPE);
@@ -173,11 +182,13 @@ class DatabaseConnectionTest extends TestCase
         $pdoConnection = $this->createMock(\PDO::class);
 
         $pdoConnection
+            ->expects($this->atLeastOnce())
             ->method('getAttribute')
             ->with(\PDO::ATTR_DRIVER_NAME)
             ->willReturn(DatabaseManager::POSTGRESQL_TYPE);
 
         $pdoConnection
+            ->expects($this->atLeastOnce())
             ->method('exec')
             ->with('SELECT "test_table"."id","test", "date" FROM "test_table" WHERE "condition" > 2')
             ->willReturn($result);
@@ -199,11 +210,13 @@ class DatabaseConnectionTest extends TestCase
         $pdoConnection = $this->createMock(\PDO::class);
 
         $pdoConnection
+            ->expects($this->atLeastOnce())
             ->method('getAttribute')
             ->with(\PDO::ATTR_DRIVER_NAME)
             ->willReturn(DatabaseManager::POSTGRESQL_TYPE);
 
         $pdoConnection
+            ->expects($this->atLeastOnce())
             ->method('query')
             ->with('SELECT "test_table"."id","test", "date" FROM "test_table" WHERE "condition" > 2')
             ->willReturn($result);
@@ -222,7 +235,7 @@ class DatabaseConnectionTest extends TestCase
     #[\PHPUnit\Framework\Attributes\DataProvider('booleanResultDataProvider')]
     public function testBeginTransaction(bool $result): void
     {
-        $pdoConnection = $this->createMock(\PDO::class);
+        $pdoConnection = $this->createStub(\PDO::class);
 
         $pdoConnection
             ->method('beginTransaction')
@@ -237,7 +250,7 @@ class DatabaseConnectionTest extends TestCase
     #[\PHPUnit\Framework\Attributes\DataProvider('booleanResultDataProvider')]
     public function testCommit(bool $result): void
     {
-        $pdoConnection = $this->createMock(\PDO::class);
+        $pdoConnection = $this->createStub(\PDO::class);
 
         $pdoConnection
             ->method('commit')
@@ -252,7 +265,7 @@ class DatabaseConnectionTest extends TestCase
     #[\PHPUnit\Framework\Attributes\DataProvider('booleanResultDataProvider')]
     public function testRollback(bool $result): void
     {
-        $pdoConnection = $this->createMock(\PDO::class);
+        $pdoConnection = $this->createStub(\PDO::class);
 
         $pdoConnection
             ->method('rollback')
@@ -267,7 +280,7 @@ class DatabaseConnectionTest extends TestCase
     #[\PHPUnit\Framework\Attributes\DataProvider('booleanResultDataProvider')]
     public function testInTransaction(bool $result): void
     {
-        $pdoConnection = $this->createMock(\PDO::class);
+        $pdoConnection = $this->createStub(\PDO::class);
 
         $pdoConnection
             ->method('inTransaction')

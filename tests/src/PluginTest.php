@@ -81,18 +81,18 @@ class PluginTest extends TestCase
     {
         $this->currentDir = \rtrim(\realpath(__DIR__ . '/../data/builds/build_x/'), '/\\') . '/';
 
-        $this->builder = $this->createMock(Builder::class);
-        $this->build   = $this->createMock(Build::class);
+        $this->builder = $this->createStub(Builder::class);
+        $this->build   = $this->createStub(Build::class);
 
-        $configuration   = $this->createMock(ConfigurationInterface::class);
+        $configuration   = $this->createStub(ConfigurationInterface::class);
         $databaseManager = $this
-            ->getMockBuilder(DatabaseManager::class)
+            ->getStubBuilder(DatabaseManager::class)
             ->setConstructorArgs([$configuration])
-            ->getMock();
+            ->getStub();
         $this->storeRegistry = $this
-            ->getMockBuilder(StoreRegistry::class)
+            ->getStubBuilder(StoreRegistry::class)
             ->setConstructorArgs([$databaseManager])
-            ->getMock();
+            ->getStub();
 
         $buildStore = new BuildStore($databaseManager, $this->storeRegistry);
 
@@ -109,14 +109,14 @@ class PluginTest extends TestCase
             ->willReturn('commit_hash');
 
         $secretStore = $this
-            ->getMockBuilder(SecretStore::class)
+            ->getStubBuilder(SecretStore::class)
             ->setConstructorArgs([$databaseManager, $this->storeRegistry])
-            ->getMock();
+            ->getStub();
 
         $environmentStore = $this
-            ->getMockBuilder(EnvironmentStore::class)
+            ->getStubBuilder(EnvironmentStore::class)
             ->setConstructorArgs([$databaseManager, $this->storeRegistry])
-            ->getMock();
+            ->getStub();
 
         $interpolator = new BuildInterpolator($environmentStore, $secretStore);
         $interpolator->setupInterpolationVars($this->build, 'http://php-censor.local/', '1.0.0');

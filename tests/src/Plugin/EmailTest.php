@@ -39,31 +39,31 @@ class EmailTest extends TestCase
         $this->mailDelivered = true;
         $self                = $this;
 
-        $configuration   = $this->createMock(ConfigurationInterface::class);
+        $configuration   = $this->createStub(ConfigurationInterface::class);
         $databaseManager = $this
-            ->getMockBuilder(DatabaseManager::class)
+            ->getStubBuilder(DatabaseManager::class)
             ->setConstructorArgs([$configuration])
-            ->getMock();
+            ->getStub();
         $this->storeRegistry = $this
-            ->getMockBuilder(StoreRegistry::class)
+            ->getStubBuilder(StoreRegistry::class)
             ->setConstructorArgs([$databaseManager])
-            ->getMock();
+            ->getStub();
 
         $this->project = $this
-            ->getMockBuilder(Project::class)
+            ->getStubBuilder(Project::class)
             ->onlyMethods(['getTitle'])
             ->disableOriginalConstructor()
-            ->getMock();
+            ->getStub();
 
         $this->project
             ->method('getTitle')
             ->willReturn("Test-Project");
 
         $this->build = $this
-            ->getMockBuilder(Build::class)
+            ->getStubBuilder(Build::class)
             ->onlyMethods(['getLog', 'getStatus', 'getProject', 'getCommitterEmail'])
             ->disableOriginalConstructor()
-            ->getMock();
+            ->getStub();
 
         $this->build
             ->method('getLog')
@@ -84,22 +84,22 @@ class EmailTest extends TestCase
             ->willReturn('committer-email@example.com');
 
         $this->builder = $this
-            ->getMockBuilder(Builder::class)
+            ->getStubBuilder(Builder::class)
             ->onlyMethods(['log', 'logDebug', 'interpolate'])
             ->disableOriginalConstructor()
-            ->getMock();
+            ->getStub();
 
         $this->builder->buildPath = "/";
 
         $secretStore = $this
-            ->getMockBuilder(SecretStore::class)
+            ->getStubBuilder(SecretStore::class)
             ->setConstructorArgs([$databaseManager, $this->storeRegistry])
-            ->getMock();
+            ->getStub();
 
         $environmentStore = $this
-            ->getMockBuilder(EnvironmentStore::class)
+            ->getStubBuilder(EnvironmentStore::class)
             ->setConstructorArgs([$databaseManager, $this->storeRegistry])
-            ->getMock();
+            ->getStub();
 
         $interpolator = new BuildInterpolator($environmentStore, $secretStore);
 
@@ -111,8 +111,13 @@ class EmailTest extends TestCase
 
         $configuration
             ->method('get')
-            ->with('php-censor')
-            ->willReturn(['email_settings' => ['from_address' => "test-from-address@example.com"]]);
+            ->willReturnCallback(static function (string $key, mixed $default = null) {
+                if ('php-censor' === $key) {
+                    return ['email_settings' => ['from_address' => 'test-from-address@example.com']];
+                }
+
+                return $default;
+            });
     }
 
     protected function loadEmailPluginWithOptions(array $arrOptions = [], ?int $buildStatus = null, ?bool $mailDelivered = true): void
@@ -131,10 +136,10 @@ class EmailTest extends TestCase
         $self = $this;
 
         $this->testedEmailPlugin = $this
-            ->getMockBuilder(EmailPlugin::class)
+            ->getStubBuilder(EmailPlugin::class)
             ->onlyMethods(['sendEmail'])
             ->setConstructorArgs([$this->builder, $this->build, $arrOptions])
-            ->getMock();
+            ->getStub();
 
         $this->testedEmailPlugin
             ->method('sendEmail')
