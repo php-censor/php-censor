@@ -62,6 +62,14 @@ abstract class Controller
      */
     public function getParam(string $key, mixed $default = null)
     {
-        return $this->request->get($key, $default);
+        // Same lookup order as the former Request::get() (removed in Symfony 8): route attributes, query, then body.
+        // all() is used on purpose: InputBag::get() rejects non-scalar values (e.g. "field[]" arrays).
+        foreach ([$this->request->attributes, $this->request->query, $this->request->request] as $parameters) {
+            if ($parameters->has($key)) {
+                return $parameters->all()[$key];
+            }
+        }
+
+        return $default;
     }
 }

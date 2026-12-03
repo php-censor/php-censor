@@ -6,9 +6,10 @@ namespace PHPCensor\Worker;
 
 use DateTime;
 use Exception;
-use Monolog\Logger;
-use Pheanstalk\Job;
+use Monolog\Level;
 use Pheanstalk\Pheanstalk;
+use Pheanstalk\Values\Job;
+use Pheanstalk\Values\TubeName;
 use PHPCensor\Builder;
 use PHPCensor\BuildFactory;
 use PHPCensor\Common\Application\ConfigurationInterface;
@@ -40,6 +41,11 @@ class BuildWorker
     private bool $canRun = true;
 
     private readonly Pheanstalk $pheanstalk;
+
+    /**
+     * Whether the current queue connection uses and watches the configured tube.
+     */
+    private bool $subscribed = false;
 
     private int $lastPeriodical = 0;
 
@@ -78,7 +84,7 @@ class BuildWorker
 
     protected function runWorker(): void
     {
-        $this->pheanstalk->watchOnly($this->queueTube);
+        $this->subscribe();
 
         while ($this->canRun) {
             if ($this->canPeriodicalWork &&
@@ -92,7 +98,11 @@ class BuildWorker
                 continue;
             }
 
-            $job     = $this->pheanstalk->reserve();
+            $job = $this->reserveJob();
+            if (null === $job) {
+                continue;
+            }
+
             $jobData = \json_decode($job->getData(), true);
 
             if (!$this->verifyJob($job)) {
@@ -148,7 +158,7 @@ class BuildWorker
             $secretStore = $this->storeRegistry->get('Secret');
 
             // Logging relevant to this build should be stored against the build itself.
-            $buildDbLog = new BuildDBLogHandler($secretStore, $buildStore, $build, Logger::DEBUG);
+            $buildDbLog = new BuildDBLogHandler($secretStore, $buildStore, $build, Level::Debug);
             $this->logger->pushHandler($buildDbLog);
 
             $buildLogger = new BuildLogger($this->logger, $build);
@@ -196,14 +206,79 @@ class BuildWorker
             $this->pheanstalk->delete($job);
         } catch (\Throwable $e) {
             $this->logger->warning($e->getMessage());
+
+            // The connection may have been lost: Pheanstalk would silently reconnect on the "default" tube.
+            $this->subscribed = false;
+        }
+    }
+
+    /**
+     * Uses (for peeking) and watches (for reserving) only the configured queue tube.
+     *
+     * Must be called again after a lost connection: Pheanstalk reconnects transparently, but the new connection
+     * is back on the "default" tube.
+     */
+    protected function subscribe(): void
+    {
+        $tube = new TubeName($this->queueTube);
+
+        $this->pheanstalk->useTube($tube);
+        $this->pheanstalk->watch($tube);
+        if ((string)$tube !== (string)TubeName::default()) {
+            $this->pheanstalk->ignore(TubeName::default());
+        }
+
+        $this->subscribed = true;
+    }
+
+    /**
+     * Reserves the next job, or re-subscribes after a lost connection.
+     */
+    protected function reserveJob(): ?Job
+    {
+        try {
+            return $this->pheanstalk->reserve();
+        } catch (\Throwable $e) {
+            $this->logger->error(
+                \sprintf('Unable to reserve a job from the queue tube "%s": %s', $this->queueTube, $e->getMessage())
+            );
+
+            $this->resubscribe();
+
+            return null;
+        }
+    }
+
+    protected function resubscribe(): void
+    {
+        $this->subscribed = false;
+
+        try {
+            $this->pheanstalk->disconnect();
+            $this->subscribe();
+        } catch (\Throwable $e) {
+            $this->logger->error(\sprintf('Unable to reconnect to the queue: %s', $e->getMessage()));
+
+            \sleep(5);
         }
     }
 
     protected function canForceRewindLoop(): bool
     {
+        if (!$this->subscribed) {
+            $this->resubscribe();
+            if (!$this->subscribed) {
+                return true;
+            }
+        }
+
         try {
             $this->pheanstalk->peekReady();
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            $this->logger->warning(\sprintf('Unable to peek the queue tube "%s": %s', $this->queueTube, $e->getMessage()));
+
+            $this->resubscribe();
+
             return true;
         }
 
