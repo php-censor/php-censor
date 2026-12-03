@@ -1,12 +1,10 @@
 #!/bin/sh
 set -eo pipefail
 
-ENVSUBST_VARS='$DB_HOST $DB_PORT $DB_TYPE $DB_NAME $DB_USER $DB_PASSWORD $SITE_URL $SMTP_FROM $SMTP_HOST $SMTP_PORT $SMTP_USER $SMTP_PASSWORD $SMTP_DEFAULT_TO $SMTP_ENCRYPT $BEANSTALK_HOST $BEANSTALK_QUEUE_NAME $GITHUB_TOKEN'
-
 # Check external services (db, queue) on ready
 wait_for_external_services() {
-    local BEANSTALK_DEFAULT_PORT="11300"
-    while ! ( nc -w 2 -z "$DB_HOST" "$DB_PORT" && nc -w 2 -z "$BEANSTALK_HOST" "$BEANSTALK_DEFAULT_PORT" )
+    local QUEUE_DEFAULT_PORT="${QUEUE_PORT:-11300}"
+    while ! ( nc -w 2 -z "$DB_HOST" "$DB_PORT" && nc -w 2 -z "$QUEUE_HOST" "$QUEUE_DEFAULT_PORT" )
     do
         echo "Wait for db and queue"
         sleep 2
@@ -50,8 +48,10 @@ is_installed() {
 main() {
     parse_args
 
+    # The config is not rendered: "%env(VAR)%" placeholders are resolved by the application
+    # at runtime from the environment variables provided to the container.
     if [ ! -f ./app/config.yml ]; then
-        envsubst "$ENVSUBST_VARS" < /config.tmpl.yml > ./app/config.yml
+        cp /config.tmpl.yml ./app/config.yml
     fi
 
     wait_for_external_services

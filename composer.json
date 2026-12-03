@@ -71,6 +71,7 @@
         "symfony/cache":                   "~7.4.0",
         "symfony/mailer":                  "~7.4.0",
         "symfony/mime":                    "~7.4.0",
+        "symfony/dotenv":                  "~7.4.0",
         "psr/log":                         "^3.0",
         "monolog/monolog":                 "^3.9",
         "pimple/pimple":                   "^3.5",

@@ -100,7 +100,13 @@ php-censor:
       side: left
     last_builds:
       side: right
-```
+  ```
+
+Environment variables
+---------------------
+
+Sensitive and environment-specific values can be injected directly into `config.yml` using the `%env(VAR)%` syntax
+(see [Environment variables](environment_variables.md)).
 
 PHP executable for builds
 -------------------------

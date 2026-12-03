@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use PHPCensor\Configuration;
 use PHPCensor\DatabaseManager;
+use PHPCensor\Environment\EnvLoader;
 use PHPCensor\Helper\Lang;
 use PHPCensor\StoreRegistry;
 use Symfony\Component\HttpFoundation\Cookie;
@@ -17,6 +18,8 @@ const APP_DIR = ROOT_DIR . 'app/';
 const RUNTIME_DIR = ROOT_DIR . 'runtime/';
 
 require_once ROOT_DIR . 'vendor/autoload.php';
+
+EnvLoader::load(ROOT_DIR);
 
 $configurationPath = APP_DIR . 'config.yml';
 $configuration = new Configuration($configurationPath);

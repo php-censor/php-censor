@@ -1,33 +1,40 @@
+# PHP Censor configuration template for Docker.
+#
+# Copied to "app/config.yml" by the container entrypoint on the first start.
+# Values are resolved at runtime from real environment variables ("%env(VAR)%"
+# syntax, see docs/en/environment_variables.md). Defaults are provided by the
+# Dockerfile "ENV" instructions and overridden by docker-compose "environment"/"env_file".
 php-censor:
   database:
     servers:
       read:
-        - host: '$DB_HOST'
-          port: $DB_PORT
+        - host:     '%env(DB_HOST)%'
+          port:     '%env(int:DB_PORT)%'
       write:
-        - host: '$DB_HOST'
-          port: $DB_PORT
-    type: '$DB_TYPE'
-    name: '$DB_NAME'
-    username: '$DB_USER'
-    password: '$DB_PASSWORD'
+        - host:     '%env(DB_HOST)%'
+          port:     '%env(int:DB_PORT)%'
+    type:     '%env(DB_TYPE)%'
+    name:     '%env(DB_NAME)%'
+    username: '%env(DB_USER)%'
+    password: '%env(DB_PASSWORD)%'
   language: en
   per_page: 10
-  url: '$SITE_URL'
+  url: '%env(APP_URL)%'
   email_settings:
-    from_address: '$SMTP_FROM'
-    smtp_address: '$SMTP_HOST'
-    smtp_port: $SMTP_PORT
-    smtp_username: '$SMTP_USER'
-    smtp_password: '$SMTP_PASSWORD'
-    default_mailto_address: '$SMTP_DEFAULT_TO'
-    smtp_encryption: '$SMTP_ENCRYPT'
+    from_address: '%env(default::SMTP_FROM)%'
+    smtp_address: '%env(default::SMTP_HOST)%'
+    smtp_port: '%env(default::SMTP_PORT)%'
+    smtp_username: '%env(default::SMTP_USER)%'
+    smtp_password: '%env(default::SMTP_PASSWORD)%'
+    default_mailto_address: '%env(default::SMTP_DEFAULT_TO)%'
+    smtp_encryption: '%env(default::SMTP_ENCRYPT)%'
   queue:
-    host: '$BEANSTALK_HOST'
-    name: '$BEANSTALK_QUEUE_NAME'
-    lifetime: 600
+    host:     '%env(QUEUE_HOST)%'
+    port:     '%env(int:QUEUE_PORT)%'
+    name:     '%env(QUEUE_NAME)%'
+    lifetime: '%env(int:QUEUE_LIFETIME)%'
   github:
-    token: '$GITHUB_TOKEN'
+    token: '%env(default::GITHUB_TOKEN)%'
     comments:
       commit: false
       pull_request: false
