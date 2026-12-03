@@ -178,9 +178,9 @@ class InstallCommand extends Command
         $output->writeln('Checking requirements...');
         $errors = false;
 
-        if (!(\version_compare(PHP_VERSION, '8.1.0') >= 0)) {
+        if (!(\version_compare(PHP_VERSION, '8.4.0') >= 0)) {
             $output->writeln('');
-            $output->writeln('<error>PHP Censor requires at least PHP 8.1! Installed PHP ' . PHP_VERSION . '</error>');
+            $output->writeln('<error>PHP Censor requires at least PHP 8.4! Installed PHP ' . PHP_VERSION . '</error>');
             $errors = true;
         }
 
