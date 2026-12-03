@@ -14,7 +14,7 @@ return RectorConfig::configure()
         InlineConstructorDefaultToPropertyRector::class,
         ExplicitNullableParamTypeRector::class,
     ])
-    ->withPhpSets(php81: true)
+    ->withPhpSets(php84: true)
     ->withPreparedSets(
         deadCode: true,
         //codeQuality: true,
