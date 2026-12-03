@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace PHPCensor\Worker;
 
 use DateTime;
-use Exception;
 use Monolog\Level;
+use Pheanstalk\Contract\PheanstalkManagerInterface;
+use Pheanstalk\Contract\PheanstalkPublisherInterface;
+use Pheanstalk\Contract\PheanstalkSubscriberInterface;
 use Pheanstalk\Pheanstalk;
 use Pheanstalk\Values\Job;
 use Pheanstalk\Values\TubeName;
@@ -40,7 +42,7 @@ class BuildWorker
      */
     private bool $canRun = true;
 
-    private readonly Pheanstalk $pheanstalk;
+    private readonly PheanstalkManagerInterface&PheanstalkSubscriberInterface&PheanstalkPublisherInterface $pheanstalk;
 
     /**
      * Whether the current queue connection uses and watches the configured tube.
@@ -276,11 +278,13 @@ class BuildWorker
         }
 
         try {
-            $this->pheanstalk->peekReady();
+            return null === $this->pheanstalk->peekReady();
         } catch (\Throwable $e) {
             $this->logger->warning(\sprintf('Unable to peek the queue tube "%s": %s', $this->queueTube, $e->getMessage()));
 
             $this->resubscribe();
+
+            return true;
         }
     }
 
