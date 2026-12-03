@@ -41,9 +41,10 @@ abstract class Controller
     }
 
     /**
-     * Handles an action on this controller and returns a Response object.
+     * Handles an action on this controller and returns a Response object (or a string, or an array of data for
+     * the webhooks, see WebhookController::handleAction()).
      */
-    public function handleAction(string $action, array $actionParams): Response|string
+    public function handleAction(string $action, array $actionParams): Response|string|array
     {
         $result = \call_user_func_array([$this, $action], $actionParams);
         if (!$result) {
