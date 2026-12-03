@@ -44,8 +44,9 @@ php-censor:
     rotate:    true
     max_files: 10
   ssh:
-    strength: 4096                  # SSH keys strength (default: 2048)
-    comment: admin@php-censor.info  # SSH keys comment (default: admin@php-censor)
+    type: ed25519                   # SSH keys type: ed25519 or rsa (default: ed25519, use rsa for old servers)
+    strength: 4096                  # RSA keys strength, ignored for ed25519 (default: 3072)
+    comment: '%PROJECT_TITLE%@%HOSTNAME%' # SSH keys comment, with the variables %PROJECT_TITLE% (spaces become "-") and %HOSTNAME% (host generating the key) (default: %PROJECT_TITLE%@php-censor)
   bitbucket:
     username: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
     app_password: 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
