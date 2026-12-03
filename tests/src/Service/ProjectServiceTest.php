@@ -309,6 +309,21 @@ class ProjectServiceTest extends TestCase
         self::assertEquals('bitbucket', $returnValue->getType());
     }
 
+    public function testExecuteUpdateProjectWithoutKeyOptionsKeepsTheKeys(): void
+    {
+        $project = new Project($this->storeRegistry);
+        $project->setSshPrivateKey('private');
+        $project->setSshPublicKey('public');
+
+        // The project edit form omits both keys when its private key field is left blank.
+        $returnValue = $this->testedService->updateProject($project, 'Test Project', 'github', 'vendor/project', [
+            'build_config' => 'config',
+        ]);
+
+        self::assertEquals('private', $returnValue->getSshPrivateKey());
+        self::assertEquals('public', $returnValue->getSshPublicKey());
+    }
+
     public function testExecuteEmptyPublicStatus(): void
     {
         $project = new Project($this->storeRegistry);
