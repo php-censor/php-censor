@@ -16,7 +16,6 @@ use PHPCensor\Plugin\Util\Executor;
 use PHPCensor\Plugin\Util\Factory as PluginFactory;
 use PHPCensor\Store\BuildErrorWriter;
 use PHPCensor\Store\BuildStore;
-use PHPCensor\Store\EnvironmentStore;
 use PHPCensor\Store\SecretStore;
 use Psr\Log\LoggerInterface;
 use Psr\Log\LogLevel;
@@ -77,8 +76,6 @@ class Builder
         $buildStore = $this->storeRegistry->get('Build');
         /** @var SecretStore $secretStore */
         $secretStore = $this->storeRegistry->get('Secret');
-        /** @var EnvironmentStore $environmentStore */
-        $environmentStore = $this->storeRegistry->get('Environment');
 
         $this->store = $buildStore;
 
@@ -98,7 +95,7 @@ class Builder
             $this->verbose
         );
 
-        $this->interpolator     = new BuildInterpolator($environmentStore, $secretStore);
+        $this->interpolator     = new BuildInterpolator($secretStore);
         $this->buildErrorWriter = new BuildErrorWriter(
             $this->configuration,
             $this->databaseManager,

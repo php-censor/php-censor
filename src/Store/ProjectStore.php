@@ -7,7 +7,6 @@ namespace PHPCensor\Store;
 use Exception;
 use PDO;
 use PHPCensor\Exception\HttpException;
-use PHPCensor\Model\Environment;
 use PHPCensor\Model\Project;
 use PHPCensor\Store;
 

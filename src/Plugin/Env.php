@@ -5,7 +5,7 @@ namespace PHPCensor\Plugin;
 use PHPCensor\Plugin;
 
 /**
- * Environment variable plugin
+ * Env variable plugin
  *
  * @package    PHP Censor
  * @subpackage Application
@@ -24,7 +24,7 @@ class Env extends Plugin
     }
 
     /**
-    * Adds the specified environment variables to the builder environment
+    * Adds the specified env variables to the builder env
     */
     public function execute()
     {
@@ -42,7 +42,7 @@ class Env extends Plugin
 
             if (!\putenv($this->builder->interpolate($envVar, true))) {
                 $success = false;
-                $this->builder->logFailure('Unable to set environment variable');
+                $this->builder->logFailure('Unable to set env variable');
             }
         }
 

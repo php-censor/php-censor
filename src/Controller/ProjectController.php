@@ -21,7 +21,6 @@ use PHPCensor\Store\ProjectStore;
 use PHPCensor\View;
 use PHPCensor\WebController;
 use PHPCensor\Helper\Branch;
-use PHPCensor\Store\EnvironmentStore;
 use PHPCensor\Common\Exception\RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 use PHPCensor\Form\Element\Csrf;
@@ -76,13 +75,11 @@ class ProjectController extends WebController
     public function ajaxBuilds(int $projectId): Response
     {
         $branch       = $this->getParam('branch', '');
-        $environment  = $this->getParam('environment', '');
         $page         = (int)$this->getParam('page', 1);
         $perPage      = (int)$this->getParam('per_page', 10);
         $builds       = $this->getLatestBuildsHtml(
             $projectId,
             $branch,
-            $environment,
             (($page - 1) * $perPage),
             $perPage
         );
@@ -103,7 +100,6 @@ class ProjectController extends WebController
     public function view(int $projectId): string
     {
         $branch      = $this->getParam('branch', '');
-        $environment = $this->getParam('environment', '');
         $page        = (int)$this->getParam('page', 1);
         $project     = $this->projectStore->getById($projectId);
 
@@ -114,7 +110,7 @@ class ProjectController extends WebController
         /** @var PHPCensor\Model\User $user */
         $user    = $this->getUser();
         $perPage = $user->getFinalPerPage($this->configuration);
-        $builds  = $this->getLatestBuildsHtml($projectId, $branch, $environment, (($page - 1) * $perPage), $perPage);
+        $builds  = $this->getLatestBuildsHtml($projectId, $branch, (($page - 1) * $perPage), $perPage);
         $pages   = ($builds[1] === 0)
             ? 1
             : (int)\ceil($builds[1] / $perPage);
@@ -128,14 +124,11 @@ class ProjectController extends WebController
         $this->view->project      = $project;
         $this->view->branch       = \urldecode((string) $branch);
         $this->view->branches     = $this->projectStore->getKnownBranches($projectId);
-        $this->view->environment  = \urldecode((string) $environment);
-        $this->view->environments = $project->getEnvironmentsNames();
         $this->view->page         = $page;
         $this->view->perPage      = $perPage;
         $this->view->paginator    = $this->getPaginatorHtml(
             $projectId,
             $branch,
-            $environment,
             $builds[1],
             $perPage,
             $page
@@ -145,9 +138,7 @@ class ProjectController extends WebController
         $this->layout->title    = $project->getTitle();
         $this->layout->subtitle = '';
 
-        if (!empty($this->view->environment)) {
-            $this->layout->subtitle = '<i class="fa fa-gear"></i> ' . $this->view->environment;
-        } elseif (!empty($this->view->branch)) {
+        if (!empty($this->view->branch)) {
             $this->layout->subtitle = '<i class="fa fa-code-fork"></i> ' . $this->view->branch;
         }
 
@@ -157,7 +148,6 @@ class ProjectController extends WebController
     protected function getPaginatorHtml(
         int $projectId,
         string $branch,
-        string $environment,
         int $total,
         int $perPage,
         int $page
@@ -168,10 +158,6 @@ class ProjectController extends WebController
         $params     = [];
         if (!empty($branch)) {
             $params['branch'] = $branch;
-        }
-
-        if (!empty($environment)) {
-            $params['environment'] = $environment;
         }
 
         $urlPattern = $urlPattern . '?' . \str_replace(
@@ -203,14 +189,9 @@ class ProjectController extends WebController
         $id    = $this->getParam('id');
         $debug = (bool)$this->getParam('debug', false);
 
-        $environment = null;
         $branch      = null;
 
         switch ($type) {
-            case 'environment':
-                $environment = $id;
-
-                break;
             case 'branch':
                 $branch = $id;
 
@@ -228,21 +209,10 @@ class ProjectController extends WebController
             ];
         }
 
-        $environmentId = null;
-        if ($environment) {
-            /** @var EnvironmentStore $environmentStore */
-            $environmentStore  = $this->storeRegistry->get('Environment');
-            $environmentObject = $environmentStore->getByNameAndProjectId($environment, $project->getId());
-            if ($environmentObject) {
-                $environmentId = $environmentObject->getId();
-            }
-        }
-
         /** @var PHPCensor\Model\User $user */
         $user  = $this->getUser();
         $build = $this->buildService->createBuild(
             $project,
-            $environmentId,
             '',
             $branch,
             null,
@@ -340,24 +310,14 @@ class ProjectController extends WebController
      *
      * @param int    $projectId
      * @param string $branch      A urldecoded branch name.
-     * @param string $environment A urldecoded environment name.
      * @param int    $start
      * @param int    $perPage
      *
      * @return array
      */
-    protected function getLatestBuildsHtml($projectId, $branch = '', $environment = '', $start = 0, $perPage = 10)
+    protected function getLatestBuildsHtml($projectId, $branch = '', $start = 0, $perPage = 10)
     {
         $criteria = ['project_id' => $projectId];
-
-        if (!empty($environment)) {
-            /** @var EnvironmentStore $environmentStore */
-            $environmentStore  = $this->storeRegistry->get('Environment');
-            $environmentObject = $environmentStore->getByNameAndProjectId($environment, $projectId);
-            if ($environmentObject) {
-                $criteria['environment_id'] = $environmentObject->getId();
-            }
-        }
 
         if (!empty($branch)) {
             $criteria['branch'] = $branch;
@@ -372,7 +332,6 @@ class ProjectController extends WebController
         }
 
         $view->builds           = $builds['items'];
-        $view->environmentStore = $this->storeRegistry->get('Environment');
         $view->user             = $this->getUser();
 
         return [
@@ -427,7 +386,6 @@ class ProjectController extends WebController
                 'default_branch'         => $defaultBranch ? $defaultBranch : Branch::getDefaultBranchName($type),
                 'default_branch_only'    => (bool)$this->getParam('default_branch_only', false),
                 'group'                  => $this->getParam('group_id', null),
-                'environments'           => $this->getParam('environments', null),
             ];
 
             /** @var PHPCensor\Model\User $user */
@@ -456,7 +414,6 @@ class ProjectController extends WebController
         $this->layout->subtitle = Lang::get('edit_project');
 
         $values                 = $project->getDataArray();
-        $values['environments'] = $project->getEnvironments();
 
         if (\in_array($values['type'], [
             Project::TYPE_GITHUB,
@@ -508,7 +465,6 @@ class ProjectController extends WebController
             'archived'               => (bool)$this->getParam('archived', false),
             'default_branch_only'    => (bool)$this->getParam('default_branch_only', false),
             'group'                  => $this->getParam('group_id', null),
-            'environments'           => isset($formValues['environments']) ? $formValues['environments'] : null,
         ];
 
         if ($defaultBranch) {
@@ -598,13 +554,6 @@ class ProjectController extends WebController
         $form->addField($field);
 
         $field = Form\Element\TextArea::create('build_config', Lang::get('build_config'), false);
-        $field->setClass('form-control')->setContainerClass('form-group');
-        $field->setRows(6);
-        $field->setValidator(new Form\Validator\Yaml());
-        $field->setDataTransformer(new Form\DataTransformer\Yaml());
-        $form->addField($field);
-
-        $field = Form\Element\TextArea::create('environments', Lang::get('environments_label'), false);
         $field->setClass('form-control')->setContainerClass('form-group');
         $field->setRows(6);
         $field->setValidator(new Form\Validator\Yaml());

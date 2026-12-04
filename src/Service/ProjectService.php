@@ -99,10 +99,6 @@ class ProjectService
         /** @var Project $project */
         $project = $this->projectStore->save($project);
 
-        if (\array_key_exists('environments', $options)) {
-            $project->setEnvironments($options['environments']);
-        }
-
         return $project;
     }
 

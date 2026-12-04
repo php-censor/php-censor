@@ -50,7 +50,6 @@ class BuildService
 
     public function createBuild(
         Project $project,
-        ?int $environmentId = null,
         string $commitId = '',
         ?string $branch = null,
         ?string $tag = null,
@@ -64,7 +63,6 @@ class BuildService
         $build->setCreateDate(new DateTime());
         $build->setProjectId($project->getId());
         $build->setStatusPending();
-        $build->setEnvironmentid($environmentId);
 
         if (\is_array($extra)) {
             $cleanExtra = [];
@@ -74,9 +72,6 @@ class BuildService
 
             $build->setExtra($cleanExtra);
         }
-
-        $branches = $project->getBranchesByEnvironment($environmentId);
-        $build->addExtraValue('branches', $branches);
 
         $build->setSource($source);
 
@@ -246,7 +241,6 @@ class BuildService
         $build->setCommitterEmail($originalBuild->getCommitterEmail());
         $build->setCommitMessage($originalBuild->getCommitMessage());
         $build->setExtra($originalBuild->getExtra());
-        $build->setEnvironmentId($originalBuild->getEnvironmentId());
         $build->setSource($source);
         $build->setUserId($originalBuild->getUserId());
         $build->setCreateDate(new DateTime());

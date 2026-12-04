@@ -46,7 +46,7 @@ class CommandExecutor implements CommandExecutorInterface
     ];
 
     /**
-     * Environment variables that should not be inherited
+     * Env variables that should not be inherited
      */
     private static array $blacklistEnvVars = [
         'PHP_SELF',

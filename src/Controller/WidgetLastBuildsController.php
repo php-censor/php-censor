@@ -51,7 +51,6 @@ class WidgetLastBuildsController extends WebController
         $view = new View('WidgetLastBuilds/update');
 
         $view->builds         = $builds;
-        $view->environmentStore = $this->storeRegistry->get('Environment');
         $this->view->timeline = $view->render();
 
         $response = new Response();
@@ -69,7 +68,6 @@ class WidgetLastBuildsController extends WebController
         }
 
         $this->view->builds           = $builds;
-        $this->view->environmentStore = $this->storeRegistry->get('Environment');
 
         $response = new Response();
         $response->setContent($this->view->render());

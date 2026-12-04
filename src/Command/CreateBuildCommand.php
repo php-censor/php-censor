@@ -19,7 +19,6 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use PHPCensor\Common\Exception\RuntimeException;
 use PHPCensor\Exception\HttpException;
-use PHPCensor\Store\EnvironmentStore;
 
 /**
  * @package    PHP Censor
@@ -52,7 +51,6 @@ class CreateBuildCommand extends Command
             ->addOption('branch', null, InputOption::VALUE_OPTIONAL, 'Branch to build')
             ->addOption('email', null, InputOption::VALUE_OPTIONAL, 'Committer email')
             ->addOption('message', null, InputOption::VALUE_OPTIONAL, 'Commit message')
-            ->addOption('environment', null, InputOption::VALUE_OPTIONAL, 'Build environment')
 
             ->setDescription('Create a build for a project');
     }
@@ -67,7 +65,6 @@ class CreateBuildCommand extends Command
         $projectId   = (int)$input->getArgument('project-id');
         $commitId    = $input->getOption('commit');
         $branch      = $input->getOption('branch');
-        $environment = $input->getOption('environment');
         $ciEmail     = $input->getOption('email');
         $ciMessage   = $input->getOption('message');
 
@@ -77,20 +74,9 @@ class CreateBuildCommand extends Command
             throw new InvalidArgumentException('Project does not exist: ' . $projectId);
         }
 
-        $environmentId = null;
-        if ($environment) {
-            /** @var EnvironmentStore $environmentStore */
-            $environmentStore  = $this->storeRegistry->get('Environment');
-            $environmentObject = $environmentStore->getByNameAndProjectId($environment, $project->getId());
-            if ($environmentObject) {
-                $environmentId = $environmentObject->getId();
-            }
-        }
-
         try {
             $this->buildService->createBuild(
                 $project,
-                $environmentId,
                 $commitId,
                 $branch,
                 null,

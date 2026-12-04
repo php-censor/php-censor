@@ -6,7 +6,6 @@ namespace PHPCensor\Helper;
 
 use Exception;
 use PHPCensor\Model\Build;
-use PHPCensor\Store\EnvironmentStore;
 use PHPCensor\Store\SecretStore;
 
 /**
@@ -21,7 +20,7 @@ class BuildInterpolator
 {
     /**
      * An array of key => value pairs that will be used for
-     * interpolation and environment variables
+     * interpolation and env variables
      *
      * @var mixed[]
      *
@@ -30,7 +29,6 @@ class BuildInterpolator
     private array $interpolationVars = [];
 
     public function __construct(
-        private readonly EnvironmentStore $environmentStore,
         private readonly SecretStore $secretStore
     ) {
     }
@@ -57,17 +55,6 @@ class BuildInterpolator
         $this->interpolationVars['%BUILD_LINK%']      = $url . 'build/view/' . $build->getId();
         $this->interpolationVars['%BRANCH%']          = $build->getBranch();
         $this->interpolationVars['%BRANCH_LINK%']     = $build->getBranchLink();
-
-        $environmentId = $build->getEnvironmentId();
-        $environment   = null;
-        if ($environmentId) {
-            $environmentObject = $this->environmentStore->getById($environmentId);
-            if ($environmentObject) {
-                $environment = $environmentObject->getName();
-            }
-        }
-
-        $this->interpolationVars['%ENVIRONMENT%']    = $environment;
         $this->interpolationVars['%SYSTEM_VERSION%'] = $applicationVersion;
 
         \putenv('PHP_CENSOR=1');
@@ -84,7 +71,6 @@ class BuildInterpolator
         \putenv('PHP_CENSOR_BUILD_LINK=' . $this->interpolationVars['%BUILD_LINK%']);
         \putenv('PHP_CENSOR_BRANCH=' . $this->interpolationVars['%BRANCH%']);
         \putenv('PHP_CENSOR_BRANCH_LINK=' . $this->interpolationVars['%BRANCH_LINK%']);
-        \putenv('PHP_CENSOR_ENVIRONMENT=' . $this->interpolationVars['%ENVIRONMENT%']);
         \putenv('PHP_CENSOR_SYSTEM_VERSION=' . $this->interpolationVars['%SYSTEM_VERSION%']);
     }
 

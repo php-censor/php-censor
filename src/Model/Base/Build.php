@@ -57,7 +57,6 @@ class Build extends Model
         'committer_email'        => null,
         'commit_message'         => null,
         'extra'                  => [],
-        'environment_id'         => null,
         'source'                 => Build::SOURCE_UNKNOWN,
         'user_id'                => null,
         'errors_total'           => null,
@@ -74,7 +73,6 @@ class Build extends Model
         'start_date'            => 'datetime',
         'finish_date'           => 'datetime',
         'extra'                 => 'array',
-        'environment_id'        => 'integer',
         'source'                => 'integer',
         'user_id'               => 'integer',
         'errors_total'          => 'integer',
@@ -281,16 +279,6 @@ class Build extends Model
         unset($extra[$name]);
 
         return $this->setExtra($extra);
-    }
-
-    public function getEnvironmentId(): ?int
-    {
-        return $this->getDataItem('environment_id');
-    }
-
-    public function setEnvironmentId(?int $value): bool
-    {
-        return $this->setDataItem('environment_id', $value);
     }
 
     public function getSource(): ?int

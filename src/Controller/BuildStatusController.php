@@ -277,7 +277,6 @@ class BuildStatusController extends WebController
 
         $this->view->builds           = $builds;
         $this->view->project          = $project;
-        $this->view->environmentStore = $this->storeRegistry->get('Environment');
 
         return $this->view->render();
     }

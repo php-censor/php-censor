@@ -106,7 +106,6 @@ class BasePostgresTestCase extends TestCase
         $this->connection->exec('DROP TABLE IF EXISTS "build_errors"');
         $this->connection->exec('DROP TABLE IF EXISTS "build_metas"');
         $this->connection->exec('DROP TABLE IF EXISTS "builds"');
-        $this->connection->exec('DROP TABLE IF EXISTS "environments"');
         $this->connection->exec('DROP TABLE IF EXISTS "projects"');
         $this->connection->exec('DROP TABLE IF EXISTS "project_groups"');
         $this->connection->exec('DROP TABLE IF EXISTS "secrets"');
