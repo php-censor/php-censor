@@ -76,16 +76,13 @@ class BuildServiceTest extends TestCase
 
     public function testExecute_CreateBasicBuild(): void
     {
-        $project = $this
-            ->getStubBuilder(Project::class)
-            ->setConstructorArgs([$this->storeRegistry])
-            ->getStub();
+        $project = new Project($this->storeRegistry);
 
         $project->setType('github');
         $project->setDefaultBranch('master');
         $project->setId(101);
 
-        $returnValue = $this->testedService->createBuild($project, null);
+        $returnValue = $this->testedService->createBuild($project);
 
         self::assertEquals(101, $returnValue->getProjectId());
         self::assertEquals(Build::STATUS_PENDING, $returnValue->getStatus());
@@ -94,7 +91,7 @@ class BuildServiceTest extends TestCase
         self::assertNull($returnValue->getLog());
         self::assertEquals(null, $returnValue->getCommitMessage());
         self::assertNull($returnValue->getCommitterEmail());
-        self::assertEquals(['branches' => []], $returnValue->getExtra());
+        self::assertEquals([], $returnValue->getExtra());
         self::assertEquals('master', $returnValue->getBranch());
         self::assertInstanceOf('DateTime', $returnValue->getCreateDate());
         self::assertEquals('', $returnValue->getCommitId());
@@ -105,7 +102,6 @@ class BuildServiceTest extends TestCase
     {
         $returnValue = $this->testedService->createBuild(
             $this->createProjectForCommitterTest(),
-            null,
             '123',
             'testbranch',
             null,
@@ -135,7 +131,6 @@ class BuildServiceTest extends TestCase
     {
         $returnValue = $this->testedService->createBuild(
             $this->createProjectForCommitterTest(),
-            null,
             '123',
             'testbranch',
             null,
@@ -151,10 +146,7 @@ class BuildServiceTest extends TestCase
 
     private function createProjectForCommitterTest(): Project
     {
-        $project = $this
-            ->getStubBuilder(Project::class)
-            ->setConstructorArgs([$this->storeRegistry])
-            ->getStub();
+        $project = new Project($this->storeRegistry);
 
         $project->setType('hg');
         $project->setId(101);
@@ -164,10 +156,7 @@ class BuildServiceTest extends TestCase
 
     public function testExecute_CreateBuildWithExtra(): void
     {
-        $project = $this
-            ->getStubBuilder(Project::class)
-            ->setConstructorArgs([$this->storeRegistry])
-            ->getStub();
+        $project = new Project($this->storeRegistry);
 
         $project->setType('bitbucket');
         $project->setDefaultBranch('master');
@@ -175,7 +164,6 @@ class BuildServiceTest extends TestCase
 
         $returnValue = $this->testedService->createBuild(
             $project,
-            null,
             '',
             null,
             null,

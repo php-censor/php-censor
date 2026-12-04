@@ -207,7 +207,6 @@ class BuildService
 
                 $this->createBuild(
                     $project,
-                    null,
                     '',
                     $branch,
                     null,

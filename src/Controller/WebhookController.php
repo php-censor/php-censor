@@ -141,7 +141,6 @@ class WebhookController extends Controller
         if ($tag && !\in_array($tag, $ignoreTags, true)) {
             $build = $this->buildService->createBuild(
                 $project,
-                null,
                 $commitId,
                 $branch,
                 $tag,
