@@ -16,8 +16,6 @@ use PHPCensor\Common\Application\ConfigurationInterface;
  */
 class DatabaseManager
 {
-    private ConfigurationInterface $configuration;
-
     private array $connections = [
         'read'  => null,
         'write' => null
