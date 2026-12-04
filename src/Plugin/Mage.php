@@ -48,7 +48,7 @@ class Mage extends Plugin
     public function execute()
     {
         if (empty($this->mageEnv)) {
-            $this->builder->logFailure('You must specify environment.');
+            $this->builder->logFailure('You must specify env.');
 
             return false;
         }

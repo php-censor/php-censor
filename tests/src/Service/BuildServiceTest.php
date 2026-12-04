@@ -13,7 +13,6 @@ use PHPCensor\Model\Build;
 use PHPCensor\Model\Project;
 use PHPCensor\Service\BuildService;
 use PHPCensor\Store\BuildStore;
-use PHPCensor\Store\EnvironmentStore;
 use PHPCensor\Store\ProjectStore;
 use PHPCensor\StoreRegistry;
 use PHPUnit\Framework\TestCase;
@@ -35,7 +34,6 @@ class BuildServiceTest extends TestCase
     private \PHPUnit\Framework\MockObject\Stub $configuration;
     private DatabaseManager $databaseManager;
     private StoreRegistry $storeRegistry;
-    private EnvironmentStore $environmentStore;
     private BuildFactory $buildFactory;
 
     protected function setUp(): void
@@ -56,14 +54,6 @@ class BuildServiceTest extends TestCase
         $this->buildStore
             ->method('save')
             ->willReturnArgument(0);
-
-        $this->environmentStore = $this
-            ->getStubBuilder(EnvironmentStore::class)
-            ->setConstructorArgs([$this->databaseManager, $this->storeRegistry])
-            ->getStub();
-        $this->environmentStore
-            ->method('getByProjectId')
-            ->willReturn(['items' => [], 'count' => 0]);
 
         $projectStore = $this
             ->getStubBuilder(ProjectStore::class)
@@ -89,12 +79,7 @@ class BuildServiceTest extends TestCase
         $project = $this
             ->getStubBuilder(Project::class)
             ->setConstructorArgs([$this->storeRegistry])
-            ->onlyMethods(['getEnvironmentStore'])
             ->getStub();
-
-        $project
-            ->method('getEnvironmentStore')
-            ->willReturn($this->environmentStore);
 
         $project->setType('github');
         $project->setDefaultBranch('master');
@@ -169,12 +154,7 @@ class BuildServiceTest extends TestCase
         $project = $this
             ->getStubBuilder(Project::class)
             ->setConstructorArgs([$this->storeRegistry])
-            ->onlyMethods(['getEnvironmentStore'])
             ->getStub();
-
-        $project
-            ->method('getEnvironmentStore')
-            ->willReturn($this->environmentStore);
 
         $project->setType('hg');
         $project->setId(101);
@@ -187,12 +167,7 @@ class BuildServiceTest extends TestCase
         $project = $this
             ->getStubBuilder(Project::class)
             ->setConstructorArgs([$this->storeRegistry])
-            ->onlyMethods(['getEnvironmentStore'])
             ->getStub();
-
-        $project
-            ->method('getEnvironmentStore')
-            ->willReturn($this->environmentStore);
 
         $project->setType('bitbucket');
         $project->setDefaultBranch('master');

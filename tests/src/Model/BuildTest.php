@@ -77,7 +77,6 @@ class BuildTest extends TestCase
             'committer_email'       => null,
             'commit_message'        => null,
             'extra'                 => [],
-            'environment_id'        => null,
             'source'                => Build::SOURCE_UNKNOWN,
             'user_id'               => null,
             'errors_total'          => null,

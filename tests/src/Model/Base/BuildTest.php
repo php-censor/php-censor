@@ -52,7 +52,6 @@ class BuildTest extends TestCase
             'committer_email'        => null,
             'commit_message'         => null,
             'extra'                  => [],
-            'environment_id'         => null,
             'source'                 => Build::SOURCE_UNKNOWN,
             'user_id'                => null,
             'errors_total'           => null,
@@ -304,18 +303,6 @@ class BuildTest extends TestCase
         self::assertEquals(['key-2' => 'value-2'], $build->getExtra());
 
         $result = $build->removeExtraValue('key-1');
-        self::assertEquals(false, $result);
-    }
-
-    public function testEnvironment(): void
-    {
-        $build = new Build($this->storeRegistry);
-
-        $result = $build->setEnvironmentId(22);
-        self::assertEquals(true, $result);
-        self::assertEquals(22, $build->getEnvironmentId());
-
-        $result = $build->setEnvironmentId(22);
         self::assertEquals(false, $result);
     }
 

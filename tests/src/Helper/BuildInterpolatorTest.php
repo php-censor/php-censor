@@ -7,7 +7,6 @@ namespace Tests\PHPCensor\Helper;
 use PHPCensor\DatabaseManager;
 use PHPCensor\Helper\BuildInterpolator;
 use PHPCensor\Model\Build;
-use PHPCensor\Store\EnvironmentStore;
 use PHPCensor\Store\SecretStore;
 use PHPCensor\StoreRegistry;
 use PHPUnit\Framework\TestCase;
@@ -41,12 +40,7 @@ class BuildInterpolatorTest extends TestCase
             ->setConstructorArgs([$databaseManager, $this->storeRegistry])
             ->getStub();
 
-        $environmentStore = $this
-            ->getStubBuilder(EnvironmentStore::class)
-            ->setConstructorArgs([$databaseManager, $this->storeRegistry])
-            ->getStub();
-
-        $this->testedInterpolator = new BuildInterpolator($environmentStore, $secretStore);
+        $this->testedInterpolator = new BuildInterpolator($secretStore);
     }
 
     public function testInterpolate_LeavesStringsUnchangedByDefault(): void

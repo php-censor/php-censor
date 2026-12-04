@@ -10,7 +10,6 @@ use PHPCensor\Helper\BuildInterpolator;
 use PHPCensor\Model\Build;
 use PHPCensor\Plugin;
 use PHPCensor\Store\BuildStore;
-use PHPCensor\Store\EnvironmentStore;
 use PHPCensor\Store\SecretStore;
 use PHPCensor\StoreRegistry;
 use PHPUnit\Framework\TestCase;
@@ -113,12 +112,7 @@ class PluginTest extends TestCase
             ->setConstructorArgs([$databaseManager, $this->storeRegistry])
             ->getStub();
 
-        $environmentStore = $this
-            ->getStubBuilder(EnvironmentStore::class)
-            ->setConstructorArgs([$databaseManager, $this->storeRegistry])
-            ->getStub();
-
-        $interpolator = new BuildInterpolator($environmentStore, $secretStore);
+        $interpolator = new BuildInterpolator($secretStore);
         $interpolator->setupInterpolationVars($this->build, 'http://php-censor.local/', '1.0.0');
 
         $this->builder

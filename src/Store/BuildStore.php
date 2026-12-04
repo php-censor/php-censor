@@ -190,7 +190,6 @@ class BuildStore extends Store
                 {{committer_email}},
                 {{commit_message}},
                 {{extra}},
-                {{environment_id}},
                 {{tag}}
             FROM {{' . $this->tableName . '}}
             ORDER BY {{id}} DESC
@@ -206,21 +205,20 @@ class BuildStore extends Store
             $latest   = [];
             foreach ($res as $item) {
                 $projectId = $item['project_id'];
-                $environment = $item['environment_id'];
                 if (empty($projects[$projectId])) {
                     $projects[$projectId] = [];
                 }
-                if (empty($projects[$projectId][$environment])) {
-                    $projects[$projectId][$environment] = [
+                if (empty($projects[$projectId])) {
+                    $projects[$projectId] = [
                         'latest' => [],
                         'success' => null,
                         'failed' => null,
                     ];
                 }
                 $build = null;
-                if (\count($projects[$projectId][$environment]['latest']) < $limitByProject) {
+                if (\count($projects[$projectId]['latest']) < $limitByProject) {
                     $build = new Build($this->storeRegistry, $item);
-                    $projects[$projectId][$environment]['latest'][] = $build;
+                    $projects[$projectId]['latest'][] = $build;
                 }
                 if (\count($latest) < $limitAll) {
                     if (\is_null($build)) {
@@ -228,17 +226,17 @@ class BuildStore extends Store
                     }
                     $latest[] = $build;
                 }
-                if (empty($projects[$projectId][$environment]['success']) && Build::STATUS_SUCCESS === $item['status']) {
+                if (empty($projects[$projectId]['success']) && Build::STATUS_SUCCESS === $item['status']) {
                     if (\is_null($build)) {
                         $build = new Build($this->storeRegistry, $item);
                     }
-                    $projects[$projectId][$environment]['success'] = $build;
+                    $projects[$projectId]['success'] = $build;
                 }
-                if (empty($projects[$projectId][$environment]['failed']) && Build::STATUS_FAILED === $item['status']) {
+                if (empty($projects[$projectId]['failed']) && Build::STATUS_FAILED === $item['status']) {
                     if (\is_null($build)) {
                         $build = new Build($this->storeRegistry, $item);
                     }
-                    $projects[$projectId][$environment]['failed'] = $build;
+                    $projects[$projectId]['failed'] = $build;
                 }
             }
 

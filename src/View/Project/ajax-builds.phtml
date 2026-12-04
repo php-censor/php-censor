@@ -3,11 +3,9 @@
 use PHPCensor\Helper\Lang;
 use PHPCensor\Model\Build;
 use PHPCensor\Model\User;
-use PHPCensor\Store\EnvironmentStore;
 
 /**
  * @var Build[]          $builds
- * @var EnvironmentStore $environmentStore
  * @var User             $user
  */
 
@@ -88,20 +86,6 @@ $branches = $build->getExtra('branches');
                  <?= $tag; ?>
             </a>
         <?php endif; ?>
-    </td>
-    <td>
-        <?php
-            $environmentId = $build->getEnvironmentId();
-            $environment   = null;
-            if ($environmentId) {
-                $environmentObject = $environmentStore->getById($environmentId);
-                if ($environmentObject) {
-                    $environment = $environmentObject->getName();
-                }
-            }
-
-            echo !empty($environment) ? '<i class="fa fa-gear"></i> ' . $environment : '—' ;
-        ?>
     </td>
     <td>
         <?php if (!\in_array($build->getStatus(), [Build::STATUS_PENDING, Build::STATUS_RUNNING], true)): ?>

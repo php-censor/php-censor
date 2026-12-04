@@ -11,7 +11,6 @@ use PHPCensor\Model\Build;
 use PHPCensor\Model\Project;
 use PHPCensor\Plugin;
 use PHPCensor\Plugin\EmailNotify as EmailPlugin;
-use PHPCensor\Store\EnvironmentStore;
 use PHPCensor\Store\SecretStore;
 use PHPCensor\StoreRegistry;
 use PHPUnit\Framework\TestCase;
@@ -96,12 +95,7 @@ class EmailTest extends TestCase
             ->setConstructorArgs([$databaseManager, $this->storeRegistry])
             ->getStub();
 
-        $environmentStore = $this
-            ->getStubBuilder(EnvironmentStore::class)
-            ->setConstructorArgs([$databaseManager, $this->storeRegistry])
-            ->getStub();
-
-        $interpolator = new BuildInterpolator($environmentStore, $secretStore);
+        $interpolator = new BuildInterpolator($secretStore);
 
         $this->builder
             ->method('interpolate')

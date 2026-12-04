@@ -105,7 +105,6 @@ class BuildController extends WebController
         $this->view->uiPlugins   = $this->getUiPlugins();
         $this->view->build       = $build;
         $this->view->data        = $data;
-        $this->view->environment = $this->storeRegistry->get('Environment')->getById((int)$build->getEnvironmentId());
 
         $this->view->plugin     = \urldecode((string) $plugin);
         $this->view->plugins    = $errorStore->getKnownPlugins($buildId, $severity, $isNew);

@@ -20,7 +20,6 @@ Where `VARIABLE` can be one of the following:
 * **COMMIT_LINK** - The URL to the commit.
 * **BRANCH** - The name of the branch.
 * **BRANCH_LINK** - The URL to the branch.
-* **ENVIRONMENT** - Build environment (See [environments](environments.md)).
 * **SYSTEM_VERSION** - Version of PHP Censor application.
 * **PROJECT_ID** - The ID of the project.
 * **BUILD_ID** - The build number.

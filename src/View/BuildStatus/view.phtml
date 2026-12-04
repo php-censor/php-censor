@@ -3,11 +3,6 @@
 use PHPCensor\Helper\Lang;
 use PHPCensor\Helper\Template;
 use PHPCensor\Model\Build;
-use PHPCensor\Store\EnvironmentStore;
-
-/**
- * @var EnvironmentStore $environmentStore
- */
 
 if (!empty($latest)): ?>
 
@@ -73,7 +68,6 @@ if (!empty($latest)): ?>
             <th><?= Lang::get('date'); ?></th>
             <th><?= Lang::get('commit'); ?></th>
             <th><?= Lang::get('branch'); ?></th>
-            <th><?= Lang::get('environment'); ?></th>
             <th><?= Lang::get('duration'); ?></th>
         </tr>
         </thead>
@@ -152,20 +146,6 @@ if (!empty($latest)): ?>
                             <?= $tag; ?>
                         </a>
                     <?php endif; ?>
-                </td>
-                <td>
-                    <?php
-                        $environmentId = $build->getEnvironmentId();
-                        $environment   = null;
-                        if ($environmentId) {
-                            $environmentObject = $environmentStore->getById($environmentId);
-                            if ($environmentObject) {
-                                $environment = $environmentObject->getName();
-                            }
-                        }
-
-                        echo !empty($environment) ? $environment : '—' ;
-                    ?>
                 </td>
                 <td>
                     <?= $build->getDuration(); ?> <?= Lang::get('seconds'); ?>

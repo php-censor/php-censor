@@ -75,7 +75,6 @@ class ProjectServiceTest extends TestCase
         self::assertEquals(true, $project->getOverwriteBuildConfig());
         self::assertEquals(false, $project->getAllowPublicStatus());
         self::assertEquals(1, $project->getGroupId());
-        self::assertEquals([], $project->getEnvironmentsNames());
     }
 
     public static function getExecuteCreateGithubProjectAccessInformationData(): array
@@ -272,7 +271,6 @@ class ProjectServiceTest extends TestCase
             'build_config'           => 'config',
             'default_branch'         => 'testbranch',
             'group'                  => 11,
-            'environments'           => 'env1',
         ];
 
         $returnValue = $this->testedService->createProject(
@@ -292,7 +290,6 @@ class ProjectServiceTest extends TestCase
         self::assertEquals(true, $returnValue->getDefaultBranchOnly());
         self::assertEquals(true, $returnValue->getAllowPublicStatus());
         self::assertEquals(11, $returnValue->getGroupId());
-        self::assertEquals([], $returnValue->getEnvironmentsNames());
     }
 
     public function testExecuteUpdateExistingProject(): void

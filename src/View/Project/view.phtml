@@ -13,7 +13,6 @@ use PHPCensor\Model\User;
 ?>
 <script>
     var PROJECT_ID          = <?= $project->getId(); ?>;
-    var PROJECT_ENVIRONMENT = '<?= $environment; ?>';
     var PROJECT_BRANCH      = '<?= $branch; ?>';
     var PER_PAGE            = <?= $perPage; ?>;
     var PAGE                = <?= $page; ?>;
@@ -45,11 +44,7 @@ use PHPCensor\Model\User;
     <div class="pull-right btn-group">
         <?php if (!$project->getArchived()): ?>
             <?php if ($user->getIsAdmin()): ?>
-                <?php if (!empty($environment)): ?>
-                    <a class="btn btn-warning" href="<?= $buildUrl . '?' . \http_build_query(['type' => 'environment', 'id' => $environment, 'debug' => 1]); ?>">
-                        <?= Lang::get('build_now_debug'); ?>
-                    </a>
-                <?php elseif (!empty($branch)): ?>
+                <?php if (!empty($branch)): ?>
                     <a class="btn btn-warning" href="<?= $buildUrl . '?' . \http_build_query(['type' => 'branch', 'id' => $branch, 'debug' => 1]); ?>">
                         <?= Lang::get('build_now_debug'); ?>
                     </a>
@@ -60,11 +55,7 @@ use PHPCensor\Model\User;
                 <?php endif; ?>
             <?php endif; ?>
 
-            <?php if (!empty($environment)): ?>
-                <a class="btn btn-success" href="<?= $buildUrl . '?' . \http_build_query(['type' => 'environment', 'id' => $environment]); ?>">
-                    <?= Lang::get('build_now'); ?>
-                </a>
-            <?php elseif (!empty($branch)): ?>
+            <?php if (!empty($branch)): ?>
                 <a class="btn btn-success" href="<?= $buildUrl . '?' . \http_build_query(['type' => 'branch', 'id' => $branch]); ?>">
                     <?= Lang::get('build_now'); ?>
                 </a>
@@ -77,9 +68,7 @@ use PHPCensor\Model\User;
 
         <div class="btn-group branch-btn pull-right">
             <button type="button" class="btn btn-default dropdown-toggle" data-toggle="dropdown">
-                <?php if (!empty($environment)) {
-                    echo Lang::get('environment_x', $environment);
-                } elseif (!empty($branch)) {
+                <?php if (!empty($branch)) {
                     echo Lang::get('branch_x', $branch);
                 } else {
                     echo Lang::get('all');
@@ -89,25 +78,6 @@ use PHPCensor\Model\User;
             <ul class="dropdown-menu" role="menu">
                 <li><a href="<?= APP_URL; ?>project/view/<?= $project->getId(); ?>"><?= Lang::get('all'); ?></a></li>
                 <li class="divider"></li>
-
-                <?php if (!empty($environments)): ?>
-                    <?php foreach ($environments as $currentEnvironment) : ?>
-                        <li <?= ($currentEnvironment == $environment) ? 'class="active"' : ''; ?>>
-                            <a href="<?= APP_URL; ?>project/view/<?= $project->getId(); ?>?environment=<?= urlencode($currentEnvironment); ?>">
-                                <i class="fa fa-cog"></i><?= $currentEnvironment; ?>
-                            </a>
-                        </li>
-                    <?php endforeach; ?>
-                    <li class="divider"></li>
-                <?php endif; ?>
-
-                <?php foreach ($branches as $currentBranch) : ?>
-                    <li <?= ($currentBranch == $branch) ? 'class="active"' : ''; ?>>
-                        <a href="<?= APP_URL; ?>project/view/<?= $project->getId(); ?>?branch=<?= urlencode($currentBranch); ?>">
-                            <i class="fa fa-code-fork"></i><?= $currentBranch; ?>
-                        </a>
-                    </li>
-                <?php endforeach; ?>
             </ul>
         </div>
     </div>
@@ -129,7 +99,6 @@ use PHPCensor\Model\User;
                     <th><?= Lang::get('build_source'); ?></th>
                     <th class="hidden-md hidden-sm hidden-xs"><?= Lang::get('commit'); ?></th>
                     <th><?= Lang::get('branch'); ?></th>
-                    <th><?= Lang::get('environment'); ?></th>
                     <th><?= Lang::get('duration'); ?></th>
                     <th><?= Lang::get('total_errors'); ?></th>
                     <th><?= Lang::get('new_errors'); ?></th>

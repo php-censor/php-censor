@@ -7,85 +7,83 @@ use PHPCensor\Model\Build;
  * @var Build[] $builds
  */
 
-foreach ($builds as $projectId => $projectEnvs):
+foreach ($builds as $projectId => $projectEnv):
     if (!isset($projects[$projectId])) {
         echo '<!-- project '.$projectId.' not set -->';
         continue;
     }
     $project = $projects[$projectId];
-    foreach ($projectEnvs as $environment => $projectEnv):
-        $statuses        = [];
-        $failures        = 0;
-        $backgroundClass = 'gray';
-        $cls             = '';
-        $success         = null;
-        $failure         = null;
 
-        // Get the most recent build status to determine the main block colour.
-        $lastBuild = $projectEnv['latest'][0];
-        $status    = $lastBuild->getStatus();
-        switch ($status) {
+    $statuses        = [];
+    $failures        = 0;
+    $backgroundClass = 'gray';
+    $success         = null;
+    $failure         = null;
+
+    // Get the most recent build status to determine the main block colour.
+    $lastBuild = $projectEnv['latest'][0];
+    $status    = $lastBuild->getStatus();
+    switch ($status) {
+        case Build::STATUS_PENDING:
+            $backgroundClass = 'blue';
+            break;
+        case Build::STATUS_RUNNING:
+            $backgroundClass = 'yellow';
+            break;
+        case Build::STATUS_SUCCESS:
+            $backgroundClass = 'green';
+            break;
+        case Build::STATUS_FAILED:
+            $backgroundClass = 'red';
+            break;
+    }
+    // Use the last 5 builds to determine project health:
+    $failures = 0;
+
+    foreach ($projectEnv['latest'] as $build) {
+        switch ($build->getStatus()) {
             case Build::STATUS_PENDING:
-                $backgroundClass = 'blue';
+                $statuses[] = 'pending';
                 break;
             case Build::STATUS_RUNNING:
-                $backgroundClass = 'yellow';
+                $statuses[] = 'running';
                 break;
             case Build::STATUS_SUCCESS:
-                $backgroundClass = 'green';
+                $statuses[] = 'ok';
+                $success = \is_null($success) && !\is_null($build->getFinishDate()) ? $build->getFinishDate()->format('Y-m-d H:i:s') : $success;
                 break;
             case Build::STATUS_FAILED:
-                $backgroundClass = 'red';
+                $failures++;
+                $statuses[] = 'failed';
+                $failure = \is_null($failure) && !\is_null($build->getFinishDate()) ? $build->getFinishDate()->format('Y-m-d H:i:s') : $failure;
                 break;
         }
-        // Use the last 5 builds to determine project health:
-        $failures = 0;
+    }
 
-        foreach ($projectEnv['latest'] as $build) {
-            switch ($build->getStatus()) {
-                case Build::STATUS_PENDING:
-                    $statuses[] = 'pending';
-                    break;
-                case Build::STATUS_RUNNING:
-                    $statuses[] = 'running';
-                    break;
-                case Build::STATUS_SUCCESS:
-                    $statuses[] = 'ok';
-                    $success = \is_null($success) && !\is_null($build->getFinishDate()) ? $build->getFinishDate()->format('Y-m-d H:i:s') : $success;
-                    break;
-                case Build::STATUS_FAILED:
-                    $failures++;
-                    $statuses[] = 'failed';
-                    $failure = \is_null($failure) && !\is_null($build->getFinishDate()) ? $build->getFinishDate()->format('Y-m-d H:i:s') : $failure;
-                    break;
-            }
-        }
+    $buildCount = \count($projectEnv['latest']);
+    $lastSuccess = $projectEnv['success'];
+    $lastFailure = $projectEnv['failed'];
+    $message = Lang::get('no_builds_yet');
 
-        $buildCount = \count($projectEnv['latest']);
-        $lastSuccess = $projectEnv['success'];
-        $lastFailure = $projectEnv['failed'];
-        $message = Lang::get('no_builds_yet');
+    if ($buildCount > 0) {
+        if ($failures > 0) {
+            $message = Lang::get('x_of_x_failed', $failures, $buildCount);
 
-        if ($buildCount > 0) {
-            if ($failures > 0) {
-                $message = Lang::get('x_of_x_failed', $failures, $buildCount);
-
-                if (!\is_null($lastSuccess) && !\is_null($lastSuccess->getFinishDate())) {
-                    $message .= Lang::get('last_successful_build', $lastSuccess->getFinishDate()->format('Y-m-d H:i:s'));
-                } else {
-                    $message .= Lang::get('never_built_successfully');
-                }
+            if (!\is_null($lastSuccess) && !\is_null($lastSuccess->getFinishDate())) {
+                $message .= Lang::get('last_successful_build', $lastSuccess->getFinishDate()->format('Y-m-d H:i:s'));
             } else {
-                $message = Lang::get('all_builds_passed', $buildCount);
+                $message .= Lang::get('never_built_successfully');
+            }
+        } else {
+            $message = Lang::get('all_builds_passed', $buildCount);
 
-                if (!\is_null($lastFailure) && !\is_null($lastFailure->getFinishDate())) {
-                    $message .= Lang::get('last_failed_build', $lastFailure->getFinishDate()->format('Y-m-d H:i:s'));
-                } else {
-                    $message .= Lang::get('never_failed_build');
-                }
+            if (!\is_null($lastFailure) && !\is_null($lastFailure->getFinishDate())) {
+                $message .= Lang::get('last_failed_build', $lastFailure->getFinishDate()->format('Y-m-d H:i:s'));
+            } else {
+                $message .= Lang::get('never_failed_build');
             }
         }
-
+    }
 ?>
     <div class="project-box" style="overflow: hidden; word-wrap: anywhere;">
     <div class="small-box small-box-full bg-<?= $backgroundClass; ?>">
@@ -95,9 +93,6 @@ foreach ($builds as $projectId => $projectEnvs):
                 <a href="<?= APP_URL; ?>project/view/<?= $project->getId(); ?>">
                     <?= $project->getTitle(); ?>
                 </a>
-                <?php if (!empty($environment)) { ?>
-                    <sup title="<?= Lang::get('environment'); ?>"><?= $environment ?></sup>
-                <?php } ?>
             </h3>
 
             <p>
@@ -120,35 +115,29 @@ foreach ($builds as $projectId => $projectEnvs):
         </a>
 
         <?php for ($idx = 0; $idx < 5; $idx++) {
-            if (empty($projectEnv['latest'][$idx])) {
-                echo '<span class="small-box-footer-build small-box-footer bg-gray"><i class="fa fa-minus"></i></span>';
-            } else {
-                $build = $projectEnv['latest'][$idx];
-                $link = APP_URL . 'build/view/' . $build->getId();
-                switch ($build->getStatus()) {
-                    case Build::STATUS_PENDING:
-                        $class = 'bg-blue';
-                        $icon = 'fa-clock-o blink-item';
-                        break;
-                    case Build::STATUS_RUNNING:
-                        $class = 'bg-yellow';
-                        $icon = 'fa-cogs blink-item';
-                        break;
-                    case Build::STATUS_SUCCESS:
-                        $class = 'bg-green';
-                        $icon = 'fa-check';
-                        break;
-                    case Build::STATUS_FAILED:
-                        $class = 'bg-red';
-                        $icon = 'fa-times';
-                        break;
-                }
-                echo '<a href="' . $link .'" class="small-box-footer-build small-box-footer ' . $class . '"><i class="fa ' . $icon . '"></i></a>';
+            $build = $projectEnv['latest'][$idx];
+            $link = APP_URL . 'build/view/' . $build->getId();
+            switch ($build->getStatus()) {
+                case Build::STATUS_PENDING:
+                    $class = 'bg-blue';
+                    $icon = 'fa-clock-o blink-item';
+                    break;
+                case Build::STATUS_RUNNING:
+                    $class = 'bg-yellow';
+                    $icon = 'fa-cogs blink-item';
+                    break;
+                case Build::STATUS_SUCCESS:
+                    $class = 'bg-green';
+                    $icon = 'fa-check';
+                    break;
+                case Build::STATUS_FAILED:
+                    $class = 'bg-red';
+                    $icon = 'fa-times';
+                    break;
             }
+            echo '<a href="' . $link .'" class="small-box-footer-build small-box-footer ' . $class . '"><i class="fa ' . $icon . '"></i></a>';
         } ?>
         <div style="clear: both;"></div>
     </div>
     </div>
-
-    <?php endforeach; ?>
 <?php endforeach; ?>

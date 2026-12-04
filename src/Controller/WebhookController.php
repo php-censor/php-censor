@@ -23,7 +23,6 @@ use PHPCensor\Model\Project;
 use PHPCensor\Model\WebhookRequest;
 use PHPCensor\Service\BuildService;
 use PHPCensor\Store\BuildStore;
-use PHPCensor\Store\EnvironmentStore;
 use PHPCensor\Store\ProjectStore;
 use PHPCensor\Store\WebhookRequestStore;
 
@@ -115,7 +114,6 @@ class WebhookController extends Controller
         string $committer,
         string $commitMessage,
         ?array $extra = null,
-        ?string $environment = null
     ): array {
         if ($project->getArchived()) {
             throw new NotFoundException(Lang::get('project_x_not_found', $project->getId()));
@@ -124,12 +122,10 @@ class WebhookController extends Controller
         // Check if a build already exists for this commit ID:
         $builds = $this->buildStore->getByProjectAndCommit($project->getId(), $commitId);
 
-        $ignoreEnvironments = [];
         $ignoreTags         = [];
         if ($builds['count']) {
             foreach ($builds['items'] as $build) {
                 /** @var Build $build */
-                $ignoreEnvironments[$build->getId()] = $build->getEnvironmentId();
                 $ignoreTags[$build->getId()]         = $build->getTag();
             }
         }
@@ -142,148 +138,29 @@ class WebhookController extends Controller
             ];
         }
 
-        $environments = $project->getEnvironmentsObjects();
-        if ($environments['count']) {
-            $createdBuilds = [];
+        if ($tag && !\in_array($tag, $ignoreTags, true)) {
+            $build = $this->buildService->createBuild(
+                $project,
+                null,
+                $commitId,
+                $branch,
+                $tag,
+                $committer,
+                $commitMessage,
+                $source,
+                null,
+                $extra
+            );
 
-            /** @var EnvironmentStore $environmentStore */
-            $environmentStore  = $this->storeRegistry->get('Environment');
-            $environmentObject = $environmentStore->getByNameAndProjectId($environment, $project->getId());
-            if ($environment && $environmentObject) {
-                if (
-                    !\in_array($environmentObject->getId(), $ignoreEnvironments, true) ||
-                    ($tag && !\in_array($tag, $ignoreTags, true))
-                ) {
-                    // If not, create a new build job for it:
-                    $build = $this->buildService->createBuild(
-                        $project,
-                        $environmentObject->getId(),
-                        $commitId,
-                        $project->getDefaultBranch(),
-                        $tag,
-                        $committer,
-                        $commitMessage,
-                        $source,
-                        null,
-                        $extra
-                    );
-
-                    $createdBuilds[] = [
-                        'id'          => $build->getID(),
-                        'environment' => $environmentObject->getId(),
-                    ];
-                } else {
-                    $duplicates[] = \array_search($environmentObject->getId(), $ignoreEnvironments, true);
-                }
-
-                if (!empty($createdBuilds)) {
-                    if (empty($duplicates)) {
-                        return ['status' => 'ok', 'builds' => $createdBuilds];
-                    } else {
-                        return [
-                            'status'  => 'ok',
-                            'builds'  => $createdBuilds,
-                            'message' => \sprintf(
-                                'For this commit some builds already exists (%s)',
-                                \implode(', ', $duplicates)
-                            )
-                        ];
-                    }
-                } else {
-                    return [
-                        'status'  => 'ignored',
-                        'message' => \sprintf(
-                            'For this commit already created builds (%s)',
-                            \implode(', ', $duplicates)
-                        )
-                    ];
-                }
-            } else {
-                $environmentIds = $project->getEnvironmentsNamesByBranch($branch);
-                // use base branch from project
-                if (!empty($environmentIds)) {
-                    $duplicates = [];
-                    foreach ($environmentIds as $environmentId) {
-                        if (
-                            !\in_array($environmentId, $ignoreEnvironments, true) ||
-                            ($tag && !\in_array($tag, $ignoreTags, true))
-                        ) {
-                            // If not, create a new build job for it:
-                            $build = $this->buildService->createBuild(
-                                $project,
-                                $environmentId,
-                                $commitId,
-                                $project->getDefaultBranch(),
-                                $tag,
-                                $committer,
-                                $commitMessage,
-                                $source,
-                                null,
-                                $extra
-                            );
-
-                            $createdBuilds[] = [
-                                'id'          => $build->getID(),
-                                'environment' => $environmentId,
-                            ];
-                        } else {
-                            $duplicates[] = \array_search($environmentId, $ignoreEnvironments, true);
-                        }
-                    }
-
-                    if (!empty($createdBuilds)) {
-                        if (empty($duplicates)) {
-                            return ['status' => 'ok', 'builds' => $createdBuilds];
-                        } else {
-                            return [
-                                'status'  => 'ok',
-                                'builds'  => $createdBuilds,
-                                'message' => \sprintf(
-                                    'For this commit some builds already exists (%s)',
-                                    \implode(', ', $duplicates)
-                                )
-                            ];
-                        }
-                    } else {
-                        return [
-                            'status'  => 'ignored',
-                            'message' => \sprintf(
-                                'For this commit already created builds (%s)',
-                                \implode(', ', $duplicates)
-                            )
-                        ];
-                    }
-                } else {
-                    return ['status' => 'ignored', 'message' => 'Branch not assigned to any environment'];
-                }
-            }
+            return ['status' => 'ok', 'buildID' => $build->getID()];
         } else {
-            $environmentId = null;
-            if (!\in_array($environmentId, $ignoreEnvironments, true) ||
-                ($tag && !\in_array($tag, $ignoreTags, true))) {
-                $build = $this->buildService->createBuild(
-                    $project,
-                    null,
-                    $commitId,
-                    $branch,
-                    $tag,
-                    $committer,
-                    $commitMessage,
-                    $source,
-                    null,
-                    $extra
-                );
-
-                return ['status' => 'ok', 'buildID' => $build->getID()];
-            } else {
-                return [
-                    'status'  => 'ignored',
-                    'message' => \sprintf(
-                        'Duplicate of build #%d',
-                        \array_search($environmentId, $ignoreEnvironments, true)
-                    ),
-                ];
-            }
+            return [
+                'status'  => 'ignored',
+                'message' => \sprintf(
+                    'Duplicate of build #%d',
+                    \array_search($tag, $ignoreTags, true)
+                ),
+            ];
         }
     }
 
@@ -343,7 +220,6 @@ class WebhookController extends Controller
 
         $payload = [
             'branch'         => $this->getParam('branch', $project->getDefaultBranch()),
-            'environment'    => $this->getParam('environment'),
             'commit'         => (string)$this->getParam('commit', ''),
             'commit_message' => (string)$this->getParam('message', ''),
             'committer'      => (string)$this->getParam('committer', ''),
@@ -365,7 +241,6 @@ class WebhookController extends Controller
             $payload['committer'],
             $payload['commit_message'],
             null,
-            $payload['environment']
         );
     }
 
@@ -383,7 +258,6 @@ class WebhookController extends Controller
 
         $payload = [
             'branch'         => $this->getParam('branch', $project->getDefaultBranch()),
-            'environment'    => $this->getParam('environment'),
             'commit'         => (string)$this->getParam('commit', ''),
             'commit_message' => (string)$this->getParam('message', ''),
             'committer'      => (string)$this->getParam('committer', ''),
@@ -405,7 +279,6 @@ class WebhookController extends Controller
             $payload['committer'],
             $payload['commit_message'],
             null,
-            $payload['environment']
         );
     }
 
@@ -424,7 +297,6 @@ class WebhookController extends Controller
 
         $payload = [
             'branch'         => $this->getParam('branch', $project->getDefaultBranch()),
-            'environment'    => $this->getParam('environment'),
             'commit'         => (string)$this->getParam('commit', ''),
             'commit_message' => (string)$this->getParam('message', ''),
             'committer'      => (string)$this->getParam('committer', ''),
@@ -446,7 +318,6 @@ class WebhookController extends Controller
             $payload['committer'],
             $payload['commit_message'],
             null,
-            $payload['environment']
         );
     }
 
@@ -1088,67 +959,6 @@ class WebhookController extends Controller
             return ['status' => 'ignored', 'message' => 'State ' . $state . ' ignored'];
         }
 
-        $envs = [];
-
-        // Get environment form labels
-        if (\in_array($action, $activeActions, true) && \in_array($state, $activeStates, true)) {
-            if (isset($pullRequest['labels']) && \is_array($pullRequest['labels'])) {
-                foreach ($pullRequest['labels'] as $label) {
-                    if (\str_starts_with((string) $label['name'], 'env:')) {
-                        $envs[] = \substr((string) $label['name'], 4);
-                    }
-                }
-            }
-        }
-
-        $envsUpdated = [];
-        $envObjects  = $project->getEnvironmentsObjects();
-        $store       = $this->storeRegistry->get('Environment');
-        foreach ($envObjects['items'] as $environment) {
-            $branches = $environment->getBranches();
-            if (\in_array($environment->getName(), $envs, true)) {
-                if (!\in_array($headBranch, $branches, true)) {
-                    // Add branch to environment
-                    $branches[] = $headBranch;
-                    $environment->setBranches($branches);
-                    $store->save($environment);
-                    $envsUpdated[] = $environment->getId();
-                }
-            } else {
-                if (\in_array($headBranch, $branches, true)) {
-                    // Remove branch from environment
-                    $branches = \array_diff($branches, [$headBranch]);
-                    $environment->setBranches($branches);
-                    $store->save($environment);
-                    $envsUpdated[] = $environment->getId();
-                }
-            }
-        }
-
-        if ('closed' === $state && $pullRequest['merged']) {
-            // update base branch environments
-            $environmentIds = $project->getEnvironmentsNamesByBranch($pullRequest['base_branch']);
-            $envsUpdated    = \array_merge($envsUpdated, $environmentIds);
-        }
-
-        $envsUpdated = \array_unique($envsUpdated);
-        if (!empty($envsUpdated)) {
-            foreach ($envsUpdated as $environmentId) {
-                $this->buildService->createBuild(
-                    $project,
-                    $environmentId,
-                    '',
-                    $project->getDefaultBranch(),
-                    null,
-                    null,
-                    null,
-                    Build::SOURCE_WEBHOOK_PUSH,
-                );
-            }
-
-            return ['status' => 'ok', 'message' => 'Branch environments updated ' . \implode(', ', $envsUpdated)];
-        }
-
-        return ['status' => 'ignored', 'message' => 'Branch environments not changed'];
+        return ['status' => 'ignored', 'message' => 'Branch not changed'];
     }
 }

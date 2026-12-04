@@ -179,7 +179,7 @@ class GitBuild extends TypedBuild
         $commitId = $this->getCommitId();
         $chdir    = 'cd %s';
 
-        if (empty($this->getEnvironmentId()) && !empty($commitId)) {
+        if (!empty($commitId)) {
             $cmd     = $chdir . ' && git checkout %s --quiet';
             $success = $builder->executeCommand(
                 $cmd,
