@@ -20,6 +20,11 @@ class Ldap extends AbstractProvider implements LoginPasswordProviderInterface
 {
     public function verifyPassword(User $user, string $password): bool
     {
+        // An empty password is an unauthenticated (anonymous) bind, which LDAP servers accept as a success.
+        if ('' === $password) {
+            return false;
+        }
+
         if (isset($this->config['data'])) {
             $ldapData   = $this->config['data'];
             $ldapPort   = !empty($ldapData['port']) ? $ldapData['port'] : null;

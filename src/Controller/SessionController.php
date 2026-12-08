@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace PHPCensor\Controller;
 
+use Monolog\Handler\ErrorLogHandler;
+use Monolog\Logger;
 use PHPCensor\Exception\HttpException;
 use PHPCensor\Form;
 use PHPCensor\Form\Element\Checkbox;
@@ -13,12 +15,15 @@ use PHPCensor\Form\Element\Submit;
 use PHPCensor\Form\Element\Text;
 use PHPCensor\Helper\Email;
 use PHPCensor\Helper\Lang;
-use Symfony\Component\HttpFoundation\Cookie;
-use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\RedirectResponse;
+use PHPCensor\Security\Authentication\Oidc\AccessDeniedException;
+use PHPCensor\Security\Authentication\Oidc\OidcException;
 use PHPCensor\Security\Authentication\Service;
 use PHPCensor\Store\UserStore;
 use PHPCensor\WebController;
+use Psr\Log\LoggerInterface;
+use Symfony\Component\HttpFoundation\Cookie;
+use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * @package    PHP Censor
@@ -34,6 +39,8 @@ class SessionController extends WebController
     protected UserStore $userStore;
 
     protected Service $authentication;
+
+    protected ?LoggerInterface $logger = null;
 
     /**
      * Initialise the controller, set up stores and services.
@@ -93,10 +100,14 @@ class SessionController extends WebController
      */
     public function login(): Response|string
     {
+        $loginError = $this->session->get('php-censor-login-error');
+        $this->session->remove('php-censor-login-error');
+
         $rememberKey = $this->request->cookies->get('remember_key');
         if (!empty($rememberKey)) {
             $user = $this->userStore->getByRememberKey($rememberKey);
-            if ($user) {
+            // A password-locked account (OIDC) must sign in through its provider, never with a remember-me cookie.
+            if ($user && !$this->authentication->isPasswordLocked($user)) {
                 $this->session->set('php-censor-user-id', $user->getId());
 
                 return new RedirectResponse($this->getLoginRedirect());
@@ -141,6 +152,10 @@ class SessionController extends WebController
 
                             break;
                         }
+                        if ($user && null !== $user->getId()) {
+                            // A failed login must never leave a provisioned row behind (it would squat the email).
+                            $this->userStore->delete($user);
+                        }
                     }
                 }
 
@@ -173,7 +188,92 @@ class SessionController extends WebController
         $this->view->form   = $form->render();
         $this->view->failed = $isLoginFailure;
 
+        $this->view->loginError = $loginError;
+
+        $oidcProviders = [];
+        foreach ($this->authentication->getRedirectProviders() as $key => $provider) {
+            $oidcProviders[$key] = $provider->getLabel();
+        }
+        $this->view->oidcProviders = $oidcProviders;
+
         return $this->view->render();
+    }
+
+    /**
+     * Starts the sign-in through a redirect provider (OIDC): redirects the browser to the identity provider.
+     */
+    public function oidcLogin(string|int $providerKey = ''): Response
+    {
+        // The router casts numeric path segments to int: such a key is simply not a configured provider.
+        $providerKey = (string)$providerKey;
+        $provider = $this->authentication->getRedirectProviders()[$providerKey] ?? null;
+        if (null === $provider) {
+            return $this->redirectToLogin();
+        }
+
+        try {
+            $url = $provider->getAuthorizationUrl($this->getOidcRedirectUri($providerKey), $this->session);
+
+            return new RedirectResponse($url);
+        } catch (\Throwable $e) {
+            // The provider does not log these failures (e.g. discovery down); no tokens, codes, secrets or emails are logged.
+            $this->logger()->error(\sprintf(
+                'OIDC provider "%s": unable to start sign-in (%s).',
+                $providerKey,
+                $e instanceof OidcException ? $e->getMessage() : $e::class
+            ));
+
+            return $this->redirectToLogin(Lang::get('oidc_error_generic', $provider->getLabel()));
+        }
+    }
+
+    /**
+     * Completes the sign-in from the identity provider's callback. Failures are already logged by the provider.
+     */
+    public function oidcCallback(string|int $providerKey = ''): Response
+    {
+        // The router casts numeric path segments to int: such a key is simply not a configured provider.
+        $providerKey = (string)$providerKey;
+        $provider = $this->authentication->getRedirectProviders()[$providerKey] ?? null;
+        if (null === $provider) {
+            return $this->redirectToLogin();
+        }
+
+        try {
+            $user = $provider->handleCallback(
+                $this->request,
+                $this->getOidcRedirectUri($providerKey),
+                $this->session
+            );
+
+            $this->session->migrate(true);
+            $this->session->set('php-censor-user-id', $user->getId());
+
+            return new RedirectResponse($this->getLoginRedirect());
+        } catch (AccessDeniedException $e) {
+            return $this->redirectToLogin(Lang::get($e->getLangKey()));
+        } catch (\Throwable) {
+            return $this->redirectToLogin(Lang::get('oidc_error_generic', $provider->getLabel()));
+        }
+    }
+
+    private function getOidcRedirectUri(string $providerKey): string
+    {
+        return APP_URL . 'session/oidc-callback/' . $providerKey;
+    }
+
+    private function redirectToLogin(?string $error = null): RedirectResponse
+    {
+        if (null !== $error) {
+            $this->session->set('php-censor-login-error', $error);
+        }
+
+        return new RedirectResponse(APP_URL . 'session/login');
+    }
+
+    private function logger(): LoggerInterface
+    {
+        return $this->logger ??= new Logger('oidc', [new ErrorLogHandler()]);
     }
 
     /**
@@ -215,6 +315,12 @@ class SessionController extends WebController
                 return $this->view->render();
             }
 
+            if ($this->authentication->isPasswordLocked($user)) {
+                $this->view->error = Lang::get('reset_oidc_account');
+
+                return $this->view->render();
+            }
+
             $key     = \md5(\date('Y-m-d') . $user->getHash());
             $message = Lang::get('reset_email_body', $user->getName(), APP_URL, $user->getId(), $key);
 
@@ -240,9 +346,12 @@ class SessionController extends WebController
     public function resetPassword(int $userId, string $key): Response|string
     {
         $user = $this->userStore->getById($userId);
-        $userKey = \md5(\date('Y-m-d') . $user->getHash());
 
-        if (empty($user) || $key !== $userKey) {
+        if (
+            empty($user) ||
+            $this->authentication->isPasswordLocked($user) ||
+            $key !== \md5(\date('Y-m-d') . $user->getHash())
+        ) {
             $this->view->error = Lang::get('reset_invalid');
 
             return $this->view->render();

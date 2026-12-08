@@ -110,6 +110,7 @@ class BaseMysqlTestCase extends TestCase
         $this->connection->exec('DROP TABLE IF EXISTS `projects`');
         $this->connection->exec('DROP TABLE IF EXISTS `project_groups`');
         $this->connection->exec('DROP TABLE IF EXISTS `secrets`');
+        $this->connection->exec('DROP TABLE IF EXISTS `user_identities`');
         $this->connection->exec('DROP TABLE IF EXISTS `users`');
     }
 

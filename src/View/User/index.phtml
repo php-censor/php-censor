@@ -5,7 +5,9 @@ use PHPCensor\Helper\Template;
 use PHPCensor\Model\User;
 
 /**
- * @var User $currentUser
+ * @var User                         $currentUser
+ * @var array<string, string>        $ssoLabels
+ * @var array<int, \DateTime|null>   $ssoLastLogins
  */
 
 ?>
@@ -27,6 +29,10 @@ use PHPCensor\Model\User;
                         <th><?= Lang::get('email_address'); ?></th>
                         <th><?= Lang::get('name'); ?></th>
                         <th><?= Lang::get('is_admin'); ?></th>
+                        <?php if ($currentUser->getIsAdmin()): ?>
+                        <th><?= Lang::get('sign_in_method'); ?></th>
+                        <th><?= Lang::get('last_sso_sign_in'); ?></th>
+                        <?php endif; ?>
                         <th></th>
                     </tr>
                     </thead>
@@ -48,13 +54,33 @@ use PHPCensor\Model\User;
                         <tr class="<?= $cls; ?>">
                             <td>
                                 <?php if ($currentUser->getIsAdmin() || $currentUser == $user): ?>
-                                <a href="<?= APP_URL; ?>user/edit/<?= $user->getId(); ?>"><?= $user->getEmail(); ?></a>
+                                <a href="<?= APP_URL; ?>user/edit/<?= $user->getId(); ?>"><?= Template::clean($user->getEmail()); ?></a>
                                 <?php else: ?>
-                                <?= $user->getEmail(); ?>
+                                <?= Template::clean($user->getEmail()); ?>
                                 <?php endif; ?>
                             </td>
                             <td><?= Template::clean($user->getName()); ?></td>
                             <td><?= $status; ?></td>
+                            <?php if ($currentUser->getIsAdmin()): ?>
+                            <?php
+                            $providerKey = (string)$user->getProviderKey();
+                            $userId      = (int)$user->getId();
+                            $hasIdentity = \array_key_exists($userId, $ssoLastLogins);
+                            $lastLogin   = $ssoLastLogins[$userId] ?? null;
+                            ?>
+                            <td class="user-sign-in">
+                                <?php if (isset($ssoLabels[$providerKey])): ?>
+                                <span class="label label-primary"><?= Lang::get('sso'); ?></span>
+                                <?= Template::clean($ssoLabels[$providerKey]); ?>
+                                <?php else: ?>
+                                <?= Template::clean('' !== $providerKey ? $providerKey : 'internal'); ?>
+                                <?php if ($hasIdentity): ?>
+                                <span class="label label-default"><?= Lang::get('sso_linked'); ?></span>
+                                <?php endif; ?>
+                                <?php endif; ?>
+                            </td>
+                            <td class="user-last-sso"><?= $lastLogin ? $lastLogin->format('Y-m-d H:i') : ($hasIdentity ? '' : '&ndash;'); ?></td>
+                            <?php endif; ?>
                             <td>
                                 <div class="btn-group btn-group-right">
                                     <?php if ($currentUser->getIsAdmin() || $currentUser == $user): ?>
