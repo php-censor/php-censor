@@ -49,4 +49,17 @@ class ProjectTest extends TestCase
         self::assertNull($project->getAccessInformation('item3'));
         self::assertEquals($info, $project->getAccessInformation());
     }
+
+    public function testHasSshPrivateKey(): void
+    {
+        $project = new Project($this->storeRegistry);
+        self::assertFalse($project->hasSshPrivateKey());
+
+        $project->setSshPublicKey('ssh-ed25519 AAAA');
+        $project->setSshPrivateKey(" \n");
+        self::assertFalse($project->hasSshPrivateKey(), 'A public key alone is not used by builds.');
+
+        $project->setSshPrivateKey("-----BEGIN OPENSSH PRIVATE KEY-----\n");
+        self::assertTrue($project->hasSshPrivateKey());
+    }
 }

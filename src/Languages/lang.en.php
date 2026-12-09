@@ -116,6 +116,29 @@ PHP Censor',
     'project_title' => 'Project Title',
     'project_private_key' => 'Private key to use to access repository
                                 (leave blank for local and/or anonymous remotes)',
+    'project_private_key_paste' => 'Private key to use to access repository
+                                (optional: leave blank to use the SSH key choice below)',
+    'project_private_key_edit' => 'New private key to use to access repository
+                                (leave blank to keep the current key, or to use the SSH key choice below)',
+    'ssh_key_action' => 'SSH key',
+    'ssh_key_keep' => 'Keep the current key',
+    'ssh_key_none' => 'No key (local and/or anonymous remotes)',
+    'ssh_key_generate' => 'Generate a new key pair (then replace the deploy key on your hosting platform)',
+    'ssh_key_generate_new' => 'Generate a new key pair (then add its public key, shown on the project page, to the
+                                deploy keys of your hosting platform)',
+    'ssh_key_remove' => 'Remove the key (local and/or anonymous remotes)',
+    'ssh_key_generation_failed' => 'The SSH key pair could not be generated: %s',
+    'ssh_key_generate_confirm' => 'A new key pair will replace the current key: builds will fail until the new public key
+                                replaces the deploy key on your hosting platform. Continue?',
+    'ssh_key_confirm_title' => 'SSH key change confirmation',
+    'ssh_key_confirm_ok' => 'Continue',
+    'ssh_key_generate_new_confirm' => 'The project will use the new key: for a hosted repository (GitHub, GitLab,
+                                Bitbucket...), it will be cloned over SSH, and builds will fail until the public key
+                                is added to its deploy keys. Continue?',
+    'ssh_key_remove_confirm' => 'The SSH key will be removed: builds of a private repository will fail. Continue?',
+    'public_key_fingerprint' => 'Fingerprint',
+    'copy_to_clipboard' => 'Copy',
+    'copied' => 'Copied',
     'build_config' => 'PHP Censor build config for this project
                                 (if you cannot add a .php-censor.yml file in the project repository)',
     'default_branch'      => 'Default branch name',
@@ -133,6 +156,7 @@ PHP Censor',
     'error_github' => 'Repository name must be in the format "owner/repo"',
     'error_bitbucket' => 'Repository name must be in the format "owner/repo"',
     'error_path' => 'The path you specified does not exist.',
+    'error_ssh_private_key' => 'The private key is invalid or protected by a passphrase. Use an unencrypted private key (OpenSSH or PEM format).',
 
     // View Project:
     'all_branches' => 'All Branches',

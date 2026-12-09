@@ -2,6 +2,7 @@
 
 use JasonGrimes\Paginator;
 use PHPCensor\Helper\Lang;
+use PHPCensor\Helper\SshKey;
 use PHPCensor\Model\Project;
 use PHPCensor\Model\User;
 
@@ -220,7 +221,7 @@ use PHPCensor\Model\User;
             </div>
         <?php endif; ?>
 
-        <?php if ($project->getSshPublicKey()): ?>
+        <?php if ($project->hasSshPrivateKey() && $project->getSshPublicKey()): ?>
             <div class="box">
                 <div class="box-header">
                     <h3 class="box-title"><?= Lang::get('public_key'); ?></h3>
@@ -230,7 +231,16 @@ use PHPCensor\Model\User;
                         </button>
                     </div>
                 </div>
-                <div class="box-body" style="word-break: break-all;"><?= $project->getSshPublicKey(); ?></div>
+                <div class="box-body">
+                    <p id="project-ssh-public-key" style="word-break: break-all;"><?= \htmlspecialchars($project->getSshPublicKey()); ?></p>
+                    <?php if ($fingerprint = SshKey::getFingerprint($project->getSshPublicKey())): ?>
+                        <p><strong><?= Lang::get('public_key_fingerprint'); ?></strong> <code><?= \htmlspecialchars($fingerprint); ?></code></p>
+                    <?php endif; ?>
+                    <button type="button" class="btn btn-default btn-sm js-copy-to-clipboard" data-copy-target="#project-ssh-public-key"
+                        data-copied-caption="<?= \htmlspecialchars(Lang::get('copied')); ?>">
+                        <i class="fa fa-clipboard"></i> <?= Lang::get('copy_to_clipboard'); ?>
+                    </button>
+                </div>
             </div>
         <?php endif; ?>
     </div>

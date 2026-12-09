@@ -1,6 +1,7 @@
 <?php
 
 use PHPCensor\Helper\Lang;
+use PHPCensor\Helper\SshKey;
 
 ?>
 <script src="<?= APP_URL; ?>assets/vendor/codemirror/lib/codemirror.js"></script>
@@ -17,6 +18,34 @@ use PHPCensor\Helper\Lang;
             mode: "yaml",
             lineWrapping: true,
             lineNumbers: true
+        });
+
+        // Generating or removing the key of a project breaks its builds until its deploy key is updated: confirm it.
+        // Texts come from PHP: the JS Lang.get() has no English fallback for untranslated strings.
+        var sshKeyConfirmations = <?= \json_encode($sshKeyConfirmations ?? [], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+        var $keyAction          = $('#element-ssh_key_action');
+        $keyAction.closest('form').on('submit', function (e) {
+            var form    = this;
+            var message = sshKeyConfirmations[$keyAction.val()];
+
+            // A pasted private key replaces the current one whatever the choice: no confirmation then.
+            if (!message || $.trim($('#element-ssh_private_key').val())) {
+                return;
+            }
+
+            e.preventDefault();
+            new PHPCensorConfirmDialog({
+                title: <?= \json_encode(Lang::get('ssh_key_confirm_title'), JSON_HEX_TAG | JSON_HEX_AMP); ?>,
+                message: $('<p>').text(message).html(),
+                confirmBtnCaption: <?= \json_encode(Lang::get('ssh_key_confirm_ok'), JSON_HEX_TAG | JSON_HEX_AMP); ?>,
+                cancelBtnCaption: <?= \json_encode(Lang::get('confirm_cancel'), JSON_HEX_TAG | JSON_HEX_AMP); ?>,
+                confirmed: function (event) {
+                    event.preventDefault();
+                    this.close();
+                    // The native submit() does not trigger this handler again.
+                    form.submit();
+                }
+            }).show();
         });
     });
 </script>
@@ -39,7 +68,14 @@ use PHPCensor\Helper\Lang;
         <div class="box">
             <div class="box-body">
                 <p><?= Lang::get('public_key_help'); ?></p>
-                <textarea style="width: 90%; height: 150px;"><?= $key; ?></textarea>
+                <textarea id="project-ssh-public-key" style="width: 90%; height: 150px;" readonly><?= \htmlspecialchars($key); ?></textarea>
+                <?php if ($fingerprint = SshKey::getFingerprint($key)): ?>
+                    <p><strong><?= Lang::get('public_key_fingerprint'); ?></strong> <code><?= \htmlspecialchars($fingerprint); ?></code></p>
+                <?php endif; ?>
+                <button type="button" class="btn btn-default btn-sm js-copy-to-clipboard" data-copy-target="#project-ssh-public-key"
+                        data-copied-caption="<?= \htmlspecialchars(Lang::get('copied')); ?>">
+                    <i class="fa fa-clipboard"></i> <?= Lang::get('copy_to_clipboard'); ?>
+                </button>
             </div>
         </div>
     </div>

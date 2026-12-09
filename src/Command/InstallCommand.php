@@ -271,8 +271,9 @@ class InstallCommand extends Command
                 'smtp_encryption' => false,
             ],
             'ssh' => [
-                'strength' => 2048,
-                'comment'  => 'admin@php-censor',
+                'type'     => 'ed25519',
+                'strength' => 3072,
+                'comment'  => '%PROJECT_TITLE%@php-censor',
             ],
             'bitbucket'   => [
                 'username'     => null,

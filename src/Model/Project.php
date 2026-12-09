@@ -315,4 +315,12 @@ class Project extends BaseProject
 
         return $priority;
     }
+
+    /**
+     * Whether builds of this project use an SSH key (the public key alone is only displayed).
+     */
+    public function hasSshPrivateKey(): bool
+    {
+        return '' !== \trim((string)$this->getSshPrivateKey());
+    }
 }

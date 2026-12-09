@@ -343,6 +343,49 @@ var PHPCensorConfirmDialog = Class.extend({
     }
 });
 
+/**
+ * Copies the text of the element targeted by the button (data-copy-target) to the clipboard.
+ * The Clipboard API needs a secure context (HTTPS or localhost): fall back on execCommand('copy') otherwise.
+ */
+$(document).on('click', '.js-copy-to-clipboard', function () {
+    var $button = $(this);
+    var $target = $($button.data('copy-target'));
+    var text    = $.trim($target.is('textarea, input') ? $target.val() : $target.text());
+
+    // The caption is saved once: a second click during the "Copied" feedback must not save "Copied" as the caption.
+    if (undefined === $button.data('caption')) {
+        $button.data('caption', $button.html());
+    }
+
+    var copied = function () {
+        clearTimeout($button.data('caption-timer'));
+        $button
+            .html('<i class="fa fa-check"></i> ' + $('<span>').text($button.data('copied-caption') || 'Copied').html())
+            .data('caption-timer', setTimeout(function () { $button.html($button.data('caption')); }, 1500));
+    };
+
+    var copyWithSelection = function () {
+        var $textarea = $('<textarea readonly>').val(text).css({position: 'fixed', top: 0, left: 0, opacity: 0});
+        $('body').append($textarea);
+        $textarea[0].select();
+        try {
+            if (document.execCommand('copy')) {
+                copied();
+            }
+        } catch (e) {
+        }
+        $textarea.remove();
+    };
+
+    if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(copied, copyWithSelection);
+
+        return;
+    }
+
+    copyWithSelection();
+});
+
 var Lang = {
     get: function () {
         var args = Array.prototype.slice.call(arguments);
