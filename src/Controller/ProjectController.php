@@ -36,9 +36,9 @@ use PHPCensor\Form\Element\Csrf;
  */
 class ProjectController extends WebController
 {
-    public const SSH_KEY_KEEP     = 'keep';
-    public const SSH_KEY_GENERATE = 'generate';
-    public const SSH_KEY_REMOVE   = 'remove';
+    public const string SSH_KEY_KEEP     = 'keep';
+    public const string SSH_KEY_GENERATE = 'generate';
+    public const string SSH_KEY_REMOVE   = 'remove';
 
     public string $layoutName = 'layout';
 

@@ -21,7 +21,7 @@ use RuntimeException;
  */
 class SshCloneTest extends TestCase
 {
-    private const PRIVATE_KEY = "-----BEGIN OPENSSH PRIVATE KEY-----\r\nkey\r\n-----END OPENSSH PRIVATE KEY-----";
+    private const string PRIVATE_KEY = "-----BEGIN OPENSSH PRIVATE KEY-----\r\nkey\r\n-----END OPENSSH PRIVATE KEY-----";
 
     public static function buildClassProvider(): array
     {

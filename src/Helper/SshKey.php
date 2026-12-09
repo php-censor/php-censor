@@ -19,12 +19,12 @@ use Symfony\Component\Filesystem\Filesystem;
  */
 class SshKey
 {
-    public const TYPE_ED25519 = 'ed25519';
-    public const TYPE_RSA     = 'rsa';
+    public const string TYPE_ED25519 = 'ed25519';
+    public const string TYPE_RSA     = 'rsa';
 
-    public const DEFAULT_TYPE         = self::TYPE_ED25519;
-    public const DEFAULT_RSA_STRENGTH = 3072;
-    public const DEFAULT_COMMENT      = '%PROJECT_TITLE%@php-censor';
+    public const string DEFAULT_TYPE      = self::TYPE_ED25519;
+    public const int DEFAULT_RSA_STRENGTH = 3072;
+    public const string DEFAULT_COMMENT   = '%PROJECT_TITLE%@php-censor';
 
     /**
      * @param string|null $temporaryDirectory Where the key files are written while ssh-keygen runs (default: the
