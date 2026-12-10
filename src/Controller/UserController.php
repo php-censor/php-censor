@@ -8,10 +8,12 @@ use PHPCensor\Exception\HttpException\ForbiddenException;
 use PHPCensor\Exception\HttpException\NotFoundException;
 use PHPCensor\Form;
 use PHPCensor\Helper\Lang;
+use PHPCensor\Security\Authentication\Service;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use PHPCensor\Model\User;
 use PHPCensor\Service\UserService;
+use PHPCensor\Store\UserIdentityStore;
 use PHPCensor\Store\UserStore;
 use PHPCensor\View;
 use PHPCensor\WebController;
@@ -32,6 +34,8 @@ class UserController extends WebController
 
     protected UserService $userService;
 
+    protected Service $authentication;
+
     /**
      * Initialise the controller, set up stores and services.
      */
@@ -41,6 +45,7 @@ class UserController extends WebController
 
         $this->userStore   = $this->storeRegistry->get('User');
         $this->userService = new UserService($this->storeRegistry, $this->userStore);
+        $this->authentication = new Service($this->configuration, $this->storeRegistry);
     }
 
     /**
@@ -52,9 +57,28 @@ class UserController extends WebController
         $this->view->currentUser = $this->getUser();
         $this->view->users       = $users;
 
+        // Sign-in method of each account (administrators only): label of the redirect (OpenID Connect) provider, if any.
+        $ssoLabels = [];
+        foreach ($this->authentication->getRedirectProviders() as $key => $provider) {
+            $ssoLabels[(string)$key] = $provider->getLabel();
+        }
+        $this->view->ssoLabels     = $ssoLabels;
+        $this->view->ssoLastLogins = $this->getUser()->getIsAdmin() ? $this->ssoLastLogins() : [];
+
         $this->layout->title     = Lang::get('manage_users');
 
         return $this->view->render();
+    }
+
+    /**
+     * @return array<int, \DateTime|null>
+     */
+    protected function ssoLastLogins(): array
+    {
+        /** @var UserIdentityStore $identities */
+        $identities = $this->storeRegistry->get('UserIdentity');
+
+        return $identities->getLastLoginDatesByUser();
     }
 
     /**
@@ -66,12 +90,16 @@ class UserController extends WebController
     public function profile(): string
     {
         /** @var User $user */
-        $user = $this->getUser();
+        $user   = $this->getUser();
+        $locked = $this->authentication->isPasswordLocked($user);
+        // While an OpenID Connect provider is configured, a user must not pick an email that a first SSO sign-in would
+        // then match: only admins change emails (here or in /user/edit).
+        $emailLocked = $locked || (!$user->getIsAdmin() && $this->authentication->hasRedirectProviderConfigured());
 
         if ($this->request->getMethod() === 'POST') {
             $name     = $this->getParam('name', null);
-            $email    = $this->getParam('email', null);
-            $password = $this->getParam('password', null);
+            $email    = $emailLocked ? (string) $user->getEmail() : $this->getParam('email', null);
+            $password = $locked ? null : $this->getParam('password', null);
 
             $language = $this->getParam('language', null);
             if (!$language) {
@@ -106,21 +134,25 @@ class UserController extends WebController
         $name->setValue($user->getName());
         $form->addField($name);
 
-        $email = new Form\Element\Email('email');
-        $email->setClass('form-control');
-        $email->setContainerClass('form-group');
-        $email->setLabel(Lang::get('email_address'));
-        $email->setRequired(true);
-        $email->setValue($user->getEmail());
-        $form->addField($email);
+        if (!$emailLocked) {
+            $email = new Form\Element\Email('email');
+            $email->setClass('form-control');
+            $email->setContainerClass('form-group');
+            $email->setLabel(Lang::get('email_address'));
+            $email->setRequired(true);
+            $email->setValue($user->getEmail());
+            $form->addField($email);
+        }
 
-        $password = new Form\Element\Password('password');
-        $password->setClass('form-control');
-        $password->setContainerClass('form-group');
-        $password->setLabel(Lang::get('password_change'));
-        $password->setRequired(false);
-        $password->setValue(null);
-        $form->addField($password);
+        if (!$locked) {
+            $password = new Form\Element\Password('password');
+            $password->setClass('form-control');
+            $password->setContainerClass('form-group');
+            $password->setLabel(Lang::get('password_change'));
+            $password->setRequired(false);
+            $password->setValue(null);
+            $form->addField($password);
+        }
 
         $language = new Form\Element\Select('language');
         $language->setClass('form-control');
@@ -237,8 +269,9 @@ class UserController extends WebController
         $this->layout->title = $user->getName();
         $this->layout->subtitle = Lang::get('edit_user');
 
+        $locked = $this->authentication->isPasswordLocked($user);
         $values = \array_merge($user->getDataArray(), $this->request->request->all());
-        $form = $this->userForm($values, 'edit/' . $userId);
+        $form = $this->userForm($values, 'edit/' . $userId, $locked);
 
         if ($method !== 'POST' || ($method === 'POST' && !$form->validate())) {
             $view = new View('User/edit');
@@ -251,7 +284,7 @@ class UserController extends WebController
 
         $name     = $this->getParam('name', null);
         $email    = $this->getParam('email', null);
-        $password = $this->getParam('password', null);
+        $password = $locked ? null : $this->getParam('password', null);
 
         // Only admins can promote/demote users.
         $isAdmin = $user->getIsAdmin();
@@ -270,7 +303,7 @@ class UserController extends WebController
      * @throws \PHPCensor\Common\Exception\RuntimeException
      * @throws \PHPCensor\Exception\HttpException
      */
-    protected function userForm(array $values, string $type = 'add'): Form
+    protected function userForm(array $values, string $type = 'add', bool $passwordLocked = false): Form
     {
         $currentUser = $this->getUser();
 
@@ -295,19 +328,21 @@ class UserController extends WebController
         $field->setContainerClass('form-group');
         $form->addField($field);
 
-        $field = new Form\Element\Password('password');
+        if (!$passwordLocked) {
+            $field = new Form\Element\Password('password');
 
-        if ($type === 'add') {
-            $field->setRequired(true);
-            $field->setLabel(Lang::get('password'));
-        } else {
-            $field->setRequired(false);
-            $field->setLabel(Lang::get('password_change'));
+            if ($type === 'add') {
+                $field->setRequired(true);
+                $field->setLabel(Lang::get('password'));
+            } else {
+                $field->setRequired(false);
+                $field->setLabel(Lang::get('password_change'));
+            }
+
+            $field->setClass('form-control');
+            $field->setContainerClass('form-group');
+            $form->addField($field);
         }
-
-        $field->setClass('form-control');
-        $field->setContainerClass('form-group');
-        $form->addField($field);
 
         if ($currentUser->getIsAdmin()) {
             $field = new Form\Element\Checkbox('is_admin');

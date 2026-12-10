@@ -48,6 +48,37 @@ class UserStore extends Store
     }
 
     /**
+     * Get a single User by Email, ignoring case.
+     *
+     * @throws \UnexpectedValueException When several users match the email ignoring case (fail closed)
+     */
+    public function getByEmailCaseInsensitive(string $email): ?User
+    {
+        $query = 'SELECT * FROM {{' . $this->tableName . '}} WHERE LOWER({{email}}) = LOWER(:email) ORDER BY {{id}} LIMIT 2';
+        $stmt  = $this->databaseManager->getConnection('read')->prepare($query);
+
+        $stmt->bindValue(':email', $email);
+
+        $matches = [];
+        if ($stmt->execute()) {
+            while ($data = $stmt->fetch(PDO::FETCH_ASSOC)) {
+                $user = new User($this->storeRegistry, $data);
+
+                // Strict re-check in PHP, in case the database lower-casing differs.
+                if (\mb_strtolower((string)$user->getEmail()) === \mb_strtolower($email)) {
+                    $matches[] = $user;
+                }
+            }
+        }
+
+        if (\count($matches) > 1) {
+            throw new \UnexpectedValueException('Several users match this email ignoring case.');
+        }
+
+        return $matches[0] ?? null;
+    }
+
+    /**
      * Get a single User by Email or Name.
      *
      * @throws HttpException
