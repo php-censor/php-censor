@@ -5,6 +5,15 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/) a
 [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
 
+## [2.0.17 (Rick Sanchez)](https://github.com/php-censor/php-censor/tree/2.0.17) (2026-12-10)
+
+[Full Changelog](https://github.com/php-censor/php-censor/compare/2.0.16...2.0.17)
+
+### Fixed
+
+- Fixed security issues with webhooks (Bitbucket).
+
+
 ## [2.0.16 (Rick Sanchez)](https://github.com/php-censor/php-censor/tree/2.0.16) (2026-11-27)
 
 [Full Changelog](https://github.com/php-censor/php-censor/compare/2.0.15...2.0.16)
