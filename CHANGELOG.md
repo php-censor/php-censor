@@ -44,7 +44,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/) a
 ### Removed
 
 - **[HipchatNotify]** HipChat notification plugin (It was shut down in 2019). Pull request [#433](https://github.com/php-censor/php-censor/pull/433). Thanks to [@StudioMaX](https://github.com/StudioMaX).
-- **[FlowdockNotify]** FlowdockNotify plugin (It was shut down in 2022).
+- **[FlowdockNotify]** Flowdock notification plugin (It was shut down in 2022).
 
 
 ## Other versions
