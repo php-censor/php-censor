@@ -464,6 +464,15 @@ class WebhookController extends Controller
 
         $commitsUrl = $payload['pullrequest']['links']['commits']['href'];
 
+        $parsedUrl = \parse_url($commitsUrl);
+        if (
+            !\is_array($parsedUrl)
+            || ($parsedUrl['scheme'] ?? '') !== 'https'
+            || ($parsedUrl['host'] ?? '') !== 'api.bitbucket.org'
+        ) {
+            throw new ForbiddenException('Invalid commits URL: host must be api.bitbucket.org over HTTPS.');
+        }
+
         $client = new Client();
         $commitsResponse = $client->get($commitsUrl, [
             'auth' => [$username, $appPassword],
@@ -734,13 +743,14 @@ class WebhookController extends Controller
         }
 
         $url = $payload['pull_request']['commits_url'];
+
         $parsedUrl = \parse_url($url);
         if (
             !\is_array($parsedUrl)
-            || !isset($parsedUrl['host'])
-            || !\in_array($parsedUrl['host'], ['api.github.com'], true)
+            || ($parsedUrl['scheme'] ?? '') !== 'https'
+            || ($parsedUrl['host'] ?? '') !== 'api.github.com'
         ) {
-            throw new RuntimeException('Invalid commits URL host');
+            throw new ForbiddenException('Invalid commits URL: host must be api.github.com over HTTPS.');
         }
 
         //for large pull requests, allow grabbing more then the default number of commits
