@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace PHPCensor\Security\Authentication\Oidc;
+namespace PHPCensor\Security\Authentication\Openid;
 
 use Psr\Clock\ClockInterface;
 

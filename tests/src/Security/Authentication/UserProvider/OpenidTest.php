@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Tests\PHPCensor\Security\Authentication\UserProvider;
 
 use PHPCensor\Model\User;
-use PHPCensor\Security\Authentication\Oidc\AccessDeniedException;
-use PHPCensor\Security\Authentication\Oidc\AccountResolver;
-use PHPCensor\Security\Authentication\Oidc\Client;
-use PHPCensor\Security\Authentication\Oidc\OidcException;
-use PHPCensor\Security\Authentication\Oidc\ProviderMetadata;
+use PHPCensor\Security\Authentication\Openid\AccessDeniedException;
+use PHPCensor\Security\Authentication\Openid\AccountResolver;
+use PHPCensor\Security\Authentication\Openid\Client;
+use PHPCensor\Security\Authentication\Openid\OpenidException;
+use PHPCensor\Security\Authentication\Openid\ProviderMetadata;
 use PHPCensor\Security\Authentication\RedirectProviderInterface;
-use PHPCensor\Security\Authentication\UserProvider\Oidc;
+use PHPCensor\Security\Authentication\UserProvider\Openid;
 use PHPCensor\Store\UserIdentityStore;
 use PHPCensor\Store\UserStore;
 use PHPCensor\StoreRegistry;
@@ -23,20 +23,20 @@ use Psr\Log\AbstractLogger;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
-use Tests\PHPCensor\Security\Authentication\Oidc\FrozenClock;
+use Tests\PHPCensor\Security\Authentication\Openid\FrozenClock;
 
 /**
  * @package    PHP Censor
  * @subpackage Application
  */
-class OidcTest extends TestCase
+class OpenidTest extends TestCase
 {
     use ProphecyTrait;
 
     private const ISSUER       = 'https://idp.test/app/';
     private const KEY          = 'authentik';
-    private const SESSION_KEY  = 'php-censor-oidc.authentik';
-    private const REDIRECT_URI = 'https://ci.test/session/oidc-callback/authentik';
+    private const SESSION_KEY  = 'php-censor-openid.authentik';
+    private const REDIRECT_URI = 'https://ci.test/session/openid-callback/authentik';
 
     /** @var ObjectProphecy<Client> */
     private ObjectProphecy $client;
@@ -72,9 +72,9 @@ class OidcTest extends TestCase
     /**
      * @param array<string, mixed> $config
      */
-    private function provider(array $config = []): Oidc
+    private function provider(array $config = []): Openid
     {
-        return new Oidc(
+        return new Openid(
             $this->storeRegistry,
             self::KEY,
             $config + $this->baseConfig(),
@@ -91,7 +91,7 @@ class OidcTest extends TestCase
     private function baseConfig(): array
     {
         return [
-            'type'           => 'oidc',
+            'type'           => 'openid',
             'issuer'         => self::ISSUER,
             'client_id'      => 'php-censor',
             'client_secret'  => 's3cr3t-value',
@@ -135,7 +135,7 @@ class OidcTest extends TestCase
             ->willReturn($idClaims);
     }
 
-    private function assertCallbackFails(Oidc $provider, Request $request, string $exception = OidcException::class): void
+    private function assertCallbackFails(Openid $provider, Request $request, string $exception = OpenidException::class): void
     {
         $this->client->exchangeCode(Argument::cetera())->shouldNotBeCalled();
         $this->resolver->resolve(Argument::cetera())->shouldNotBeCalled();
@@ -143,7 +143,7 @@ class OidcTest extends TestCase
         try {
             $provider->handleCallback($request, self::REDIRECT_URI, $this->session);
             self::fail('Expected ' . $exception);
-        } catch (OidcException $e) {
+        } catch (OpenidException $e) {
             self::assertInstanceOf($exception, $e);
         }
 
@@ -338,13 +338,13 @@ class OidcTest extends TestCase
     {
         $this->storeState();
         $this->expectTokens(['iss' => self::ISSUER, 'sub' => 'abc', 'email' => 'a@b.test']);
-        $this->resolver->resolve(Argument::cetera())->willThrow(new AccessDeniedException('oidc_error_not_allowed', 'provider=authentik reason=no allowed group'));
+        $this->resolver->resolve(Argument::cetera())->willThrow(new AccessDeniedException('openid_error_not_allowed', 'provider=authentik reason=no allowed group'));
 
         try {
             $this->provider()->handleCallback($this->callbackRequest(), self::REDIRECT_URI, $this->session);
             self::fail('Expected AccessDeniedException');
         } catch (AccessDeniedException $e) {
-            self::assertSame('oidc_error_not_allowed', $e->getLangKey());
+            self::assertSame('openid_error_not_allowed', $e->getLangKey());
         }
 
         self::assertStringContainsString('no allowed group', $this->logger->all());
@@ -354,10 +354,10 @@ class OidcTest extends TestCase
     public function testCallbackClientFailureIsPropagatedAndLogged(): void
     {
         $this->storeState();
-        $this->client->exchangeCode(Argument::cetera())->willThrow(new OidcException('OIDC token request failed (HTTP 400).'));
+        $this->client->exchangeCode(Argument::cetera())->willThrow(new OpenidException('OpenID Connect token request failed (HTTP 400).'));
         $this->resolver->resolve(Argument::cetera())->shouldNotBeCalled();
 
-        $this->expectException(OidcException::class);
+        $this->expectException(OpenidException::class);
 
         try {
             $this->provider()->handleCallback($this->callbackRequest(), self::REDIRECT_URI, $this->session);
@@ -475,16 +475,16 @@ class OidcTest extends TestCase
         $storeRegistry->get('User')->willReturn($this->prophesize(UserStore::class)->reveal());
         $storeRegistry->get('UserIdentity')->willReturn($this->prophesize(UserIdentityStore::class)->reveal());
 
-        $provider = new Oidc($storeRegistry->reveal(), self::KEY, $this->baseConfig(), null, null, $this->logger, $this->clock);
+        $provider = new Openid($storeRegistry->reveal(), self::KEY, $this->baseConfig(), null, null, $this->logger, $this->clock);
         $provider->setPasswordProviderKeyChecker(static fn (?string $key): bool => 'internal' === $key);
 
         // Private builders: constructing the real objects performs no HTTP request.
-        $client   = (new \ReflectionMethod(Oidc::class, 'client'))->invoke($provider);
-        $resolver = (new \ReflectionMethod(Oidc::class, 'resolver'))->invoke($provider);
+        $client   = (new \ReflectionMethod(Openid::class, 'client'))->invoke($provider);
+        $resolver = (new \ReflectionMethod(Openid::class, 'resolver'))->invoke($provider);
 
         self::assertInstanceOf(Client::class, $client);
         self::assertInstanceOf(AccountResolver::class, $resolver);
-        self::assertSame($client, (new \ReflectionMethod(Oidc::class, 'client'))->invoke($provider));
+        self::assertSame($client, (new \ReflectionMethod(Openid::class, 'client'))->invoke($provider));
     }
 
     public function testUserInfoSkippedWhenEndpointNotAdvertised(): void
@@ -499,7 +499,7 @@ class OidcTest extends TestCase
         $claims = ['iss' => self::ISSUER, 'sub' => 'abc'];
         $this->expectTokens($claims);
         $this->client->fetchUserInfo(Argument::any())->shouldNotBeCalled();
-        $this->resolver->resolve($claims, self::ISSUER)->shouldBeCalledOnce()->willThrow(new AccessDeniedException('oidc_error_no_email'));
+        $this->resolver->resolve($claims, self::ISSUER)->shouldBeCalledOnce()->willThrow(new AccessDeniedException('openid_error_no_email'));
 
         $this->expectException(AccessDeniedException::class);
         $this->provider()->handleCallback($this->callbackRequest(), self::REDIRECT_URI, $this->session);
@@ -518,7 +518,7 @@ class OidcTest extends TestCase
         $this->client->fetchUserInfo(Argument::any())->shouldNotBeCalled();
         $this->resolver->resolve(Argument::cetera())->shouldNotBeCalled();
 
-        $this->expectException(OidcException::class);
+        $this->expectException(OpenidException::class);
         $this->provider(['admin_groups' => ['ci-admins']])
             ->handleCallback($this->callbackRequest(), self::REDIRECT_URI, $this->session);
     }
@@ -547,8 +547,8 @@ class OidcTest extends TestCase
 
         try {
             $this->provider($config)->handleCallback($this->callbackRequest(), self::REDIRECT_URI, $this->session);
-            self::fail('Expected OidcException');
-        } catch (OidcException $e) {
+            self::fail('Expected OpenidException');
+        } catch (OpenidException $e) {
             self::assertNotInstanceOf(AccessDeniedException::class, $e);
             self::assertStringContainsString('groups claim', $e->getMessage());
         }
@@ -566,8 +566,8 @@ class OidcTest extends TestCase
 
         try {
             $this->provider(['admin_groups' => ['ci-admins']])->handleCallback($this->callbackRequest(), self::REDIRECT_URI, $this->session);
-            self::fail('Expected OidcException');
-        } catch (OidcException $e) {
+            self::fail('Expected OpenidException');
+        } catch (OpenidException $e) {
             self::assertNotInstanceOf(AccessDeniedException::class, $e);
             self::assertStringContainsString('groups claim', $e->getMessage());
         }
@@ -580,7 +580,7 @@ class OidcTest extends TestCase
         $this->client->fetchUserInfo('the-access-token')->shouldBeCalledOnce()->willReturn(['sub' => 'abc']);
         $this->resolver->resolve(Argument::cetera())->shouldNotBeCalled();
 
-        $this->expectException(OidcException::class);
+        $this->expectException(OpenidException::class);
         $this->provider(['allow_any_user' => false, 'allowed_groups' => ['staff']])
             ->handleCallback($this->callbackRequest(), self::REDIRECT_URI, $this->session);
     }
@@ -603,10 +603,10 @@ class OidcTest extends TestCase
     {
         $this->storeState();
         $this->expectTokens(['iss' => self::ISSUER, 'sub' => 'abc', 'email' => 'a@b.test']);
-        $this->client->fetchUserInfo(Argument::any())->willThrow(new OidcException('OIDC userinfo request failed.'));
+        $this->client->fetchUserInfo(Argument::any())->willThrow(new OpenidException('OpenID Connect userinfo request failed.'));
         $this->resolver->resolve(Argument::cetera())->shouldNotBeCalled();
 
-        $this->expectException(OidcException::class);
+        $this->expectException(OpenidException::class);
         $this->provider(['admin_groups' => ['ci-admins']])
             ->handleCallback($this->callbackRequest(), self::REDIRECT_URI, $this->session);
     }
@@ -618,7 +618,7 @@ class OidcTest extends TestCase
         $this->client->fetchUserInfo('the-access-token')->willReturn(['sub' => 'someone-else', 'email' => 'a@b.test']);
         $this->resolver->resolve(Argument::cetera())->shouldNotBeCalled();
 
-        $this->expectException(OidcException::class);
+        $this->expectException(OpenidException::class);
         $this->provider()->handleCallback($this->callbackRequest(), self::REDIRECT_URI, $this->session);
     }
 
@@ -629,7 +629,7 @@ class OidcTest extends TestCase
         $this->client->fetchUserInfo('the-access-token')->willReturn(['email' => 'a@b.test']);
         $this->resolver->resolve(Argument::cetera())->shouldNotBeCalled();
 
-        $this->expectException(OidcException::class);
+        $this->expectException(OpenidException::class);
         $this->provider()->handleCallback($this->callbackRequest(), self::REDIRECT_URI, $this->session);
     }
 
@@ -723,7 +723,7 @@ class OidcTest extends TestCase
 
     public function testCheckRequirementsHttpIssuerRefused(): void
     {
-        $this->expectException(OidcException::class);
+        $this->expectException(OpenidException::class);
         $this->provider(['issuer' => 'http://idp.test/'])->checkRequirements();
     }
 
@@ -737,13 +737,13 @@ class OidcTest extends TestCase
 
     public function testCheckRequirementsHttpLookalikeLocalhostRefused(): void
     {
-        $this->expectException(OidcException::class);
+        $this->expectException(OpenidException::class);
         $this->provider(['issuer' => 'http://localhost.evil.test/'])->checkRequirements();
     }
 
     public function testCheckRequirementsIssuerWithoutHostRefused(): void
     {
-        $this->expectException(OidcException::class);
+        $this->expectException(OpenidException::class);
         $this->provider(['issuer' => 'https:///path'])->checkRequirements();
     }
 
@@ -753,17 +753,17 @@ class OidcTest extends TestCase
         unset($config['client_secret']);
 
         try {
-            (new Oidc($this->storeRegistry, self::KEY, $config, $this->client->reveal(), $this->resolver->reveal(), $this->logger, $this->clock))
+            (new Openid($this->storeRegistry, self::KEY, $config, $this->client->reveal(), $this->resolver->reveal(), $this->logger, $this->clock))
                 ->checkRequirements();
-            self::fail('Expected OidcException');
-        } catch (OidcException $e) {
+            self::fail('Expected OpenidException');
+        } catch (OpenidException $e) {
             self::assertStringContainsString('client_secret', $e->getMessage());
         }
     }
 
     public function testCheckRequirementsMissingClientIdRefused(): void
     {
-        $this->expectException(OidcException::class);
+        $this->expectException(OpenidException::class);
         $this->provider(['client_id' => ''])->checkRequirements();
     }
 
@@ -771,8 +771,8 @@ class OidcTest extends TestCase
     {
         try {
             $this->provider(['issuer' => 'http://idp.test/', 'client_secret' => 'very-secret'])->checkRequirements();
-            self::fail('Expected OidcException');
-        } catch (OidcException $e) {
+            self::fail('Expected OpenidException');
+        } catch (OpenidException $e) {
             self::assertStringNotContainsString('very-secret', $e->getMessage());
         }
     }
@@ -794,10 +794,10 @@ class OidcTest extends TestCase
     public function testCheckRequirementsReservedInternalKeyRefused(): void
     {
         try {
-            (new Oidc($this->storeRegistry, 'internal', $this->baseConfig(), $this->client->reveal(), $this->resolver->reveal(), $this->logger, $this->clock))
+            (new Openid($this->storeRegistry, 'internal', $this->baseConfig(), $this->client->reveal(), $this->resolver->reveal(), $this->logger, $this->clock))
                 ->checkRequirements();
-            self::fail('Expected OidcException');
-        } catch (OidcException $e) {
+            self::fail('Expected OpenidException');
+        } catch (OpenidException $e) {
             self::assertStringContainsString('reserved', $e->getMessage());
         }
     }
@@ -805,51 +805,51 @@ class OidcTest extends TestCase
     #[\PHPUnit\Framework\Attributes\DataProvider('badKeys')]
     public function testCheckRequirementsBadKeyRefused(string $key): void
     {
-        $this->expectException(OidcException::class);
-        (new Oidc($this->storeRegistry, $key, $this->baseConfig(), $this->client->reveal(), $this->resolver->reveal(), $this->logger, $this->clock))
+        $this->expectException(OpenidException::class);
+        (new Openid($this->storeRegistry, $key, $this->baseConfig(), $this->client->reveal(), $this->resolver->reveal(), $this->logger, $this->clock))
             ->checkRequirements();
     }
 
     public function testCheckRequirementsNoAccessFilterRefused(): void
     {
-        $this->expectException(OidcException::class);
+        $this->expectException(OpenidException::class);
         $this->provider(['allow_any_user' => false])->checkRequirements();
     }
 
     public function testCheckRequirementsEmptyFiltersRefused(): void
     {
-        $this->expectException(OidcException::class);
+        $this->expectException(OpenidException::class);
         $this->provider(['allow_any_user' => false, 'allowed_groups' => [], 'allowed_domains' => []])->checkRequirements();
     }
 
     public function testCheckRequirementsScalarAllowedGroupsRefused(): void
     {
         // A scalar would be normalised to [] by the resolver and admit everyone.
-        $this->expectException(OidcException::class);
+        $this->expectException(OpenidException::class);
         $this->provider(['allow_any_user' => false, 'allowed_groups' => 'staff'])->checkRequirements();
     }
 
     public function testCheckRequirementsNonStringGroupEntriesRefused(): void
     {
-        $this->expectException(OidcException::class);
+        $this->expectException(OpenidException::class);
         $this->provider(['allow_any_user' => false, 'allowed_groups' => [123]])->checkRequirements();
     }
 
     public function testCheckRequirementsNonBooleanAllowAnyUserRefused(): void
     {
-        $this->expectException(OidcException::class);
+        $this->expectException(OpenidException::class);
         $this->provider(['allow_any_user' => 'yes'])->checkRequirements();
     }
 
     public function testCheckRequirementsInvalidScopesRefused(): void
     {
-        $this->expectException(OidcException::class);
+        $this->expectException(OpenidException::class);
         $this->provider(['scopes' => 'openid email'])->checkRequirements();
     }
 
     public function testConstructorNeverThrowsOnBrokenConfig(): void
     {
-        $provider = new Oidc($this->storeRegistry, self::KEY, ['type' => 'oidc', 'issuer' => ['x'], 'label' => 42]);
+        $provider = new Openid($this->storeRegistry, self::KEY, ['type' => 'openid', 'issuer' => ['x'], 'label' => 42]);
 
         self::assertSame(self::KEY, $provider->getLabel());
     }

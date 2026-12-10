@@ -15,8 +15,8 @@ use PHPCensor\Form\Element\Submit;
 use PHPCensor\Form\Element\Text;
 use PHPCensor\Helper\Email;
 use PHPCensor\Helper\Lang;
-use PHPCensor\Security\Authentication\Oidc\AccessDeniedException;
-use PHPCensor\Security\Authentication\Oidc\OidcException;
+use PHPCensor\Security\Authentication\Openid\AccessDeniedException;
+use PHPCensor\Security\Authentication\Openid\OpenidException;
 use PHPCensor\Security\Authentication\Service;
 use PHPCensor\Store\UserStore;
 use PHPCensor\WebController;
@@ -106,7 +106,7 @@ class SessionController extends WebController
         $rememberKey = $this->request->cookies->get('remember_key');
         if (!empty($rememberKey)) {
             $user = $this->userStore->getByRememberKey($rememberKey);
-            // A password-locked account (OIDC) must sign in through its provider, never with a remember-me cookie.
+            // A password-locked account (OpenID Connect) must sign in through its provider, never with a remember-me cookie.
             if ($user && !$this->authentication->isPasswordLocked($user)) {
                 $this->session->set('php-censor-user-id', $user->getId());
 
@@ -190,19 +190,19 @@ class SessionController extends WebController
 
         $this->view->loginError = $loginError;
 
-        $oidcProviders = [];
+        $openidProviders = [];
         foreach ($this->authentication->getRedirectProviders() as $key => $provider) {
-            $oidcProviders[$key] = $provider->getLabel();
+            $openidProviders[$key] = $provider->getLabel();
         }
-        $this->view->oidcProviders = $oidcProviders;
+        $this->view->openidProviders = $openidProviders;
 
         return $this->view->render();
     }
 
     /**
-     * Starts the sign-in through a redirect provider (OIDC): redirects the browser to the identity provider.
+     * Starts the sign-in through a redirect provider (OpenID Connect): redirects the browser to the identity provider.
      */
-    public function oidcLogin(string|int $providerKey = ''): Response
+    public function openidLogin(string|int $providerKey = ''): Response
     {
         // The router casts numeric path segments to int: such a key is simply not a configured provider.
         $providerKey = (string)$providerKey;
@@ -212,25 +212,25 @@ class SessionController extends WebController
         }
 
         try {
-            $url = $provider->getAuthorizationUrl($this->getOidcRedirectUri($providerKey), $this->session);
+            $url = $provider->getAuthorizationUrl($this->getOpenidRedirectUri($providerKey), $this->session);
 
             return new RedirectResponse($url);
         } catch (\Throwable $e) {
             // The provider does not log these failures (e.g. discovery down); no tokens, codes, secrets or emails are logged.
             $this->logger()->error(\sprintf(
-                'OIDC provider "%s": unable to start sign-in (%s).',
+                'OpenID Connect provider "%s": unable to start sign-in (%s).',
                 $providerKey,
-                $e instanceof OidcException ? $e->getMessage() : $e::class
+                $e instanceof OpenidException ? $e->getMessage() : $e::class
             ));
 
-            return $this->redirectToLogin(Lang::get('oidc_error_generic', $provider->getLabel()));
+            return $this->redirectToLogin(Lang::get('openid_error_generic', $provider->getLabel()));
         }
     }
 
     /**
      * Completes the sign-in from the identity provider's callback. Failures are already logged by the provider.
      */
-    public function oidcCallback(string|int $providerKey = ''): Response
+    public function openidCallback(string|int $providerKey = ''): Response
     {
         // The router casts numeric path segments to int: such a key is simply not a configured provider.
         $providerKey = (string)$providerKey;
@@ -242,7 +242,7 @@ class SessionController extends WebController
         try {
             $user = $provider->handleCallback(
                 $this->request,
-                $this->getOidcRedirectUri($providerKey),
+                $this->getOpenidRedirectUri($providerKey),
                 $this->session
             );
 
@@ -253,13 +253,13 @@ class SessionController extends WebController
         } catch (AccessDeniedException $e) {
             return $this->redirectToLogin(Lang::get($e->getLangKey()));
         } catch (\Throwable) {
-            return $this->redirectToLogin(Lang::get('oidc_error_generic', $provider->getLabel()));
+            return $this->redirectToLogin(Lang::get('openid_error_generic', $provider->getLabel()));
         }
     }
 
-    private function getOidcRedirectUri(string $providerKey): string
+    private function getOpenidRedirectUri(string $providerKey): string
     {
-        return APP_URL . 'session/oidc-callback/' . $providerKey;
+        return APP_URL . 'session/openid-callback/' . $providerKey;
     }
 
     private function redirectToLogin(?string $error = null): RedirectResponse
@@ -273,7 +273,7 @@ class SessionController extends WebController
 
     private function logger(): LoggerInterface
     {
-        return $this->logger ??= new Logger('oidc', [new ErrorLogHandler()]);
+        return $this->logger ??= new Logger('openid', [new ErrorLogHandler()]);
     }
 
     /**
@@ -316,7 +316,7 @@ class SessionController extends WebController
             }
 
             if ($this->authentication->isPasswordLocked($user)) {
-                $this->view->error = Lang::get('reset_oidc_account');
+                $this->view->error = Lang::get('reset_openid_account');
 
                 return $this->view->render();
             }

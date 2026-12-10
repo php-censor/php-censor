@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Tests\PHPCensor\Security\Authentication\Oidc;
+namespace Tests\PHPCensor\Security\Authentication\Openid;
 
 use Jose\Component\Core\AlgorithmManager;
 use Jose\Component\Core\JWK;

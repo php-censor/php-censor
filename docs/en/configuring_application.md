@@ -80,7 +80,7 @@ php-censor:
           base_dn:        'dc=php-censor,dc=local'
           mail_attribute: mail
       authentik:
-        type: oidc # OpenID Connect provider (see "OpenID Connect" below)
+        type: openid # OpenID Connect provider (see "OpenID Connect" below)
         label: 'Authentik'
         issuer: 'https://auth.example.com/application/o/php-censor/'
         client_id: 'php-censor'
@@ -112,12 +112,12 @@ Each widget can be located in the left or right column, use the `side` option fo
 OpenID Connect
 --------------
 
-The `oidc` authentication provider lets users sign in with any OpenID Connect identity provider (IdP: Authentik,
+The `openid` authentication provider lets users sign in with any OpenID Connect identity provider (IdP: Authentik,
 Keycloak, Azure AD / Entra ID, Google...) using the Authorization Code flow with PKCE, `state` and `nonce`.
 Users are created automatically on their first successful login.
 
 **Upgrading:** this feature adds a `user_identities` table. On an existing installation, apply the database
-migrations (`./bin/console php-censor-migrations:migrate`, see [updating](updating.md)) before enabling an `oidc`
+migrations (`./bin/console php-censor-migrations:migrate`, see [updating](updating.md)) before enabling an `openid`
 provider.
 
 The options are written directly under the provider entry (not under a `data` key, unlike `ldap`):
@@ -128,7 +128,7 @@ The options are written directly under the provider entry (not under a `data` ke
       internal:
         type: internal
       authentik:                 # Provider key, see below
-        type: oidc
+        type: openid
         label: 'Authentik'
         issuer: 'https://auth.example.com/application/o/php-censor/'
         client_id: 'php-censor'
@@ -143,7 +143,7 @@ The options are written directly under the provider entry (not under a `data` ke
 
 | Option                | Default                       | Description |
 |-----------------------|-------------------------------|-------------|
-| `type`                | -                             | Must be `oidc`. |
+| `type`                | -                             | Must be `openid`. |
 | `label`               | the provider key              | Provider name shown in `Sign in with <label>` and in error messages. |
 | `issuer`              | - (required)                  | Issuer URL. Must use `https` (`http` is accepted only for `localhost` and `127.0.0.1`). It is compared byte-for-byte with the issuer announced by the discovery document (`<issuer>/.well-known/openid-configuration`): copy it exactly, including a trailing slash (Authentik issuers end with a slash). |
 | `client_id`           | - (required)                  | Client ID of the application registered at the IdP. |
@@ -159,9 +159,9 @@ The options are written directly under the provider entry (not under a `data` ke
 
 The provider key (`authentik` above) must match `^[a-z][a-z0-9_-]*$`; `internal` is reserved.
 
-> **Warning:** never reuse for an `oidc` entry a provider key that was previously used by another provider type
+> **Warning:** never reuse for an `openid` entry a provider key that was previously used by another provider type
 > (for example an old `ldap` entry). Existing accounts still carrying that key would be treated as accounts of the
-> OIDC provider. Pick a new key.
+> OpenID Connect provider. Pick a new key.
 
 When both `allowed_groups` and `allowed_domains` are set, the user must satisfy both.
 
@@ -170,18 +170,18 @@ When both `allowed_groups` and `allowed_domains` are set, the user must satisfy 
 Register this redirect URI (callback URL) at the IdP:
 
 ```
-<APP_URL>session/oidc-callback/<provider_key>
+<APP_URL>session/openid-callback/<provider_key>
 ```
 
-for example `https://php-censor.example.com/session/oidc-callback/authentik`. `APP_URL` is the application URL
-configured for PHP Censor (it ends with a slash). The login button points to `session/oidc-login/<provider_key>`.
+for example `https://php-censor.example.com/session/openid-callback/authentik`. `APP_URL` is the application URL
+configured for PHP Censor (it ends with a slash). The login button points to `session/openid-login/<provider_key>`.
 
 ### Access filter is mandatory
 
 At least one access filter must be configured: `allowed_groups`, `allowed_domains` or `allow_any_user: true`.
 Without a filter, anybody with an account at the IdP could sign in, so the provider is disabled (the reason is
 logged) and the rest of the login page keeps working. Options must have the right types (lists of strings,
-booleans); a misconfigured `oidc` entry is skipped and the error is logged in the same way. Any other broken entry
+booleans); a misconfigured `openid` entry is skipped and the error is logged in the same way. Any other broken entry
 (`internal`, `ldap`, missing or unknown `type`) still stops the application with an error, as before.
 
 ### Claims, email and groups
@@ -210,7 +210,7 @@ verify emails but is a closed, administrated directory). Never enable it for a p
 ### Administrators
 
 With `admin_groups`, the administrator flag is synchronised at each login: users in one of these groups become
-administrators, others lose the flag. This applies to every account created through OIDC (including one created
+administrators, others lose the flag. This applies to every account created through OpenID Connect (including one created
 under a provider key that has since been renamed), never to a local account (`internal` or another password-based
 provider) linked with `link_existing_users`. Without `admin_groups`, the flag is never changed by the provider.
 
@@ -224,7 +224,7 @@ the existing account with the same email, when all these conditions are met:
 
 * the email is verified (see above);
 * the account is not an administrator;
-* the account uses the `internal` provider or a password-based provider (not another `oidc` provider, nor this one);
+* the account uses the `internal` provider or a password-based provider (not another `openid` provider, nor this one);
 * only one account matches the email (the comparison ignores case; several matches are refused).
 
 Once linked, the user signs in through the IdP and the account keeps its provider.
@@ -233,11 +233,11 @@ Once linked, the user signs in through the IdP and the account keeps its provide
 email gets the IdP identity. Before enabling it, an administrator must make sure that the emails of the local
 accounts are correct and belong to their owners.
 
-While at least one OIDC provider is configured (even one disabled for a bad configuration), non-admin users cannot change their own email address in their
+While at least one OpenID Connect provider is configured (even one disabled for a bad configuration), non-admin users cannot change their own email address in their
 profile (so that nobody can claim another person's email before their first SSO sign-in); administrators still
 change emails from the user list.
 
-### Accounts created by OIDC
+### Accounts created by OpenID Connect
 
 These accounts have no usable password: they cannot use password login, the forgot/reset password pages, nor
 change their email or password in their profile.
@@ -255,7 +255,7 @@ change their email or password in their profile.
 
 1. In Authentik, create an application with an *OAuth2/OpenID Provider*. Use a *confidential* client type and
    note the client ID and secret.
-2. Add the redirect URI `https://php-censor.example.com/session/oidc-callback/authentik` (strict matching).
+2. Add the redirect URI `https://php-censor.example.com/session/openid-callback/authentik` (strict matching).
 3. Select the scopes `openid`, `email` and `profile`, and make sure the groups claim is included in the issued
    tokens (a scope mapping that exposes `groups`; the default profile mapping of Authentik may already provide it,
    check your version). Without it, `allowed_groups` and `admin_groups` cannot work.
@@ -269,7 +269,7 @@ change their email or password in their profile.
       internal:
         type: internal
       authentik:
-        type: oidc
+        type: openid
         label: 'Authentik'
         issuer: 'https://auth.example.com/application/o/php-censor/'
         client_id: 'php-censor'

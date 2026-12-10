@@ -57,7 +57,7 @@ class UserController extends WebController
         $this->view->currentUser = $this->getUser();
         $this->view->users       = $users;
 
-        // Sign-in method of each account (administrators only): label of the redirect (OIDC) provider, if any.
+        // Sign-in method of each account (administrators only): label of the redirect (OpenID Connect) provider, if any.
         $ssoLabels = [];
         foreach ($this->authentication->getRedirectProviders() as $key => $provider) {
             $ssoLabels[(string)$key] = $provider->getLabel();
@@ -92,7 +92,7 @@ class UserController extends WebController
         /** @var User $user */
         $user   = $this->getUser();
         $locked = $this->authentication->isPasswordLocked($user);
-        // While an OIDC provider is configured, a user must not pick an email that a first SSO sign-in would
+        // While an OpenID Connect provider is configured, a user must not pick an email that a first SSO sign-in would
         // then match: only admins change emails (here or in /user/edit).
         $emailLocked = $locked || (!$user->getIsAdmin() && $this->authentication->hasRedirectProviderConfigured());
 

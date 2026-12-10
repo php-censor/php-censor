@@ -8,12 +8,12 @@ use GuzzleHttp\Client as HttpClient;
 use Monolog\Handler\ErrorLogHandler;
 use Monolog\Logger;
 use PHPCensor\Model\User;
-use PHPCensor\Security\Authentication\Oidc\AccessDeniedException;
-use PHPCensor\Security\Authentication\Oidc\AccountResolver;
-use PHPCensor\Security\Authentication\Oidc\Client;
-use PHPCensor\Security\Authentication\Oidc\OidcException;
-use PHPCensor\Security\Authentication\Oidc\ProviderMetadata;
-use PHPCensor\Security\Authentication\Oidc\SystemClock;
+use PHPCensor\Security\Authentication\Openid\AccessDeniedException;
+use PHPCensor\Security\Authentication\Openid\AccountResolver;
+use PHPCensor\Security\Authentication\Openid\Client;
+use PHPCensor\Security\Authentication\Openid\OpenidException;
+use PHPCensor\Security\Authentication\Openid\ProviderMetadata;
+use PHPCensor\Security\Authentication\Openid\SystemClock;
 use PHPCensor\Security\Authentication\RedirectProviderInterface;
 use PHPCensor\Service\UserService;
 use PHPCensor\Store\UserIdentityStore;
@@ -31,9 +31,9 @@ use Symfony\Component\HttpFoundation\Session\SessionInterface;
  * @package    PHP Censor
  * @subpackage Application
  */
-class Oidc extends AbstractProvider implements RedirectProviderInterface
+class Openid extends AbstractProvider implements RedirectProviderInterface
 {
-    public const SESSION_PREFIX = 'php-censor-oidc.';
+    public const SESSION_PREFIX = 'php-censor-openid.';
     public const STATE_LIFETIME = 600;
 
     private const KEY_PATTERN     = '/\A[a-z][a-z0-9_-]*\z/';
@@ -89,17 +89,17 @@ class Oidc extends AbstractProvider implements RedirectProviderInterface
     /**
      * Validates the configuration, without any network call.
      *
-     * @throws OidcException
+     * @throws OpenidException
      */
     public function checkRequirements(): void
     {
-        $fail = fn (string $reason): OidcException => new OidcException(\sprintf('OIDC provider "%s": %s', $this->safeKey(), $reason));
+        $fail = fn (string $reason): OpenidException => new OpenidException(\sprintf('OpenID Connect provider "%s": %s', $this->safeKey(), $reason));
 
         if (1 !== \preg_match(self::KEY_PATTERN, $this->key)) {
             throw $fail('the provider key must match ^[a-z][a-z0-9_-]*$.');
         }
         if (self::RESERVED_KEY === $this->key) {
-            // Users of the "internal" provider would all be considered OIDC accounts and lose password login.
+            // Users of the "internal" provider would all be considered OpenID Connect accounts and lose password login.
             throw $fail(\sprintf('the provider key "%s" is reserved.', self::RESERVED_KEY));
         }
 
@@ -177,16 +177,16 @@ class Oidc extends AbstractProvider implements RedirectProviderInterface
         try {
             return $this->completeFlow($flow, $request->query->all(), $redirectUri);
         } catch (AccessDeniedException $e) {
-            $this->logger()->warning(\sprintf('OIDC login refused: %s', $e->getMessage()));
+            $this->logger()->warning(\sprintf('OpenID Connect login refused: %s', $e->getMessage()));
 
             throw $e;
-        } catch (OidcException $e) {
-            $this->logger()->error(\sprintf('OIDC login failed: provider=%s reason=%s', $this->key, $e->getMessage()));
+        } catch (OpenidException $e) {
+            $this->logger()->error(\sprintf('OpenID Connect login failed: provider=%s reason=%s', $this->key, $e->getMessage()));
 
             throw $e;
         } catch (\Throwable $e) {
             // Unknown exception types may carry anything (SQL values, emails): only the class is logged.
-            $this->logger()->error(\sprintf('OIDC login failed: provider=%s reason=%s', $this->key, $e::class));
+            $this->logger()->error(\sprintf('OpenID Connect login failed: provider=%s reason=%s', $this->key, $e::class));
 
             throw $e;
         }
@@ -195,7 +195,7 @@ class Oidc extends AbstractProvider implements RedirectProviderInterface
     /**
      * @param array<array-key, mixed> $query
      *
-     * @throws OidcException
+     * @throws OpenidException
      */
     private function completeFlow(
         #[\SensitiveParameter]
@@ -207,7 +207,7 @@ class Oidc extends AbstractProvider implements RedirectProviderInterface
         if (\array_key_exists('error', $query)) {
             $error = $query['error'];
 
-            throw new OidcException(\sprintf(
+            throw new OpenidException(\sprintf(
                 'the provider returned an error (%s).',
                 \is_string($error) && 1 === \preg_match('/\A[A-Za-z0-9_.-]{1,64}\z/', $error) ? $error : 'unprintable'
             ));
@@ -219,27 +219,27 @@ class Oidc extends AbstractProvider implements RedirectProviderInterface
             || !self::nonEmptyString($flow['code_verifier'] ?? null)
             || !\is_int($flow['created_at'] ?? null)
         ) {
-            throw new OidcException('no valid flow state in session (expired session or replayed callback).');
+            throw new OpenidException('no valid flow state in session (expired session or replayed callback).');
         }
 
         $state = $query['state'] ?? null;
         $code  = $query['code'] ?? null;
         if (!self::nonEmptyString($state) || !self::nonEmptyString($code)) {
-            throw new OidcException('"state" and "code" must be strings.');
+            throw new OpenidException('"state" and "code" must be strings.');
         }
         if (!\hash_equals($flow['state'], $state)) {
-            throw new OidcException('state mismatch.');
+            throw new OpenidException('state mismatch.');
         }
         $age = $this->clock->now()->getTimestamp() - $flow['created_at'];
         if ($age < 0 || $age > self::STATE_LIFETIME) {
-            throw new OidcException('flow state expired or created in the future.');
+            throw new OpenidException('flow state expired or created in the future.');
         }
 
         $issuer = (string)$this->config['issuer'];
         if (\array_key_exists('iss', $query)
             && (!\is_string($query['iss']) || !\hash_equals($issuer, $query['iss']))
         ) {
-            throw new OidcException('"iss" callback parameter does not match the issuer (RFC 9207).');
+            throw new OpenidException('"iss" callback parameter does not match the issuer (RFC 9207).');
         }
 
         $client = $this->client();
@@ -258,7 +258,7 @@ class Oidc extends AbstractProvider implements RedirectProviderInterface
      *
      * @return array<array-key, mixed>
      *
-     * @throws OidcException
+     * @throws OpenidException
      */
     private function mergeUserInfo(
         Client $client,
@@ -281,17 +281,17 @@ class Oidc extends AbstractProvider implements RedirectProviderInterface
         if (null === $client->getMetadata()->userinfoEndpoint) {
             if ($groupsNeeded) {
                 // Without groups the admin sync would demote users and the group filter would refuse them.
-                throw new OidcException('the groups claim is missing from the ID token and the provider has no userinfo endpoint.');
+                throw new OpenidException('the groups claim is missing from the ID token and the provider has no userinfo endpoint.');
             }
 
-            $this->logger()->notice(\sprintf('OIDC provider=%s: claims missing from the ID token and no userinfo endpoint.', $this->key));
+            $this->logger()->notice(\sprintf('OpenID Connect provider=%s: claims missing from the ID token and no userinfo endpoint.', $this->key));
 
             return $claims;
         }
 
         $userInfo = $client->fetchUserInfo($accessToken);
         if (!\is_string($userInfo['sub'] ?? null) || !\hash_equals((string)$claims['sub'], $userInfo['sub'])) {
-            throw new OidcException('userinfo "sub" does not match the ID token.');
+            throw new OpenidException('userinfo "sub" does not match the ID token.');
         }
 
         if ($groupsNeeded) {
@@ -310,7 +310,7 @@ class Oidc extends AbstractProvider implements RedirectProviderInterface
 
         if ($groupsNeeded && !self::isGroupsValue($merged[$groupsClaim] ?? null)) {
             // Fail closed: without groups the admin sync would demote users and the group filter would refuse them.
-            throw new OidcException('the groups claim is missing from both the ID token and the userinfo response.');
+            throw new OpenidException('the groups claim is missing from both the ID token and the userinfo response.');
         }
 
         return $merged;
@@ -349,7 +349,7 @@ class Oidc extends AbstractProvider implements RedirectProviderInterface
                 (string)$this->config['client_id'],
                 (string)$this->config['client_secret'],
                 new HttpClient(['timeout' => self::HTTP_TIMEOUT]),
-                new FilesystemAdapter('oidc', Client::CACHE_TTL, RUNTIME_DIR . 'cache'),
+                new FilesystemAdapter('openid', Client::CACHE_TTL, RUNTIME_DIR . 'cache'),
                 $this->clock,
             );
         }
@@ -380,7 +380,7 @@ class Oidc extends AbstractProvider implements RedirectProviderInterface
 
     private function logger(): LoggerInterface
     {
-        return $this->logger ??= new Logger('oidc', [new ErrorLogHandler()]);
+        return $this->logger ??= new Logger('openid', [new ErrorLogHandler()]);
     }
 
     private function sessionKey(): string

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace PHPCensor\Security\Authentication\Oidc;
+namespace PHPCensor\Security\Authentication\Openid;
 
 use GuzzleHttp\ClientInterface;
 use GuzzleHttp\Exception\GuzzleException;
@@ -71,14 +71,14 @@ class Client
     }
 
     /**
-     * @throws OidcException
+     * @throws OpenidException
      */
     public function getMetadata(): ProviderMetadata
     {
         try {
             /** @var array<array-key, mixed> $doc */
             $doc = $this->cache->get(
-                'oidc_discovery_' . \sha1($this->issuer),
+                'openid_discovery_' . \sha1($this->issuer),
                 function (ItemInterface $item): array {
                     $item->expiresAfter(self::CACHE_TTL);
 
@@ -89,10 +89,10 @@ class Client
                     return $doc;
                 }
             );
-        } catch (OidcException $e) {
+        } catch (OpenidException $e) {
             throw $e;
         } catch (\Throwable $e) {
-            throw new OidcException('OIDC discovery failed: ' . $e->getMessage(), 0, $e);
+            throw new OpenidException('OpenID Connect discovery failed: ' . $e->getMessage(), 0, $e);
         }
 
         return $this->validateDiscovery($doc);
@@ -101,7 +101,7 @@ class Client
     /**
      * @param string[] $scopes
      *
-     * @throws OidcException
+     * @throws OpenidException
      */
     public function buildAuthorizationUrl(
         string $redirectUri,
@@ -157,7 +157,7 @@ class Client
      *
      * @return array<array-key, mixed>
      *
-     * @throws OidcException
+     * @throws OpenidException
      */
     public function exchangeCode(
         #[\SensitiveParameter]
@@ -194,7 +194,7 @@ class Client
 
         foreach (['id_token', 'access_token'] as $field) {
             if (!isset($tokens[$field]) || !\is_string($tokens[$field]) || '' === $tokens[$field]) {
-                throw new OidcException(\sprintf('OIDC token response: "%s" is missing or invalid.', $field));
+                throw new OpenidException(\sprintf('OpenID Connect token response: "%s" is missing or invalid.', $field));
             }
         }
 
@@ -206,7 +206,7 @@ class Client
      *
      * @return array<array-key, mixed>
      *
-     * @throws OidcException
+     * @throws OpenidException
      */
     public function validateIdToken(
         #[\SensitiveParameter]
@@ -215,7 +215,7 @@ class Client
         string $expectedNonce,
     ): array {
         if ('' === $expectedNonce) {
-            throw new OidcException('OIDC expected nonce must not be empty.');
+            throw new OpenidException('OpenID Connect expected nonce must not be empty.');
         }
 
         $this->getMetadata();
@@ -232,7 +232,7 @@ class Client
 
             try {
                 $result = $this->createLoader()->loadAndVerify($idToken, self::verificationKeys($jwks, $kid));
-            } catch (OidcException $e) {
+            } catch (OpenidException $e) {
                 throw $e;
             } catch (\Throwable $e) {
                 if ($refreshed) {
@@ -243,7 +243,7 @@ class Client
             }
             $claims = \json_decode($result->getJws()->getPayload() ?? '', true, 512, JSON_THROW_ON_ERROR);
             if (!\is_array($claims)) {
-                throw new OidcException('OIDC ID token payload is not a JSON object.');
+                throw new OpenidException('OpenID Connect ID token payload is not a JSON object.');
             }
 
             (new ClaimCheckerManager([
@@ -254,20 +254,20 @@ class Client
                 // Optional claim: checked only when present.
                 new NotBeforeChecker($this->clock, self::CLOCK_LEEWAY),
             ]))->check($claims, ['iss', 'sub', 'aud', 'exp', 'iat', 'nonce']);
-        } catch (OidcException $e) {
+        } catch (OpenidException $e) {
             throw $e;
         } catch (\Throwable $e) {
-            throw new OidcException('OIDC ID token validation failed: ' . self::describe($e), 0, $e);
+            throw new OpenidException('OpenID Connect ID token validation failed: ' . self::describe($e), 0, $e);
         }
 
         if (\array_key_exists('azp', $claims) && $claims['azp'] !== $this->clientId) {
-            throw new OidcException('OIDC ID token "azp" does not match the client id.');
+            throw new OpenidException('OpenID Connect ID token "azp" does not match the client id.');
         }
         if (!\is_string($claims['nonce']) || !\hash_equals($expectedNonce, $claims['nonce'])) {
-            throw new OidcException('OIDC ID token nonce mismatch.');
+            throw new OpenidException('OpenID Connect ID token nonce mismatch.');
         }
         if (!\is_string($claims['sub']) || '' === $claims['sub']) {
-            throw new OidcException('OIDC ID token "sub" is missing or invalid.');
+            throw new OpenidException('OpenID Connect ID token "sub" is missing or invalid.');
         }
 
         return $claims;
@@ -276,7 +276,7 @@ class Client
     /**
      * @return array<array-key, mixed>
      *
-     * @throws OidcException
+     * @throws OpenidException
      */
     public function fetchUserInfo(
         #[\SensitiveParameter]
@@ -284,7 +284,7 @@ class Client
     ): array {
         $endpoint = $this->getMetadata()->userinfoEndpoint;
         if (null === $endpoint) {
-            throw new OidcException('The provider does not advertise a userinfo endpoint.');
+            throw new OpenidException('The provider does not advertise a userinfo endpoint.');
         }
 
         return $this->requestJson('GET', $endpoint, 'userinfo', [
@@ -298,11 +298,11 @@ class Client
     /**
      * Returns the JWKS, cached. An invalid key set is never cached.
      *
-     * @throws OidcException
+     * @throws OpenidException
      */
     private function getJwks(bool $forceRefresh): JWKSet
     {
-        $cacheKey = 'oidc_jwks_' . \sha1($this->issuer);
+        $cacheKey = 'openid_jwks_' . \sha1($this->issuer);
         if ($forceRefresh) {
             try {
                 $this->cache->delete($cacheKey);
@@ -326,17 +326,17 @@ class Client
             });
 
             return JWKSet::createFromKeyData($data);
-        } catch (OidcException $e) {
+        } catch (OpenidException $e) {
             throw $e;
         } catch (\Throwable $e) {
-            throw new OidcException('OIDC JWKS is invalid: ' . self::describe($e), 0, $e);
+            throw new OpenidException('OpenID Connect JWKS is invalid: ' . self::describe($e), 0, $e);
         }
     }
 
     /**
      * Keys allowed to verify the token: only those carrying its kid, when it has one.
      *
-     * @throws OidcException When the token's kid is not in the key set
+     * @throws OpenidException When the token's kid is not in the key set
      */
     private static function verificationKeys(JWKSet $jwks, ?string $kid): JWKSet
     {
@@ -346,7 +346,7 @@ class Client
 
         $candidates = self::keysWithId($jwks, $kid);
         if ([] === $candidates) {
-            throw new OidcException('OIDC ID token "kid" is not present in the provider JWKS.');
+            throw new OpenidException('OpenID Connect ID token "kid" is not present in the provider JWKS.');
         }
 
         return new JWKSet($candidates);
@@ -423,7 +423,7 @@ class Client
      *
      * @return array<array-key, mixed>
      *
-     * @throws OidcException
+     * @throws OpenidException
      */
     private function requestJson(string $method, string $url, string $what, array $options): array
     {
@@ -437,23 +437,23 @@ class Client
             $response = $this->http->request($method, $url, $options);
         } catch (ResponseException $e) {
             // The message is deliberately limited to the status code: bodies may echo secrets.
-            throw new OidcException(\sprintf('OIDC %s request failed (HTTP %d).', $what, $e->getResponse()->getStatusCode()));
+            throw new OpenidException(\sprintf('OpenID Connect %s request failed (HTTP %d).', $what, $e->getResponse()->getStatusCode()));
         } catch (GuzzleException) {
-            throw new OidcException(\sprintf('OIDC %s request failed.', $what));
+            throw new OpenidException(\sprintf('OpenID Connect %s request failed.', $what));
         }
 
         if ($response->getStatusCode() < 200 || $response->getStatusCode() >= 300) {
-            throw new OidcException(\sprintf('OIDC %s request failed (HTTP %d).', $what, $response->getStatusCode()));
+            throw new OpenidException(\sprintf('OpenID Connect %s request failed (HTTP %d).', $what, $response->getStatusCode()));
         }
 
         try {
             $data = \json_decode((string)$response->getBody(), true, 512, JSON_THROW_ON_ERROR);
         } catch (\JsonException) {
-            throw new OidcException(\sprintf('OIDC %s response is not valid JSON.', $what));
+            throw new OpenidException(\sprintf('OpenID Connect %s response is not valid JSON.', $what));
         }
 
         if (!\is_array($data)) {
-            throw new OidcException(\sprintf('OIDC %s response is not a JSON object.', $what));
+            throw new OpenidException(\sprintf('OpenID Connect %s response is not a JSON object.', $what));
         }
 
         return $data;
@@ -462,7 +462,7 @@ class Client
     /**
      * @return array<array-key, mixed>
      *
-     * @throws OidcException
+     * @throws OpenidException
      */
     private function fetchDiscoveryDocument(): array
     {
@@ -478,11 +478,11 @@ class Client
             ]);
             $doc = \json_decode((string)$response->getBody(), true, 512, JSON_THROW_ON_ERROR);
         } catch (GuzzleException | \JsonException $e) {
-            throw new OidcException('OIDC discovery request failed: ' . $e->getMessage(), 0, $e);
+            throw new OpenidException('OpenID Connect discovery request failed: ' . $e->getMessage(), 0, $e);
         }
 
         if (!\is_array($doc)) {
-            throw new OidcException('OIDC discovery document is not a JSON object.');
+            throw new OpenidException('OpenID Connect discovery document is not a JSON object.');
         }
 
         return $doc;
@@ -491,7 +491,7 @@ class Client
     /**
      * @param array<array-key, mixed> $doc
      *
-     * @throws OidcException
+     * @throws OpenidException
      */
     private function validateDiscovery(array $doc): ProviderMetadata
     {
@@ -499,7 +499,7 @@ class Client
 
         // Byte-for-byte comparison with the configured issuer.
         if ($metadata->issuer !== $this->issuer) {
-            throw new OidcException('OIDC discovery issuer does not match the configured issuer.');
+            throw new OpenidException('OpenID Connect discovery issuer does not match the configured issuer.');
         }
 
         return $metadata;

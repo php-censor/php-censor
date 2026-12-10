@@ -10,8 +10,8 @@ use PHPCensor\DatabaseManager;
 use PHPCensor\Helper\Lang;
 use PHPCensor\Model\User;
 use PHPCensor\Security\Authentication\LoginPasswordProviderInterface;
-use PHPCensor\Security\Authentication\Oidc\AccessDeniedException;
-use PHPCensor\Security\Authentication\Oidc\OidcException;
+use PHPCensor\Security\Authentication\Openid\AccessDeniedException;
+use PHPCensor\Security\Authentication\Openid\OpenidException;
 use PHPCensor\Security\Authentication\RedirectProviderInterface;
 use PHPCensor\Security\Authentication\Service;
 use PHPCensor\Security\Authentication\UserProvider\Internal;
@@ -41,7 +41,7 @@ class TestableSessionController extends SessionController
     }
 }
 
-class SessionControllerOidcTest extends TestCase
+class SessionControllerOpenidTest extends TestCase
 {
     use ProphecyTrait;
 
@@ -107,50 +107,50 @@ class SessionControllerOidcTest extends TestCase
         self::assertSame(APP_URL . 'session/login', $response->getTargetUrl());
     }
 
-    public function testOidcLoginUnknownKeyRedirectsToLogin(): void
+    public function testOpenidLoginUnknownKeyRedirectsToLogin(): void
     {
         $this->provider->getAuthorizationUrl(Argument::cetera())->shouldNotBeCalled();
 
-        $this->assertRedirectsToLogin($this->controller()->oidcLogin('nope'));
+        $this->assertRedirectsToLogin($this->controller()->openidLogin('nope'));
     }
 
-    public function testOidcLoginWithoutKeyRedirectsToLogin(): void
+    public function testOpenidLoginWithoutKeyRedirectsToLogin(): void
     {
-        $this->assertRedirectsToLogin($this->controller()->oidcLogin());
+        $this->assertRedirectsToLogin($this->controller()->openidLogin());
         self::assertNull($this->session->get('php-censor-login-error'));
     }
 
-    public function testOidcLoginRedirectsToIdp(): void
+    public function testOpenidLoginRedirectsToIdp(): void
     {
         $this->provider
-            ->getAuthorizationUrl(APP_URL . 'session/oidc-callback/authentik', $this->session)
+            ->getAuthorizationUrl(APP_URL . 'session/openid-callback/authentik', $this->session)
             ->shouldBeCalledOnce()
             ->willReturn('https://idp.example/authorize?x=1');
 
-        $response = $this->controller()->oidcLogin('authentik');
+        $response = $this->controller()->openidLogin('authentik');
 
         self::assertInstanceOf(RedirectResponse::class, $response);
         self::assertSame('https://idp.example/authorize?x=1', $response->getTargetUrl());
     }
 
-    public function testOidcLoginFailureIsLoggedWithoutSecretsAndRedirectsToLogin(): void
+    public function testOpenidLoginFailureIsLoggedWithoutSecretsAndRedirectsToLogin(): void
     {
         $this->provider
             ->getAuthorizationUrl(Argument::cetera())
-            ->willThrow(new OidcException('discovery failed'));
+            ->willThrow(new OpenidException('discovery failed'));
         $this->logger
             ->error(Argument::that(static fn (string $m): bool => \str_contains($m, 'authentik')
                 && \str_contains($m, 'discovery failed')), Argument::cetera())
             ->shouldBeCalledOnce();
 
-        $this->assertRedirectsToLogin($this->controller()->oidcLogin('authentik'));
+        $this->assertRedirectsToLogin($this->controller()->openidLogin('authentik'));
         self::assertSame(
             'Sign-in via Authentik failed. Please try again.',
             $this->session->get('php-censor-login-error')
         );
     }
 
-    public function testOidcLoginUnexpectedThrowableLogsOnlyClassName(): void
+    public function testOpenidLoginUnexpectedThrowableLogsOnlyClassName(): void
     {
         $this->provider
             ->getAuthorizationUrl(Argument::cetera())
@@ -160,30 +160,30 @@ class SessionControllerOidcTest extends TestCase
                 && !\str_contains($m, 'secret detail')), Argument::cetera())
             ->shouldBeCalledOnce();
 
-        $this->assertRedirectsToLogin($this->controller()->oidcLogin('authentik'));
+        $this->assertRedirectsToLogin($this->controller()->openidLogin('authentik'));
     }
 
-    public function testOidcCallbackUnknownKeyRedirectsToLogin(): void
+    public function testOpenidCallbackUnknownKeyRedirectsToLogin(): void
     {
-        $this->assertRedirectsToLogin($this->controller()->oidcCallback('nope'));
-        $this->assertRedirectsToLogin($this->controller()->oidcCallback());
+        $this->assertRedirectsToLogin($this->controller()->openidCallback('nope'));
+        $this->assertRedirectsToLogin($this->controller()->openidCallback());
         self::assertNull($this->session->get('php-censor-login-error'));
     }
 
     /**
-     * The router casts numeric path segments to int ("session/oidc-login/123").
+     * The router casts numeric path segments to int ("session/openid-login/123").
      *
      * @return array<string, array{string}>
      */
-    public static function oidcActions(): array
+    public static function openidActions(): array
     {
         return [
-            'login'    => ['oidcLogin'],
-            'callback' => ['oidcCallback'],
+            'login'    => ['openidLogin'],
+            'callback' => ['openidCallback'],
         ];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('oidcActions')]
+    #[\PHPUnit\Framework\Attributes\DataProvider('openidActions')]
     public function testNumericProviderKeyRedirectsToLogin(string $action): void
     {
         $this->provider->getAuthorizationUrl(Argument::cetera())->shouldNotBeCalled();
@@ -193,14 +193,14 @@ class SessionControllerOidcTest extends TestCase
         self::assertNull($this->session->get('php-censor-login-error'));
     }
 
-    public function testOidcCallbackSuccessSetsSessionUser(): void
+    public function testOpenidCallbackSuccessSetsSessionUser(): void
     {
         $user = $this->prophesize(User::class);
         $user->getId()->willReturn(42);
 
         $request = new Request(['code' => 'c', 'state' => 's']);
         $this->provider
-            ->handleCallback($request, APP_URL . 'session/oidc-callback/authentik', $this->session)
+            ->handleCallback($request, APP_URL . 'session/openid-callback/authentik', $this->session)
             ->shouldBeCalledOnce()
             ->willReturn($user->reveal());
 
@@ -208,7 +208,7 @@ class SessionControllerOidcTest extends TestCase
         $this->session->start();
         $oldId = $this->session->getId();
 
-        $response = $this->controller($request)->oidcCallback('authentik');
+        $response = $this->controller($request)->openidCallback('authentik');
 
         self::assertInstanceOf(RedirectResponse::class, $response);
         self::assertSame(APP_URL . 'project/view/3', $response->getTargetUrl());
@@ -217,16 +217,16 @@ class SessionControllerOidcTest extends TestCase
         self::assertNull($this->session->get('php-censor-login-error'));
     }
 
-    public function testOidcCallbackAccessDeniedShowsDedicatedMessage(): void
+    public function testOpenidCallbackAccessDeniedShowsDedicatedMessage(): void
     {
         $this->provider
             ->handleCallback(Argument::cetera())
-            ->willThrow(new AccessDeniedException('oidc_error_not_allowed', 'group mismatch'));
+            ->willThrow(new AccessDeniedException('openid_error_not_allowed', 'group mismatch'));
         // already logged by the provider: the controller must stay silent
         $this->logger->error(Argument::cetera())->shouldNotBeCalled();
         $this->logger->warning(Argument::cetera())->shouldNotBeCalled();
 
-        $this->assertRedirectsToLogin($this->controller()->oidcCallback('authentik'));
+        $this->assertRedirectsToLogin($this->controller()->openidCallback('authentik'));
         self::assertSame(
             'Your account is not allowed to access PHP Censor.',
             $this->session->get('php-censor-login-error')
@@ -234,14 +234,14 @@ class SessionControllerOidcTest extends TestCase
         self::assertNull($this->session->get('php-censor-user-id'));
     }
 
-    public function testOidcCallbackUnexpectedThrowableShowsGenericMessage(): void
+    public function testOpenidCallbackUnexpectedThrowableShowsGenericMessage(): void
     {
         $this->provider
             ->handleCallback(Argument::cetera())
             ->willThrow(new \TypeError('boom'));
         $this->logger->error(Argument::cetera())->shouldNotBeCalled();
 
-        $this->assertRedirectsToLogin($this->controller()->oidcCallback('authentik'));
+        $this->assertRedirectsToLogin($this->controller()->openidCallback('authentik'));
         self::assertSame(
             'Sign-in via Authentik failed. Please try again.',
             $this->session->get('php-censor-login-error')
@@ -249,13 +249,13 @@ class SessionControllerOidcTest extends TestCase
         self::assertNull($this->session->get('php-censor-user-id'));
     }
 
-    public function testOidcCallbackOidcExceptionShowsGenericMessage(): void
+    public function testOpenidCallbackOpenidExceptionShowsGenericMessage(): void
     {
-        $this->provider->handleCallback(Argument::cetera())->willThrow(new OidcException('bad state'));
+        $this->provider->handleCallback(Argument::cetera())->willThrow(new OpenidException('bad state'));
         $this->logger->error(Argument::cetera())->shouldNotBeCalled();
         $this->logger->warning(Argument::cetera())->shouldNotBeCalled();
 
-        $this->assertRedirectsToLogin($this->controller()->oidcCallback('authentik'));
+        $this->assertRedirectsToLogin($this->controller()->openidCallback('authentik'));
         self::assertSame(
             'Sign-in via Authentik failed. Please try again.',
             $this->session->get('php-censor-login-error')
@@ -272,7 +272,7 @@ class SessionControllerOidcTest extends TestCase
         self::assertStringContainsString('alert-danger', $html);
         self::assertStringContainsString('Bad &lt;thing&gt;', $html);
         self::assertStringNotContainsString('Bad <thing>', $html);
-        self::assertStringContainsString('href="' . APP_URL . 'session/oidc-login/authentik"', $html);
+        self::assertStringContainsString('href="' . APP_URL . 'session/openid-login/authentik"', $html);
         self::assertStringContainsString('Sign in with Auth&lt;entik&gt;', $html);
         self::assertNull($this->session->get('php-censor-login-error'));
 
@@ -280,7 +280,7 @@ class SessionControllerOidcTest extends TestCase
         self::assertStringNotContainsString('Bad &lt;thing&gt;', $again);
     }
 
-    public function testFormLoginRefusedForOidcAccount(): void
+    public function testFormLoginRefusedForOpenidAccount(): void
     {
         $user = new User($this->storeRegistry);
         $user->setProviderKey('authentik');
@@ -316,7 +316,7 @@ class SessionControllerOidcTest extends TestCase
         $response = $this->controller($request)->handleAction('login', []);
 
         self::assertNotInstanceOf(RedirectResponse::class, $response);
-        self::assertStringContainsString('session/oidc-login/authentik', $response->getContent());
+        self::assertStringContainsString('session/openid-login/authentik', $response->getContent());
         self::assertNull($this->session->get('php-censor-user-id'));
     }
 
@@ -398,7 +398,7 @@ class SessionControllerOidcTest extends TestCase
         return $request;
     }
 
-    public function testForgotPasswordForOidcAccountSendsNoEmail(): void
+    public function testForgotPasswordForOpenidAccountSendsNoEmail(): void
     {
         $user = new User($this->storeRegistry);
         $user->setId(7);
@@ -412,11 +412,11 @@ class SessionControllerOidcTest extends TestCase
             ->handleAction('forgotPassword', [])
             ->getContent();
 
-        self::assertStringContainsString(\htmlspecialchars(Lang::get('reset_oidc_account')), $html);
+        self::assertStringContainsString(\htmlspecialchars(Lang::get('reset_openid_account')), $html);
         self::assertStringNotContainsString(Lang::get('reset_emailed'), $html);
     }
 
-    public function testResetPasswordRefusedForOidcAccount(): void
+    public function testResetPasswordRefusedForOpenidAccount(): void
     {
         $user = new User($this->storeRegistry);
         $user->setId(7);

@@ -8,7 +8,7 @@ use Monolog\Handler\ErrorLogHandler;
 use Monolog\Logger;
 use PHPCensor\Common\Application\ConfigurationInterface;
 use PHPCensor\Model\User;
-use PHPCensor\Security\Authentication\UserProvider\Oidc;
+use PHPCensor\Security\Authentication\UserProvider\Openid;
 use PHPCensor\StoreRegistry;
 use Psr\Log\LoggerInterface;
 
@@ -55,7 +55,7 @@ class Service
 
             $providers = [];
             foreach ($config as $key => $providerConfig) {
-                // YAML turns a numeric key into an int: keep it a string (an OIDC provider then refuses it).
+                // YAML turns a numeric key into an int: keep it a string (an OpenID Connect provider then refuses it).
                 $key = (string)$key;
 
                 try {
@@ -64,7 +64,7 @@ class Service
                     }
                     $providers[$key] = self::buildProvider($storeRegistry, $key, $providerConfig, $this->logger);
                 } catch (\Throwable $e) {
-                    // A broken OIDC entry must never break the login page: skip it, the others keep working.
+                    // A broken OpenID Connect entry must never break the login page: skip it, the others keep working.
                     // Any other broken entry (internal, ldap, unknown type...) fails loudly, as it always did.
                     if (!self::isSkippableRedirectEntry($key, $providerConfig)) {
                         throw $e;
@@ -103,21 +103,21 @@ class Service
 
         $checker = $this->isPasswordProviderKey(...);
         foreach ($this->providers as $provider) {
-            if ($provider instanceof Oidc) {
+            if ($provider instanceof Openid) {
                 $provider->setPasswordProviderKeyChecker($checker);
             }
         }
     }
 
     /**
-     * True for an OIDC entry (a map whose type is "oidc", any case) that is not keyed `internal`.
+     * True for an OpenID Connect entry (a map whose type is "openid", any case) that is not keyed `internal`.
      */
     private static function isSkippableRedirectEntry(string $key, mixed $config): bool
     {
         return 'internal' !== $key
             && \is_array($config)
             && \is_string($config['type'] ?? null)
-            && 'oidc' === \strtolower($config['type']);
+            && 'openid' === \strtolower($config['type']);
     }
 
     /**
@@ -140,8 +140,8 @@ class Service
             $class = '\\PHPCensor\\Security\\Authentication\\UserProvider\\' . $class;
         }
 
-        if (Oidc::class === \ltrim($class, '\\')) {
-            return new Oidc($storeRegistry, $key, $config, null, null, $logger);
+        if (Openid::class === \ltrim($class, '\\')) {
+            return new Openid($storeRegistry, $key, $config, null, null, $logger);
         }
 
         return new $class($storeRegistry, $key, $config);
@@ -175,7 +175,7 @@ class Service
     }
 
     /**
-     * Return the providers that authenticate by redirection (OIDC), indexed by key.
+     * Return the providers that authenticate by redirection (OpenID Connect), indexed by key.
      *
      * @return RedirectProviderInterface[]
      */
@@ -192,7 +192,7 @@ class Service
     }
 
     /**
-     * True when at least one redirect (OIDC) entry is configured, valid or skipped for a bad configuration.
+     * True when at least one redirect (OpenID Connect) entry is configured, valid or skipped for a bad configuration.
      */
     public function hasRedirectProviderConfigured(): bool
     {
@@ -205,7 +205,7 @@ class Service
      */
     public function isPasswordProviderKey(?string $key): bool
     {
-        // "internal" is reserved (an OIDC provider refuses it): even a rejected redirect entry under that key
+        // "internal" is reserved (an OpenID Connect provider refuses it): even a rejected redirect entry under that key
         // must never password-lock the local accounts.
         if (null === $key || '' === $key || 'internal' === $key) {
             return true;
@@ -219,7 +219,7 @@ class Service
     }
 
     /**
-     * True when the account must not use a password (login, reset, change): OIDC accounts, and
+     * True when the account must not use a password (login, reset, change): OpenID Connect accounts, and
      * accounts of a provider no longer configured (fail-closed).
      */
     public function isPasswordLocked(User $user): bool
@@ -229,6 +229,6 @@ class Service
 
     private function logger(): LoggerInterface
     {
-        return $this->logger ??= new Logger('oidc', [new ErrorLogHandler()]);
+        return $this->logger ??= new Logger('openid', [new ErrorLogHandler()]);
     }
 }

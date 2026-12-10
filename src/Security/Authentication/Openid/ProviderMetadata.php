@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace PHPCensor\Security\Authentication\Oidc;
+namespace PHPCensor\Security\Authentication\Openid;
 
 /**
  * @package    PHP Censor
@@ -50,12 +50,12 @@ final readonly class ProviderMetadata
     /**
      * @param array<array-key, mixed> $doc
      *
-     * @throws OidcException
+     * @throws OpenidException
      */
     public static function fromArray(array $doc): self
     {
         if (!isset($doc['issuer']) || !\is_string($doc['issuer']) || '' === $doc['issuer']) {
-            throw new OidcException('Discovery document: "issuer" is missing or invalid.');
+            throw new OpenidException('Discovery document: "issuer" is missing or invalid.');
         }
 
         $userinfo = null;
@@ -87,16 +87,16 @@ final readonly class ProviderMetadata
     /**
      * @param array<array-key, mixed> $doc
      *
-     * @throws OidcException
+     * @throws OpenidException
      */
     private static function endpoint(array $doc, string $field): string
     {
         $url = $doc[$field] ?? null;
         if (!\is_string($url) || '' === $url) {
-            throw new OidcException(\sprintf('Discovery document: "%s" is missing or invalid.', $field));
+            throw new OpenidException(\sprintf('Discovery document: "%s" is missing or invalid.', $field));
         }
         if (!self::isSecureUrl($url)) {
-            throw new OidcException(\sprintf(
+            throw new OpenidException(\sprintf(
                 'Discovery document: "%s" must be an absolute https URL (http is only allowed for localhost).',
                 $field
             ));

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace PHPCensor\Security\Authentication;
 
 use PHPCensor\Model\User;
-use PHPCensor\Security\Authentication\Oidc\AccessDeniedException;
-use PHPCensor\Security\Authentication\Oidc\OidcException;
+use PHPCensor\Security\Authentication\Openid\AccessDeniedException;
+use PHPCensor\Security\Authentication\Openid\OpenidException;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
@@ -28,7 +28,7 @@ interface RedirectProviderInterface extends UserProviderInterface
     /**
      * Prepares the flow state in the session and returns the URL to redirect the browser to.
      *
-     * @throws OidcException
+     * @throws OpenidException
      */
     public function getAuthorizationUrl(string $redirectUri, SessionInterface $session): string;
 
@@ -38,7 +38,7 @@ interface RedirectProviderInterface extends UserProviderInterface
      * Session migration and the login itself are left to the caller.
      *
      * @throws AccessDeniedException Policy refusal (carries a language key for the user)
-     * @throws OidcException         Any other failure
+     * @throws OpenidException         Any other failure
      */
     public function handleCallback(Request $request, string $redirectUri, SessionInterface $session): User;
 }

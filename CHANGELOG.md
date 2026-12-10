@@ -9,10 +9,10 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/) a
 
 ### Added
 
-- **[Security]** OpenID Connect (OIDC) authentication provider (`type: oidc`): Authorization Code flow with PKCE, automatic user creation, access filters (groups, email domains), administrator synchronisation from groups, optional linking of existing accounts. See [configuring the application](/docs/en/configuring_application.md#openid-connect). **Upgrading requires running the database migrations** (`./bin/console php-censor-migrations:migrate`): they create the new `user_identities` table. Warning: providers that do not send `email_verified` (e.g. Microsoft Entra ID) need `trust_email: true`; combining it with `link_existing_users: true` on a multi-tenant IdP enables account takeover ("nOAuth"), so only use it with a single-tenant IdP where users cannot change their email.
-- **[Security]** A misconfigured OIDC entry in `auth_providers` is skipped and logged (PHP error log) instead of breaking the login page; any other broken entry (`internal`, `ldap`, unknown type...) still fails loudly.
-- **[UI]** The user list shows administrators how each account signs in (provider, or the label of its OIDC provider) and the date of its last single sign-on.
-- **[Security]** While an OIDC provider is configured, non-admin users can no longer change their own email from their profile (administrators still can, from the user list).
+- **[Security]** OpenID Connect authentication provider (`type: openid`): Authorization Code flow with PKCE, automatic user creation, access filters (groups, email domains), administrator synchronisation from groups, optional linking of existing accounts. See [configuring the application](/docs/en/configuring_application.md#openid-connect). **Upgrading requires running the database migrations** (`./bin/console php-censor-migrations:migrate`): they create the new `user_identities` table. Warning: providers that do not send `email_verified` (e.g. Microsoft Entra ID) need `trust_email: true`; combining it with `link_existing_users: true` on a multi-tenant IdP enables account takeover ("nOAuth"), so only use it with a single-tenant IdP where users cannot change their email.
+- **[Security]** A misconfigured OpenID Connect entry in `auth_providers` is skipped and logged (PHP error log) instead of breaking the login page; any other broken entry (`internal`, `ldap`, unknown type...) still fails loudly.
+- **[UI]** The user list shows administrators how each account signs in (provider, or the label of its OpenID Connect provider) and the date of its last single sign-on.
+- **[Security]** While an OpenID Connect provider is configured, non-admin users can no longer change their own email from their profile (administrators still can, from the user list).
 
 
 ## [3.0.0](https://github.com/php-censor/php-censor/tree/3.0.0) (2025-03-30)

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Tests\PHPCensor\Security\Authentication\Oidc;
+namespace Tests\PHPCensor\Security\Authentication\Openid;
 
 use PHPCensor\Model\User;
 use PHPCensor\Model\UserIdentity;
-use PHPCensor\Security\Authentication\Oidc\AccessDeniedException;
-use PHPCensor\Security\Authentication\Oidc\AccountResolver;
+use PHPCensor\Security\Authentication\Openid\AccessDeniedException;
+use PHPCensor\Security\Authentication\Openid\AccountResolver;
 use PHPCensor\Service\UserService;
 use PHPCensor\Store\UserIdentityStore;
 use PHPCensor\Store\UserStore;
@@ -130,10 +130,10 @@ class AccountResolverTest extends TestCase
 
     public function testNoEmailDenied(): void
     {
-        $e = $this->assertDenied('oidc_error_no_email', $this->resolver(), ['sub' => 'x']);
+        $e = $this->assertDenied('openid_error_no_email', $this->resolver(), ['sub' => 'x']);
         $this->assertStringNotContainsString('@', $e->getMessage());
-        $this->assertDenied('oidc_error_no_email', $this->resolver(), ['sub' => 'x', 'email' => '']);
-        $this->assertDenied('oidc_error_no_email', $this->resolver(), ['sub' => 'x', 'email' => ['a@b.c']]);
+        $this->assertDenied('openid_error_no_email', $this->resolver(), ['sub' => 'x', 'email' => '']);
+        $this->assertDenied('openid_error_no_email', $this->resolver(), ['sub' => 'x', 'email' => ['a@b.c']]);
     }
 
     public function testMalformedEmailsDeniedWithoutCreateOrSave(): void
@@ -143,9 +143,9 @@ class AccountResolverTest extends TestCase
         $this->identities->save(Argument::any())->shouldNotBeCalled();
 
         $resolver = $this->resolver(['allowed_domains' => ['example.com']]);
-        $this->assertDenied('oidc_error_no_email', $resolver, $this->claims(['email' => 'x@evil.com@example.com']));
-        $this->assertDenied('oidc_error_no_email', $this->resolver(), $this->claims(['email' => 'admin@x.com ']));
-        $this->assertDenied('oidc_error_no_email', $this->resolver(), $this->claims(['email' => ' admin@x.com']));
+        $this->assertDenied('openid_error_no_email', $resolver, $this->claims(['email' => 'x@evil.com@example.com']));
+        $this->assertDenied('openid_error_no_email', $this->resolver(), $this->claims(['email' => 'admin@x.com ']));
+        $this->assertDenied('openid_error_no_email', $this->resolver(), $this->claims(['email' => ' admin@x.com']));
     }
 
     public function testNameIsTrimmedAndBlankFallsThrough(): void
@@ -157,7 +157,7 @@ class AccountResolverTest extends TestCase
 
     public function testEvilPrefixDomainNotAllowed(): void
     {
-        $this->assertDenied('oidc_error_not_allowed', $this->resolver(['allowed_domains' => ['example.com']]), $this->claims(['email' => 'john@evil-example.com']));
+        $this->assertDenied('openid_error_not_allowed', $this->resolver(['allowed_domains' => ['example.com']]), $this->claims(['email' => 'john@evil-example.com']));
     }
 
     /**
@@ -171,7 +171,7 @@ class AccountResolverTest extends TestCase
     #[\PHPUnit\Framework\Attributes\DataProvider('malformedGroups')]
     public function testMalformedGroupsDeniedForAllowedGroups(mixed $groups): void
     {
-        $this->assertDenied('oidc_error_not_allowed', $this->resolver(['allowed_groups' => ['admins', '1']]), $this->claims(['groups' => $groups]));
+        $this->assertDenied('openid_error_not_allowed', $this->resolver(['allowed_groups' => ['admins', '1']]), $this->claims(['groups' => $groups]));
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('malformedGroups')]
@@ -191,8 +191,8 @@ class AccountResolverTest extends TestCase
     {
         $resolver = $this->resolver(['allowed_domains' => ['example.com']]);
 
-        $this->assertDenied('oidc_error_email_not_verified', $resolver, $this->claims(['email_verified' => false]));
-        $this->assertDenied('oidc_error_email_not_verified', $resolver, $this->claims(['email_verified' => 'true']));
+        $this->assertDenied('openid_error_email_not_verified', $resolver, $this->claims(['email_verified' => false]));
+        $this->assertDenied('openid_error_email_not_verified', $resolver, $this->claims(['email_verified' => 'true']));
     }
 
     public function testAllowedDomainsCaseInsensitive(): void
@@ -209,17 +209,17 @@ class AccountResolverTest extends TestCase
     {
         $resolver = $this->resolver(['allowed_domains' => ['example.com']]);
 
-        $this->assertDenied('oidc_error_not_allowed', $resolver, $this->claims(['email' => 'john@evil.test']));
-        $this->assertDenied('oidc_error_not_allowed', $resolver, $this->claims(['email' => 'john@example.com.evil.test']));
-        $this->assertDenied('oidc_error_not_allowed', $resolver, $this->claims(['email' => 'example.com@evil.test']));
+        $this->assertDenied('openid_error_not_allowed', $resolver, $this->claims(['email' => 'john@evil.test']));
+        $this->assertDenied('openid_error_not_allowed', $resolver, $this->claims(['email' => 'john@example.com.evil.test']));
+        $this->assertDenied('openid_error_not_allowed', $resolver, $this->claims(['email' => 'example.com@evil.test']));
     }
 
     public function testAllowedGroupsNoIntersectionDenied(): void
     {
         $resolver = $this->resolver(['allowed_groups' => ['ci']]);
 
-        $this->assertDenied('oidc_error_not_allowed', $resolver, $this->claims(['groups' => ['other']]));
-        $this->assertDenied('oidc_error_not_allowed', $resolver, $this->claims());
+        $this->assertDenied('openid_error_not_allowed', $resolver, $this->claims(['groups' => ['other']]));
+        $this->assertDenied('openid_error_not_allowed', $resolver, $this->claims());
     }
 
     public function testAllowedGroupsStringClaimAccepted(): void
@@ -236,7 +236,7 @@ class AccountResolverTest extends TestCase
     {
         $resolver = $this->resolver(['allowed_groups' => ['ci'], 'groups_claim' => 'roles']);
 
-        $this->assertDenied('oidc_error_not_allowed', $resolver, $this->claims(['groups' => ['ci']]));
+        $this->assertDenied('openid_error_not_allowed', $resolver, $this->claims(['groups' => ['ci']]));
     }
 
     public function testKnownIdentityReturnsUserAndUpdatesLastLogin(): void
@@ -263,7 +263,7 @@ class AccountResolverTest extends TestCase
         $this->identities->getByIssuerAndSubject(self::ISSUER, 'sub-1')->willReturn($identity);
         $this->users->getById(7)->willReturn(null);
 
-        $this->assertDenied('oidc_error_not_allowed', $this->resolver(), $this->claims());
+        $this->assertDenied('openid_error_not_allowed', $this->resolver(), $this->claims());
     }
 
     public function testKnownIdentityStillSubjectToAccessFilters(): void
@@ -272,7 +272,7 @@ class AccountResolverTest extends TestCase
         $this->identities->getByIssuerAndSubject(self::ISSUER, 'sub-1')->willReturn($identity);
         $this->users->getById(7)->willReturn($this->user(7, self::KEY));
 
-        $this->assertDenied('oidc_error_not_allowed', $this->resolver(['allowed_groups' => ['ci']]), $this->claims(['groups' => []]));
+        $this->assertDenied('openid_error_not_allowed', $this->resolver(['allowed_groups' => ['ci']]), $this->claims(['groups' => []]));
     }
 
     public function testExistingEmailRefusedWhenLinkingDisabledByDefault(): void
@@ -280,7 +280,7 @@ class AccountResolverTest extends TestCase
         $this->users->getByEmailCaseInsensitive('john@example.com')->willReturn($this->user());
         $this->identities->save(Argument::any())->shouldNotBeCalled();
 
-        $this->assertDenied('oidc_error_account_exists', $this->resolver(), $this->claims());
+        $this->assertDenied('openid_error_account_exists', $this->resolver(), $this->claims());
     }
 
     public function testAmbiguousEmailDeniedFailClosed(): void
@@ -288,7 +288,7 @@ class AccountResolverTest extends TestCase
         $this->users->getByEmailCaseInsensitive('john@example.com')->willThrow(new \UnexpectedValueException('Several users match this email ignoring case.'));
         $this->userService->createUser(Argument::cetera())->shouldNotBeCalled();
 
-        $e = $this->assertDenied('oidc_error_account_exists', $this->resolver(['link_existing_users' => true]), $this->claims());
+        $e = $this->assertDenied('openid_error_account_exists', $this->resolver(['link_existing_users' => true]), $this->claims());
         $this->assertStringNotContainsString('john@example.com', $e->getMessage());
     }
 
@@ -315,18 +315,18 @@ class AccountResolverTest extends TestCase
         $this->users->getByEmailCaseInsensitive('john@example.com')->willReturn($this->user(7, 'internal', true));
         $this->identities->save(Argument::any())->shouldNotBeCalled();
 
-        $this->assertDenied('oidc_error_account_exists', $this->resolver(['link_existing_users' => true]), $this->claims());
+        $this->assertDenied('openid_error_account_exists', $this->resolver(['link_existing_users' => true]), $this->claims());
     }
 
-    public function testLinkRefusedForOidcAccount(): void
+    public function testLinkRefusedForOpenidAccount(): void
     {
         $this->users->getByEmailCaseInsensitive('john@example.com')->willReturn($this->user(7, 'otheridp'));
         $this->identities->save(Argument::any())->shouldNotBeCalled();
 
-        $this->assertDenied('oidc_error_account_exists', $this->resolver(['link_existing_users' => true]), $this->claims());
+        $this->assertDenied('openid_error_account_exists', $this->resolver(['link_existing_users' => true]), $this->claims());
         // Own provider key is a redirect provider too.
         $this->users->getByEmailCaseInsensitive('john@example.com')->willReturn($this->user(7, self::KEY));
-        $this->assertDenied('oidc_error_account_exists', $this->resolver(['link_existing_users' => true]), $this->claims());
+        $this->assertDenied('openid_error_account_exists', $this->resolver(['link_existing_users' => true]), $this->claims());
     }
 
     public function testLinkRefusedWhenEmailNotVerified(): void
@@ -334,15 +334,15 @@ class AccountResolverTest extends TestCase
         $this->users->getByEmailCaseInsensitive('john@example.com')->willReturn($this->user());
         $this->identities->save(Argument::any())->shouldNotBeCalled();
 
-        $this->assertDenied('oidc_error_email_not_verified', $this->resolver(['link_existing_users' => true]), $this->claims(['email_verified' => false]));
+        $this->assertDenied('openid_error_email_not_verified', $this->resolver(['link_existing_users' => true]), $this->claims(['email_verified' => false]));
     }
 
     public function testEmailVerifiedStringTrueIsNotVerified(): void
     {
         $this->users->getByEmailCaseInsensitive('john@example.com')->willReturn($this->user());
 
-        $this->assertDenied('oidc_error_email_not_verified', $this->resolver(['link_existing_users' => true]), $this->claims(['email_verified' => 'true']));
-        $this->assertDenied('oidc_error_email_not_verified', $this->resolver(['link_existing_users' => true]), $this->claims(['email_verified' => 1]));
+        $this->assertDenied('openid_error_email_not_verified', $this->resolver(['link_existing_users' => true]), $this->claims(['email_verified' => 'true']));
+        $this->assertDenied('openid_error_email_not_verified', $this->resolver(['link_existing_users' => true]), $this->claims(['email_verified' => 1]));
     }
 
     public function testTrustEmailIgnoresFalseEmailVerifiedClaim(): void
@@ -407,7 +407,7 @@ class AccountResolverTest extends TestCase
     {
         $this->userService->createUser(Argument::cetera())->shouldNotBeCalled();
 
-        $this->assertDenied('oidc_error_email_not_verified', $this->resolver(), $this->claims(['email_verified' => false]));
+        $this->assertDenied('openid_error_email_not_verified', $this->resolver(), $this->claims(['email_verified' => false]));
     }
 
     public function testCreatedNameCollidingWithExistingUserFallsBackToEmail(): void
@@ -511,7 +511,7 @@ class AccountResolverTest extends TestCase
 
     public function testAdminSyncAppliesToAccountCreatedUnderRenamedKey(): void
     {
-        // Created by this IdP under an old (renamed) provider key: still an OIDC account, still synced.
+        // Created by this IdP under an old (renamed) provider key: still an OpenID Connect account, still synced.
         $identity = new UserIdentity($this->registry, ['id' => 3, 'user_id' => 7, 'issuer' => self::ISSUER, 'subject' => 'sub-1']);
         $user     = $this->user(7, 'old-sso', true);
         $this->identities->getByIssuerAndSubject(self::ISSUER, 'sub-1')->willReturn($identity);
@@ -562,8 +562,8 @@ class AccountResolverTest extends TestCase
         $this->identities->hasAnyForUser(7)->willReturn(true);
         $this->identities->save(Argument::any())->shouldNotBeCalled();
 
-        $this->assertDenied('oidc_error_account_exists', $this->resolver(), $this->claims());
-        $this->assertDenied('oidc_error_account_exists', $this->resolver(['link_existing_users' => true]), $this->claims());
+        $this->assertDenied('openid_error_account_exists', $this->resolver(), $this->claims());
+        $this->assertDenied('openid_error_account_exists', $this->resolver(['link_existing_users' => true]), $this->claims());
     }
 
     public function testOrphanAccountNotAdoptedWithoutVerifiedEmail(): void
@@ -572,7 +572,7 @@ class AccountResolverTest extends TestCase
         $this->identities->hasAnyForUser(7)->willReturn(false);
         $this->identities->save(Argument::any())->shouldNotBeCalled();
 
-        $this->assertDenied('oidc_error_account_exists', $this->resolver(), $this->claims(['email_verified' => false]));
+        $this->assertDenied('openid_error_account_exists', $this->resolver(), $this->claims(['email_verified' => false]));
     }
 
     public function testAdminAccountOfThisProviderWithoutIdentityIsNotAdopted(): void
@@ -584,8 +584,8 @@ class AccountResolverTest extends TestCase
         $this->users->save(Argument::any())->shouldNotBeCalled();
         $this->userService->createUser(Argument::cetera())->shouldNotBeCalled();
 
-        $this->assertDenied('oidc_error_account_exists', $this->resolver(['admin_groups' => ['admins']]), $this->claims(['groups' => ['admins']]));
-        $this->assertDenied('oidc_error_account_exists', $this->resolver(['link_existing_users' => true]), $this->claims());
+        $this->assertDenied('openid_error_account_exists', $this->resolver(['admin_groups' => ['admins']]), $this->claims(['groups' => ['admins']]));
+        $this->assertDenied('openid_error_account_exists', $this->resolver(['link_existing_users' => true]), $this->claims());
     }
 
     public function testOrphanCheckNotDoneForAccountOfAnotherProvider(): void
@@ -594,7 +594,7 @@ class AccountResolverTest extends TestCase
         $this->identities->hasAnyForUser(Argument::any())->shouldNotBeCalled();
         $this->identities->save(Argument::any())->shouldNotBeCalled();
 
-        $this->assertDenied('oidc_error_account_exists', $this->resolver(), $this->claims());
+        $this->assertDenied('openid_error_account_exists', $this->resolver(), $this->claims());
     }
 
     public function testNameWithCharacterOutsideBmpFallsBackToEmail(): void

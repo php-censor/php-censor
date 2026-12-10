@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace PHPCensor\Security\Authentication\Oidc;
+namespace PHPCensor\Security\Authentication\Openid;
 
 use PHPCensor\Model\User;
 use PHPCensor\Service\UserService;
@@ -10,7 +10,7 @@ use PHPCensor\Store\UserIdentityStore;
 use PHPCensor\Store\UserStore;
 
 /**
- * Account policy: maps validated OIDC claims to a PHP Censor user
+ * Account policy: maps validated OpenID Connect claims to a PHP Censor user
  * (known identity, email linking, auto-creation, admin sync).
  *
  * @package    PHP Censor
@@ -56,12 +56,12 @@ class AccountResolver
     {
         $subject = $claims['sub'] ?? null;
         if (!\is_string($subject) || '' === $subject) {
-            throw new AccessDeniedException('oidc_error_not_allowed', $this->reason('missing subject', $issuer));
+            throw new AccessDeniedException('openid_error_not_allowed', $this->reason('missing subject', $issuer));
         }
 
         $email = $claims['email'] ?? null;
         if (!\is_string($email) || false === \filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            throw new AccessDeniedException('oidc_error_no_email', $this->reason('no email', $issuer, $subject));
+            throw new AccessDeniedException('openid_error_no_email', $this->reason('no email', $issuer, $subject));
         }
 
         $emailVerified = $this->options['trust_email'] || true === ($claims['email_verified'] ?? null);
@@ -69,24 +69,24 @@ class AccountResolver
 
         if ([] !== $this->options['allowed_domains']) {
             if (!$emailVerified) {
-                throw new AccessDeniedException('oidc_error_email_not_verified', $this->reason('email not verified (domain filter)', $issuer, $subject));
+                throw new AccessDeniedException('openid_error_email_not_verified', $this->reason('email not verified (domain filter)', $issuer, $subject));
             }
 
             $domain = \mb_strtolower(\substr($email, (int)\strrpos($email, '@') + 1));
             if (!\in_array($domain, $this->options['allowed_domains'], true)) {
-                throw new AccessDeniedException('oidc_error_not_allowed', $this->reason('domain not allowed', $issuer, $subject));
+                throw new AccessDeniedException('openid_error_not_allowed', $this->reason('domain not allowed', $issuer, $subject));
             }
         }
 
         if ([] !== $this->options['allowed_groups'] && [] === \array_intersect($groups, $this->options['allowed_groups'])) {
-            throw new AccessDeniedException('oidc_error_not_allowed', $this->reason('no allowed group', $issuer, $subject));
+            throw new AccessDeniedException('openid_error_not_allowed', $this->reason('no allowed group', $issuer, $subject));
         }
 
         $identity = $this->identities->getByIssuerAndSubject($issuer, $subject);
         if (null !== $identity) {
             $user = null !== $identity->getUserId() ? $this->users->getById($identity->getUserId()) : null;
             if (!$user instanceof User) {
-                throw new AccessDeniedException('oidc_error_not_allowed', $this->reason('identity without user', $issuer, $subject));
+                throw new AccessDeniedException('openid_error_not_allowed', $this->reason('identity without user', $issuer, $subject));
             }
 
             $identity->setLastLoginDate(new \DateTime());
@@ -100,7 +100,7 @@ class AccountResolver
         try {
             $existing = $this->users->getByEmailCaseInsensitive($email);
         } catch (\UnexpectedValueException) {
-            throw new AccessDeniedException('oidc_error_account_exists', $this->reason('ambiguous email', $issuer, $subject));
+            throw new AccessDeniedException('openid_error_account_exists', $this->reason('ambiguous email', $issuer, $subject));
         }
 
         if (null !== $existing) {
@@ -122,7 +122,7 @@ class AccountResolver
         }
 
         if (!$emailVerified) {
-            throw new AccessDeniedException('oidc_error_email_not_verified', $this->reason('email not verified (creation)', $issuer, $subject));
+            throw new AccessDeniedException('openid_error_email_not_verified', $this->reason('email not verified (creation)', $issuer, $subject));
         }
 
         $user = $this->createUser($claims, $email, $issuer, $subject);
@@ -134,11 +134,11 @@ class AccountResolver
     private function link(User $existing, bool $emailVerified, string $issuer, string $subject): User
     {
         if (!$this->options['link_existing_users']) {
-            throw new AccessDeniedException('oidc_error_account_exists', $this->reason('linking disabled', $issuer, $subject));
+            throw new AccessDeniedException('openid_error_account_exists', $this->reason('linking disabled', $issuer, $subject));
         }
 
         if (!$emailVerified) {
-            throw new AccessDeniedException('oidc_error_email_not_verified', $this->reason('email not verified (linking)', $issuer, $subject));
+            throw new AccessDeniedException('openid_error_email_not_verified', $this->reason('email not verified (linking)', $issuer, $subject));
         }
 
         $existingKey = $existing->getProviderKey();
@@ -147,7 +147,7 @@ class AccountResolver
             || null === $existing->getId()
             || !($this->isPasswordProviderKey)($existingKey)
         ) {
-            throw new AccessDeniedException('oidc_error_account_exists', $this->reason('account not linkable', $issuer, $subject));
+            throw new AccessDeniedException('openid_error_account_exists', $this->reason('account not linkable', $issuer, $subject));
         }
 
         $this->createIdentity($existing, $issuer, $subject);
@@ -180,7 +180,7 @@ class AccountResolver
             $name = $email;
 
             if (null !== $this->users->getByEmailOrName($name)) {
-                throw new AccessDeniedException('oidc_error_account_exists', $this->reason('name collision', $issuer, $subject));
+                throw new AccessDeniedException('openid_error_account_exists', $this->reason('name collision', $issuer, $subject));
             }
         }
 
@@ -194,7 +194,7 @@ class AccountResolver
         );
 
         if (!$user instanceof User || null === $user->getId()) {
-            throw new OidcException($this->reason('user creation failed', $issuer, $subject));
+            throw new OpenidException($this->reason('user creation failed', $issuer, $subject));
         }
 
         try {
@@ -225,7 +225,7 @@ class AccountResolver
      */
     private function syncAdmin(User $user, array $groups): void
     {
-        // Linked local accounts (password provider key) keep their admin flag; accounts created by any OIDC
+        // Linked local accounts (password provider key) keep their admin flag; accounts created by any OpenID Connect
         // entry, even under an old (renamed) key, follow admin_groups.
         if ([] === $this->options['admin_groups'] || ($this->isPasswordProviderKey)($user->getProviderKey())) {
             return;

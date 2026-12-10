@@ -8,12 +8,12 @@ use PHPCensor\Common\Application\ConfigurationInterface;
 use PHPCensor\DatabaseManager;
 use PHPCensor\Model\User;
 use PHPCensor\Security\Authentication\LoginPasswordProviderInterface;
-use PHPCensor\Security\Authentication\Oidc\OidcException;
+use PHPCensor\Security\Authentication\Openid\OpenidException;
 use PHPCensor\Security\Authentication\RedirectProviderInterface;
 use PHPCensor\Security\Authentication\Service;
 use PHPCensor\Security\Authentication\UserProvider\AbstractProvider;
 use PHPCensor\Security\Authentication\UserProvider\Internal;
-use PHPCensor\Security\Authentication\UserProvider\Oidc;
+use PHPCensor\Security\Authentication\UserProvider\Openid;
 use PHPCensor\Security\Authentication\UserProviderInterface;
 use PHPCensor\StoreRegistry;
 use PHPUnit\Framework\TestCase;
@@ -90,10 +90,10 @@ class ServiceTest extends TestCase
     /**
      * @return array<string, mixed>
      */
-    private static function oidcConfig(array $override = []): array
+    private static function openidConfig(array $override = []): array
     {
         return $override + [
-            'type'           => 'oidc',
+            'type'           => 'openid',
             'label'          => 'Example SSO',
             'issuer'         => 'https://idp.test/app/',
             'client_id'      => 'php-censor',
@@ -112,11 +112,11 @@ class ServiceTest extends TestCase
         return new Service($configuration, $this->storeRegistry, [], $logger ?? new ServiceTestLogger());
     }
 
-    public function testBuildOidcProvider(): void
+    public function testBuildOpenidProvider(): void
     {
-        $provider = Service::buildProvider($this->storeRegistry, 'authentik', self::oidcConfig());
+        $provider = Service::buildProvider($this->storeRegistry, 'authentik', self::openidConfig());
 
-        self::assertInstanceOf(Oidc::class, $provider);
+        self::assertInstanceOf(Openid::class, $provider);
         self::assertInstanceOf(RedirectProviderInterface::class, $provider);
         self::assertSame('authentik', $provider->getKey());
         self::assertSame('Example SSO', $provider->getLabel());
@@ -126,8 +126,8 @@ class ServiceTest extends TestCase
     {
         $service = $this->serviceFromConfig([
             'internal'  => ['type' => 'internal'],
-            'authentik' => self::oidcConfig(),
-            'google'    => self::oidcConfig(['label' => 'Google', 'issuer' => 'https://accounts.google.test']),
+            'authentik' => self::openidConfig(),
+            'google'    => self::openidConfig(['label' => 'Google', 'issuer' => 'https://accounts.google.test']),
         ]);
 
         $redirect = $service->getRedirectProviders();
@@ -147,14 +147,14 @@ class ServiceTest extends TestCase
         self::assertSame(['sso' => $redirect->reveal()], $service->getRedirectProviders());
     }
 
-    public function testMisconfiguredOidcProviderIsSkippedNotFatal(): void
+    public function testMisconfiguredOpenidProviderIsSkippedNotFatal(): void
     {
         $logger  = new ServiceTestLogger();
         $service = $this->serviceFromConfig([
             'internal'  => ['type' => 'internal'],
-            'authentik' => self::oidcConfig(['issuer' => 'http://idp.test/']),
-            'nofilter'  => self::oidcConfig(['allow_any_user' => false]),
-            'good'      => self::oidcConfig(),
+            'authentik' => self::openidConfig(['issuer' => 'http://idp.test/']),
+            'nofilter'  => self::openidConfig(['allow_any_user' => false]),
+            'good'      => self::openidConfig(),
         ], $logger);
 
         self::assertSame(['good'], \array_keys($service->getRedirectProviders()));
@@ -168,7 +168,7 @@ class ServiceTest extends TestCase
     public function testInjectedRedirectProviderFailingRequirementsIsSkipped(): void
     {
         $redirect = $this->prophesize(RedirectProviderInterface::class);
-        $redirect->checkRequirements()->willThrow(new OidcException('bad config'));
+        $redirect->checkRequirements()->willThrow(new OpenidException('bad config'));
         $logger = new ServiceTestLogger();
 
         $service = new Service($this->configuration, $this->storeRegistry, ['sso' => $redirect->reveal()], $logger);
@@ -181,20 +181,20 @@ class ServiceTest extends TestCase
     {
         $service = $this->serviceFromConfig([
             'internal' => ['type' => 'internal'],
-            123        => self::oidcConfig(),
+            123        => self::openidConfig(),
         ]);
 
         self::assertSame([], $service->getRedirectProviders());
         self::assertArrayHasKey('internal', $service->getLoginPasswordProviders());
     }
 
-    public function testBrokenOidcEntriesAreSkippedNotFatal(): void
+    public function testBrokenOpenidEntriesAreSkippedNotFatal(): void
     {
         $logger  = new ServiceTestLogger();
         $service = $this->serviceFromConfig([
             'internal'  => ['type' => 'internal'],
-            'authentik' => self::oidcConfig(['type' => 'OIDC', 'issuer' => 'http://idp.test/']),
-            'good'      => self::oidcConfig(),
+            'authentik' => self::openidConfig(['type' => 'OPENID', 'issuer' => 'http://idp.test/']),
+            'good'      => self::openidConfig(),
         ], $logger);
 
         self::assertSame(['internal', 'good'], \array_keys($service->getProviders()));
@@ -207,28 +207,28 @@ class ServiceTest extends TestCase
         self::assertFalse($this->serviceFromConfig(['internal' => ['type' => 'internal']])->hasRedirectProviderConfigured());
         self::assertTrue($this->serviceFromConfig([
             'internal'  => ['type' => 'internal'],
-            'authentik' => self::oidcConfig(),
+            'authentik' => self::openidConfig(),
         ])->hasRedirectProviderConfigured());
     }
 
-    public function testHasRedirectProviderConfiguredWithOidcEntryFailingRequirements(): void
+    public function testHasRedirectProviderConfiguredWithOpenidEntryFailingRequirements(): void
     {
         $service = $this->serviceFromConfig([
             'internal'  => ['type' => 'internal'],
-            'authentik' => self::oidcConfig(['issuer' => 'http://idp.test/']),
+            'authentik' => self::openidConfig(['issuer' => 'http://idp.test/']),
         ]);
 
         self::assertSame([], $service->getRedirectProviders());
         self::assertTrue($service->hasRedirectProviderConfigured());
     }
 
-    public function testHasRedirectProviderConfiguredWithOidcEntryFailingToBuild(): void
+    public function testHasRedirectProviderConfiguredWithOpenidEntryFailingToBuild(): void
     {
-        // "OIDC" (upper case) is recognised as an OIDC entry; on a case-sensitive filesystem no provider class can
+        // "OpenID Connect" (upper case) is recognised as an OpenID Connect entry; on a case-sensitive filesystem no provider class can
         // be built from it (build loop), elsewhere it is built and kept as a valid provider. Either way it counts.
         $service = $this->serviceFromConfig([
             'internal'  => ['type' => 'internal'],
-            'authentik' => self::oidcConfig(['type' => 'OIDC']),
+            'authentik' => self::openidConfig(['type' => 'OPENID']),
         ]);
 
         self::assertTrue($service->hasRedirectProviderConfigured());
@@ -238,22 +238,22 @@ class ServiceTest extends TestCase
     /**
      * @return array<string, array{array<string, mixed>}>
      */
-    public static function brokenNonOidcEntries(): array
+    public static function brokenNonOpenidEntries(): array
     {
         return [
             'not a map'           => [['internal' => ['type' => 'internal'], 'other' => null]],
             'missing type'        => [['internal' => ['type' => 'internal'], 'other' => ['issuer' => 'https://idp.test/']]],
             'unknown type'        => [['internal' => ['type' => 'internl']]],
-            'internal not a map'  => [['internal' => null, 'sso' => self::oidcConfig()]],
-            'oidc keyed internal' => [['internal' => self::oidcConfig()]],
+            'internal not a map'  => [['internal' => null, 'sso' => self::openidConfig()]],
+            'openid keyed internal' => [['internal' => self::openidConfig()]],
         ];
     }
 
     /**
      * @param array<string, mixed> $authProviders
      */
-    #[\PHPUnit\Framework\Attributes\DataProvider('brokenNonOidcEntries')]
-    public function testBrokenNonOidcEntryIsFatal(array $authProviders): void
+    #[\PHPUnit\Framework\Attributes\DataProvider('brokenNonOpenidEntries')]
+    public function testBrokenNonOpenidEntryIsFatal(array $authProviders): void
     {
         $this->expectException(\Throwable::class);
 
@@ -266,24 +266,24 @@ class ServiceTest extends TestCase
         Service::buildProvider($this->storeRegistry, 'x', []);
     }
 
-    public function testInjectedLoggerReachesOidcProvidersBuiltFromConfig(): void
+    public function testInjectedLoggerReachesOpenidProvidersBuiltFromConfig(): void
     {
         $logger  = new ServiceTestLogger();
-        $service = $this->serviceFromConfig(['authentik' => self::oidcConfig()], $logger);
+        $service = $this->serviceFromConfig(['authentik' => self::openidConfig()], $logger);
 
         $session = new Session(new MockArraySessionStorage());
 
         try {
             $service->getRedirectProviders()['authentik']->handleCallback(
                 new Request(['code' => 'c', 'state' => 's']),
-                'https://ci.test/session/oidc-callback/authentik',
+                'https://ci.test/session/openid-callback/authentik',
                 $session
             );
-            self::fail('Expected OidcException');
-        } catch (OidcException) {
+            self::fail('Expected OpenidException');
+        } catch (OpenidException) {
         }
 
-        self::assertStringContainsString('OIDC login failed: provider=authentik', $logger->all());
+        self::assertStringContainsString('OpenID Connect login failed: provider=authentik', $logger->all());
     }
 
     private function userWithKey(?string $key): User
@@ -299,8 +299,8 @@ class ServiceTest extends TestCase
         $service = $this->serviceFromConfig([
             'internal'  => ['type' => 'internal'],
             'ldap'      => ['type' => 'ldap'],
-            'authentik' => self::oidcConfig(),
-            'broken'    => self::oidcConfig(['client_secret' => '']),
+            'authentik' => self::openidConfig(),
+            'broken'    => self::openidConfig(['client_secret' => '']),
         ]);
 
         $user = function (?string $key): User {
@@ -323,7 +323,7 @@ class ServiceTest extends TestCase
     {
         $service = $this->serviceFromConfig([
             'internal'  => ['type' => 'internal'],
-            'authentik' => self::oidcConfig(),
+            'authentik' => self::openidConfig(),
         ]);
 
         self::assertTrue($service->isPasswordProviderKey(null));
@@ -333,16 +333,16 @@ class ServiceTest extends TestCase
         self::assertFalse($service->isPasswordProviderKey('ldap'));
     }
 
-    public function testOidcProviderReceivesPasswordProviderKeyChecker(): void
+    public function testOpenidProviderReceivesPasswordProviderKeyChecker(): void
     {
         $service  = $this->serviceFromConfig([
             'internal'  => ['type' => 'internal'],
-            'authentik' => self::oidcConfig(),
+            'authentik' => self::openidConfig(),
         ]);
         $provider = $service->getRedirectProviders()['authentik'];
-        self::assertInstanceOf(Oidc::class, $provider);
+        self::assertInstanceOf(Openid::class, $provider);
 
-        $checker = (new \ReflectionProperty(Oidc::class, 'isPasswordProviderKey'))->getValue($provider);
+        $checker = (new \ReflectionProperty(Openid::class, 'isPasswordProviderKey'))->getValue($provider);
         self::assertInstanceOf(\Closure::class, $checker);
         self::assertTrue($checker('internal'));
         self::assertFalse($checker('authentik'));

@@ -53,7 +53,7 @@ class TestableUserController extends UserController
     }
 }
 
-class UserControllerOidcTest extends TestCase
+class UserControllerOpenidTest extends TestCase
 {
     use ProphecyTrait;
 
@@ -137,7 +137,7 @@ class UserControllerOidcTest extends TestCase
         return $controller;
     }
 
-    public function testProfileIgnoresPasswordAndEmailForOidcAccount(): void
+    public function testProfileIgnoresPasswordAndEmailForOpenidAccount(): void
     {
         $user = $this->user(1, 'authentik');
         $this->session->set('php-censor-user-id', 1);
@@ -185,7 +185,7 @@ class UserControllerOidcTest extends TestCase
         self::assertStringContainsString('name="email"', $html);
     }
 
-    public function testProfileEmailLockedForLocalNonAdminWhileOidcConfigured(): void
+    public function testProfileEmailLockedForLocalNonAdminWhileOpenidConfigured(): void
     {
         $user = $this->user(2, 'internal');
         $this->session->set('php-censor-user-id', 2);
@@ -208,9 +208,9 @@ class UserControllerOidcTest extends TestCase
         self::assertStringNotContainsString('name="email"', $html);
     }
 
-    public function testProfileEmailLockedForLocalNonAdminWhileOidcEntryIsBroken(): void
+    public function testProfileEmailLockedForLocalNonAdminWhileOpenidEntryIsBroken(): void
     {
-        // A misconfigured OIDC entry is skipped from the login page, but the email lock must not depend on it.
+        // A misconfigured OpenID Connect entry is skipped from the login page, but the email lock must not depend on it.
         $broken = $this->prophesize(RedirectProviderInterface::class);
         $broken->checkRequirements()->willThrow(new \RuntimeException('bad config'));
         $authentication = new Service($this->configuration, $this->storeRegistry, [
@@ -234,7 +234,7 @@ class UserControllerOidcTest extends TestCase
         self::assertStringNotContainsString('name="email"', $response->getContent());
     }
 
-    public function testProfileEmailStillEditableForAdminWhileOidcConfigured(): void
+    public function testProfileEmailStillEditableForAdminWhileOpenidConfigured(): void
     {
         $user = $this->user(6, 'internal', true);
         $this->session->set('php-censor-user-id', 6);
@@ -250,7 +250,7 @@ class UserControllerOidcTest extends TestCase
         self::assertStringContainsString('name="email"', $response->getContent());
     }
 
-    public function testAdminEditIgnoresPasswordForOidcAccount(): void
+    public function testAdminEditIgnoresPasswordForOpenidAccount(): void
     {
         $admin = $this->user(4, 'internal', true);
         $this->session->set('php-censor-user-id', 4);
@@ -270,7 +270,7 @@ class UserControllerOidcTest extends TestCase
         self::assertSame('original-hash', $admin->getHash());
     }
 
-    public function testAdminEditFormHasNoPasswordFieldForOidcAccount(): void
+    public function testAdminEditFormHasNoPasswordFieldForOpenidAccount(): void
     {
         $this->user(3, 'authentik');
         $this->user(4, 'internal', true);
@@ -356,7 +356,7 @@ class UserControllerOidcTest extends TestCase
 
         self::assertStringContainsString('Sign-in method', $html);
         self::assertStringContainsString('Last SSO sign-in', $html);
-        // Account created by the OIDC provider: provider label and last sign-in.
+        // Account created by the OpenID Connect provider: provider label and last sign-in.
         self::assertMatchesRegularExpression('~SSO</span>\s*Authentik\s*</td>\s*<td class="user-last-sso">2026-12-08 21:55~', $html);
         // Local account linked to an identity keeps its key and is flagged as linked.
         self::assertMatchesRegularExpression('~internal\s*<span class="label label-default">SSO linked</span>~', $html);

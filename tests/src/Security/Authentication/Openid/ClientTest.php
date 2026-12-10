@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Tests\PHPCensor\Security\Authentication\Oidc;
+namespace Tests\PHPCensor\Security\Authentication\Openid;
 
 use GuzzleHttp\Client as HttpClient;
 use GuzzleHttp\Exception\ConnectException;
@@ -11,8 +11,8 @@ use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
-use PHPCensor\Security\Authentication\Oidc\Client;
-use PHPCensor\Security\Authentication\Oidc\OidcException;
+use PHPCensor\Security\Authentication\Openid\Client;
+use PHPCensor\Security\Authentication\Openid\OpenidException;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 
@@ -128,7 +128,7 @@ class ClientTest extends TestCase
     {
         $client = $this->createClient([$this->jsonResponse($this->discoveryDocument(['issuer' => $discovered]))]);
 
-        $this->expectException(OidcException::class);
+        $this->expectException(OpenidException::class);
         $this->expectExceptionMessageMatches('/issuer does not match/');
         $client->getMetadata();
     }
@@ -142,8 +142,8 @@ class ClientTest extends TestCase
 
         try {
             $client->getMetadata();
-            self::fail('Expected OidcException');
-        } catch (OidcException) {
+            self::fail('Expected OpenidException');
+        } catch (OpenidException) {
         }
 
         self::assertSame(self::ISSUER, $client->getMetadata()->issuer);
@@ -178,7 +178,7 @@ class ClientTest extends TestCase
         unset($doc[$field]);
         $client = $this->createClient([$this->jsonResponse($doc)]);
 
-        $this->expectException(OidcException::class);
+        $this->expectException(OpenidException::class);
         $client->getMetadata();
     }
 
@@ -186,7 +186,7 @@ class ClientTest extends TestCase
     {
         $client = $this->createClient([$this->jsonResponse($this->discoveryDocument(['token_endpoint' => ['x']]))]);
 
-        $this->expectException(OidcException::class);
+        $this->expectException(OpenidException::class);
         $client->getMetadata();
     }
 
@@ -220,7 +220,7 @@ class ClientTest extends TestCase
     {
         $client = $this->createClient([$this->jsonResponse($this->discoveryDocument([$field => $url]))]);
 
-        $this->expectException(OidcException::class);
+        $this->expectException(OpenidException::class);
         $this->expectExceptionMessageMatches('/' . $field . '/');
         $client->getMetadata();
     }
@@ -243,27 +243,27 @@ class ClientTest extends TestCase
         self::assertSame('http://localhost/userinfo', $metadata->userinfoEndpoint);
     }
 
-    public function testDiscoveryNetworkErrorThrowsOidcException(): void
+    public function testDiscoveryNetworkErrorThrowsOpenidException(): void
     {
         $client = $this->createClient([new ConnectException('boom', new Request('GET', self::ISSUER))]);
 
-        $this->expectException(OidcException::class);
+        $this->expectException(OpenidException::class);
         $client->getMetadata();
     }
 
-    public function testDiscoveryInvalidJsonThrowsOidcException(): void
+    public function testDiscoveryInvalidJsonThrowsOpenidException(): void
     {
         $client = $this->createClient([new Response(200, [], 'not json')]);
 
-        $this->expectException(OidcException::class);
+        $this->expectException(OpenidException::class);
         $client->getMetadata();
     }
 
-    public function testDiscoveryHttpErrorThrowsOidcException(): void
+    public function testDiscoveryHttpErrorThrowsOpenidException(): void
     {
         $client = $this->createClient([new Response(500, [], 'oops')]);
 
-        $this->expectException(OidcException::class);
+        $this->expectException(OpenidException::class);
         $client->getMetadata();
     }
 
@@ -285,7 +285,7 @@ class ClientTest extends TestCase
         $verifier = Client::generateRandomToken();
 
         $url   = $client->buildAuthorizationUrl(
-            'https://ci.test/session/oidc-callback/idp',
+            'https://ci.test/session/openid-callback/idp',
             ['openid', 'email', 'profile'],
             'state-1',
             'nonce-1',
@@ -297,7 +297,7 @@ class ClientTest extends TestCase
         self::assertSame('https://idp.test/app/authorize', ($parts['scheme'] . '://' . $parts['host'] . $parts['path']));
         self::assertSame('code', $query['response_type']);
         self::assertSame('client-id', $query['client_id']);
-        self::assertSame('https://ci.test/session/oidc-callback/idp', $query['redirect_uri']);
+        self::assertSame('https://ci.test/session/openid-callback/idp', $query['redirect_uri']);
         self::assertSame('openid email profile', $query['scope']);
         self::assertSame('state-1', $query['state']);
         self::assertSame('nonce-1', $query['nonce']);
@@ -384,8 +384,8 @@ class ClientTest extends TestCase
     {
         try {
             $this->validate($token, $jwks ?? []);
-            self::fail('Expected OidcException.');
-        } catch (OidcException $e) {
+            self::fail('Expected OpenidException.');
+        } catch (OpenidException $e) {
             self::assertStringNotContainsString($token, $e->getMessage());
             self::assertStringNotContainsString('the-nonce', $e->getMessage());
         }
@@ -447,8 +447,8 @@ class ClientTest extends TestCase
 
         try {
             $client->exchangeCode('the-code', 'https://ci.test/cb', 'the-verifier');
-            self::fail('Expected OidcException.');
-        } catch (OidcException $e) {
+            self::fail('Expected OpenidException.');
+        } catch (OpenidException $e) {
             self::assertStringNotContainsString('the-code', $e->getMessage());
             self::assertStringNotContainsString('the-verifier', $e->getMessage());
             self::assertStringNotContainsString('invalid_grant', $e->getMessage());
@@ -463,7 +463,7 @@ class ClientTest extends TestCase
             $this->jsonResponse(['access_token' => 'at']),
         ]);
 
-        $this->expectException(OidcException::class);
+        $this->expectException(OpenidException::class);
         $client->exchangeCode('the-code', 'https://ci.test/cb', 'the-verifier');
     }
 
@@ -505,7 +505,7 @@ class ClientTest extends TestCase
     {
         $client = $this->createClient([]);
 
-        $this->expectException(OidcException::class);
+        $this->expectException(OpenidException::class);
         $client->validateIdToken(TestKeys::sign($this->claims()), '');
     }
 
@@ -513,8 +513,8 @@ class ClientTest extends TestCase
     {
         try {
             $this->validate(TestKeys::sign($this->claims(['aud' => 'secret-other-audience'])));
-            self::fail('Expected OidcException.');
-        } catch (OidcException $e) {
+            self::fail('Expected OpenidException.');
+        } catch (OpenidException $e) {
             self::assertStringContainsString('Bad audience', $e->getMessage());
             self::assertStringNotContainsString('secret-other-audience', $e->getMessage());
         }
@@ -532,8 +532,8 @@ class ClientTest extends TestCase
 
         try {
             $client->validateIdToken($token, 'the-nonce');
-            self::fail('Expected OidcException.');
-        } catch (OidcException $e) {
+            self::fail('Expected OpenidException.');
+        } catch (OpenidException $e) {
             self::assertStringContainsString('kid', $e->getMessage());
             self::assertSame(2, $this->countJwksRequests());
         }
@@ -566,8 +566,8 @@ class ClientTest extends TestCase
 
         try {
             $client->validateIdToken($token, 'the-nonce');
-            self::fail('Expected OidcException.');
-        } catch (OidcException $e) {
+            self::fail('Expected OpenidException.');
+        } catch (OpenidException $e) {
             self::assertStringContainsString('Bad audience', $e->getMessage());
             self::assertSame(1, $this->countJwksRequests());
         }
@@ -586,8 +586,8 @@ class ClientTest extends TestCase
 
         try {
             $client->validateIdToken($token, 'the-nonce');
-            self::fail('Expected OidcException.');
-        } catch (OidcException $e) {
+            self::fail('Expected OpenidException.');
+        } catch (OpenidException $e) {
             self::assertSame(2, $this->countJwksRequests());
         }
     }
@@ -605,8 +605,8 @@ class ClientTest extends TestCase
 
         try {
             $client->validateIdToken($token, 'the-nonce');
-            self::fail('Expected OidcException.');
-        } catch (OidcException $e) {
+            self::fail('Expected OpenidException.');
+        } catch (OpenidException $e) {
             self::assertSame(2, $this->countJwksRequests());
         }
     }
@@ -654,7 +654,7 @@ class ClientTest extends TestCase
             new FrozenClock(new \DateTimeImmutable('2026-12-04T10:00:00Z')),
         );
 
-        $this->expectException(OidcException::class);
+        $this->expectException(OpenidException::class);
         $client->validateIdToken(TestKeys::signHmac($this->claims(), $secret), 'the-nonce');
     }
 
@@ -717,8 +717,8 @@ class ClientTest extends TestCase
 
         try {
             $this->validate(TestKeys::sign($this->claims()), $jwks);
-            self::fail('Expected OidcException.');
-        } catch (OidcException $e) {
+            self::fail('Expected OpenidException.');
+        } catch (OpenidException $e) {
             // Rejected by web-token's key usage check, not by some unrelated failure.
             self::assertStringContainsString('Key cannot be used to sign or verify a signature', $e->getMessage());
             self::assertStringNotContainsString('the-nonce', $e->getMessage());
@@ -801,8 +801,8 @@ class ClientTest extends TestCase
 
         try {
             $client->validateIdToken(TestKeys::sign($this->claims(), 'rsa2'), 'the-nonce');
-            self::fail('Expected OidcException.');
-        } catch (OidcException) {
+            self::fail('Expected OpenidException.');
+        } catch (OpenidException) {
             self::assertSame(2, $this->countJwksRequests());
         }
     }
@@ -817,8 +817,8 @@ class ClientTest extends TestCase
 
         try {
             $client->validateIdToken(TestKeys::sign($this->claims()), 'the-nonce');
-            self::fail('Expected OidcException.');
-        } catch (OidcException) {
+            self::fail('Expected OpenidException.');
+        } catch (OpenidException) {
         }
 
         $claims = $client->validateIdToken(TestKeys::sign($this->claims()), 'the-nonce');
@@ -845,7 +845,7 @@ class ClientTest extends TestCase
     {
         $client = $this->createClient([$this->jsonResponse($this->discoveryDocument())]);
 
-        $this->expectException(OidcException::class);
+        $this->expectException(OpenidException::class);
         $client->fetchUserInfo('the-access-token');
     }
 
