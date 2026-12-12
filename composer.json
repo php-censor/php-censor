@@ -14,7 +14,7 @@
         "ci",
         "continuous integration"
     ],
-    "homepage": "http://php-censor.info",
+    "homepage": "https://github.com/php-censor/php-censor",
     "license":  "BSD-2-Clause",
     "authors":  [
         {
