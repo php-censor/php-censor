@@ -185,7 +185,7 @@ class SshKey
         try {
             return $callback($directory);
         } finally {
-            (new Filesystem())->remove($directory);
+            new Filesystem()->remove($directory);
         }
     }
 

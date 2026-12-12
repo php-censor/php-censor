@@ -342,7 +342,7 @@ class ServiceTest extends TestCase
         $provider = $service->getRedirectProviders()['authentik'];
         self::assertInstanceOf(Openid::class, $provider);
 
-        $checker = (new \ReflectionProperty(Openid::class, 'isPasswordProviderKey'))->getValue($provider);
+        $checker = new \ReflectionProperty(Openid::class, 'isPasswordProviderKey')->getValue($provider);
         self::assertInstanceOf(\Closure::class, $checker);
         self::assertTrue($checker('internal'));
         self::assertFalse($checker('authentik'));

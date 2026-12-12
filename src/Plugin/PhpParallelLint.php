@@ -80,7 +80,7 @@ class PhpParallelLint extends Plugin implements ZeroConfigPluginInterface
      */
     public function execute()
     {
-        list($ignore) = $this->getFlags();
+        [$ignore] = $this->getFlags();
 
         $phplint = $this->executable;
 

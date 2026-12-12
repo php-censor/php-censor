@@ -214,7 +214,7 @@ class Executor
 
         try {
             // Build and run it
-            $obj = $this->pluginFactory->buildPlugin($class, (\is_null($options) ? [] : $options));
+            $obj = $this->pluginFactory->buildPlugin($class, ($options ?? []));
             $obj->setStoreRegistry($this->storeRegistry);
 
             return $obj->execute();
@@ -237,11 +237,9 @@ class Executor
     {
         $summary = $this->getBuildSummary();
 
-        if (!isset($summary[$stage][$step])) {
-            $summary[$stage][$step] = [
-                'plugin' => $plugin
-            ];
-        }
+        $summary[$stage][$step] ??= [
+            'plugin' => $plugin
+        ];
 
         $summary[$stage][$step]['status'] = $status;
 
@@ -264,7 +262,7 @@ class Executor
         $build = $this->pluginFactory->getBuild();
         $metas = $this->store->getMeta('plugin-summary', $build->getProjectId(), $build->getId());
 
-        return isset($metas[0]['meta_value']) ? $metas[0]['meta_value'] : [];
+        return $metas[0]['meta_value'] ?? [];
     }
 
     /**

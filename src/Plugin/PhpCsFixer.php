@@ -175,7 +175,7 @@ class PhpCsFixer extends Plugin
 
         foreach ($data['files'] as $file) {
             $filename      = $file['name'];
-            $appliedFixers = isset($file['appliedFixers']) ? $file['appliedFixers'] : [];
+            $appliedFixers = $file['appliedFixers'] ?? [];
 
             $parser = new Parser();
             $parsed = $parser->parse($file['diff']);

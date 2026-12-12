@@ -36,14 +36,12 @@ class Openid extends AbstractProvider implements RedirectProviderInterface
     public const SESSION_PREFIX = 'php-censor-openid.';
     public const STATE_LIFETIME = 600;
 
-    private const KEY_PATTERN     = '/\A[a-z][a-z0-9_-]*\z/';
-    private const DEFAULT_SCOPES  = ['openid', 'email', 'profile'];
-    private const DEFAULT_GROUPS  = 'groups';
-    private const HTTP_TIMEOUT    = 10;
-    private const RESERVED_KEY    = 'internal';
-
-    private ?LoggerInterface $logger;
-    private ClockInterface $clock;
+    private const string KEY_PATTERN     = '/\A[a-z][a-z0-9_-]*\z/';
+    private const array DEFAULT_SCOPES  = ['openid', 'email', 'profile'];
+    private const string DEFAULT_GROUPS  = 'groups';
+    private const int HTTP_TIMEOUT    = 10;
+    private const string RESERVED_KEY    = 'internal';
+    private readonly ClockInterface $clock;
 
     /**
      * @var \Closure(?string): bool
@@ -60,12 +58,10 @@ class Openid extends AbstractProvider implements RedirectProviderInterface
         array $config,
         private ?Client $client = null,
         private ?AccountResolver $resolver = null,
-        ?LoggerInterface $logger = null,
+        private ?LoggerInterface $logger = null,
         ?ClockInterface $clock = null,
     ) {
         parent::__construct($storeRegistry, $key, $config);
-
-        $this->logger = $logger;
         $this->clock  = $clock ?? new SystemClock();
         // Fail closed until Service injects the real checker: no account is ever linkable.
         $this->isPasswordProviderKey = static fn (?string $providerKey): bool => false;
@@ -329,14 +325,7 @@ class Openid extends AbstractProvider implements RedirectProviderInterface
         if (!\is_array($value)) {
             return false;
         }
-
-        foreach ($value as $entry) {
-            if (!\is_string($entry)) {
-                return false;
-            }
-        }
-
-        return true;
+        return \array_all($value, fn($entry) => \is_string($entry));
     }
 
     private function client(): Client

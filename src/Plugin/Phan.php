@@ -46,7 +46,7 @@ class Phan extends Plugin
         parent::__construct($builder, $build, $options);
 
         $this->location        = $this->builder->buildPath .'phan_tmp';
-        $this->allowedWarnings = isset($options['allowed_warnings']) ? $options['allowed_warnings'] : 0;
+        $this->allowedWarnings = $options['allowed_warnings'] ?? 0;
     }
 
     /**
@@ -122,7 +122,7 @@ class Phan extends Plugin
                 self::pluginName(),
                 $data['check_name']."\n\n".$data['description'],
                 $this->severity($data['severity']),
-                isset($data['location']['path']) ? $data['location']['path'] : '??',
+                $data['location']['path'] ?? '??',
                 isset($data['location']['lines']['begin']) ? (int)$data['location']['lines']['begin'] : null,
                 isset($data['location']['lines']['end']) ? (int)$data['location']['lines']['end'] : null
             );

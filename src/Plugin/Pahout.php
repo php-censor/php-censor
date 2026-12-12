@@ -19,8 +19,7 @@ use PHPCensor\Plugin;
  */
 class Pahout extends Plugin
 {
-    /** @var string */
-    final public const TAB = "\t";
+    final public const string TAB = "\t";
 
     /** @var string */
     protected $directory;
@@ -71,7 +70,7 @@ class Pahout extends Plugin
         // Define that the plugin succeed
         $success = true;
 
-        list($files, $hints) = $this->processReport($this->builder->getLastOutput());
+        [$files, $hints] = $this->processReport($this->builder->getLastOutput());
 
         if (0 < \count($hints)) {
             if (-1 !== $this->allowedWarnings && \count($hints) > $this->allowedWarnings) {

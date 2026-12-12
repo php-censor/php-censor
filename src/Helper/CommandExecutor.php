@@ -81,7 +81,7 @@ class CommandExecutor implements CommandExecutorInterface
 
         $this->logger->logDebug('Args: ' . \json_encode($args));
 
-        $command = \call_user_func_array('sprintf', $args);
+        $command = \call_user_func_array(\sprintf(...), $args);
 
         $this->logger->log('Shell command: ' . $command);
 

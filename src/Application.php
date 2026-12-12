@@ -25,7 +25,7 @@ use Symfony\Component\HttpFoundation\Session\Session;
  */
 class Application
 {
-    private ?array $route;
+    private ?array $route = null;
 
     private Controller $controller;
 

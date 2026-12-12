@@ -34,8 +34,8 @@ use Psr\Log\LoggerInterface;
  */
 class BuildWorker
 {
-    final public const JOB_TYPE_BUILD     = 'php-censor.build';
-    final public const JOB_TYPE_STOP_FLAG = 'php-censor.stop-flag';
+    final public const string JOB_TYPE_BUILD     = 'php-censor.build';
+    final public const string JOB_TYPE_STOP_FLAG = 'php-censor.stop-flag';
 
     /**
      * If this variable changes to false, the worker will stop after the current build.

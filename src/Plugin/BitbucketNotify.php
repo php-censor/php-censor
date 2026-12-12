@@ -69,7 +69,7 @@ class BitbucketNotify extends Plugin
 
         $this->httpClient        = new Client();
         $this->url               = \trim((string) $options['url']);
-        $this->message           = isset($options['message']) ? $options['message'] : '';
+        $this->message           = $options['message'] ?? '';
         $this->projectKey        = $options['project_key'];
         $this->repositorySlug    = $options['repository_slug'];
         $this->createTaskPerFail = $options['create_task_per_fail'];
@@ -269,8 +269,8 @@ class BitbucketNotify extends Plugin
         foreach ($plugins as $plugin) {
             $result[] = new BitbucketNotifyPluginResult(
                 $plugin,
-                isset($targetBranchBuildStats[$plugin]) ? $targetBranchBuildStats[$plugin] : 0,
-                isset($currentBranchBuildStats[$plugin]) ? $currentBranchBuildStats[$plugin] : 0
+                $targetBranchBuildStats[$plugin] ?? 0,
+                $currentBranchBuildStats[$plugin] ?? 0
             );
         }
 
@@ -311,8 +311,8 @@ class BitbucketNotify extends Plugin
 
         return new Util\BitbucketNotifyPhpUnitResult(
             PhpUnit::pluginName() . '-coverage',
-            isset($targetBranchCoverage['lines']) ? $targetBranchCoverage['lines'] : 0,
-            isset($currentBranchCoverage['lines']) ? $currentBranchCoverage['lines'] : 0
+            $targetBranchCoverage['lines'] ?? 0,
+            $currentBranchCoverage['lines'] ?? 0
         );
     }
 
@@ -324,7 +324,7 @@ class BitbucketNotify extends Plugin
     {
         $maxPluginNameLength = 20;
         if (!empty($plugins)) {
-            $maxPluginNameLength = \max(\array_map('strlen', $plugins));
+            $maxPluginNameLength = \max(\array_map(\strlen(...), $plugins));
         }
 
         $lines = [];
@@ -358,7 +358,7 @@ class BitbucketNotify extends Plugin
 
         $build = $buildStore->getLatestBuildByProjectAndBranch($this->getBuild()->getProjectId(), $branchName);
 
-        return $build !== null ? $build->getId() : null;
+        return $build?->getId();
     }
 
     protected function buildStatusRequest($endpoint, $method = 'get', ?array $jsonBody = null)

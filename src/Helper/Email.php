@@ -18,7 +18,7 @@ use Symfony\Component\Mime\Email as SymfonyEmail;
  */
 class Email
 {
-    final public const DEFAULT_FROM = 'PHP Censor <no-reply@php-censor.local>';
+    final public const string DEFAULT_FROM = 'PHP Censor <no-reply@php-censor.local>';
 
     protected $emailTo = [];
     protected $emailCc = [];
@@ -129,7 +129,7 @@ class Email
         $mailer  = $factory->getMailer();
 
         $from    = $this->getFrom();
-        $message = (new SymfonyEmail())
+        $message = new SymfonyEmail()
             ->subject((string)$this->subject)
             ->from(new Address((string)\key($from), (string)\current($from)))
             ->to(...$this->toAddresses($this->emailTo));

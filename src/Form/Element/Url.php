@@ -20,7 +20,7 @@ class Url extends Text
      */
     public function render(?string $viewFile = null): string
     {
-        return parent::render(($viewFile ? $viewFile : 'Text'));
+        return parent::render(($viewFile ?: 'Text'));
     }
 
     protected function onPreRender(View &$view): void

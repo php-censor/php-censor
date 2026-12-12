@@ -109,7 +109,7 @@ class Mage3 extends Plugin
         }
 
         $lines = \explode("\n", $logContent);
-        $lines = \array_map('trim', $lines);
+        $lines = \array_map(\trim(...), $lines);
 
         return \array_filter($lines);
     }

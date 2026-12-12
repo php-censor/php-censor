@@ -25,8 +25,8 @@ class AccountResolverTest extends TestCase
 {
     use ProphecyTrait;
 
-    private const ISSUER = 'https://idp.test/app/';
-    private const KEY    = 'authentik';
+    private const string ISSUER = 'https://idp.test/app/';
+    private const string KEY    = 'authentik';
 
     /** @var ObjectProphecy<UserStore> */
     private ObjectProphecy $users;

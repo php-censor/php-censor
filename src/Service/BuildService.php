@@ -132,7 +132,7 @@ class BuildService
         $periodicalConfig = null;
         if (\file_exists(APP_DIR . 'periodical.yml')) {
             try {
-                $periodicalConfig = (new Yaml())->parse(
+                $periodicalConfig = new Yaml()->parse(
                     \file_get_contents(APP_DIR . 'periodical.yml')
                 );
             } catch (ParseException $e) {

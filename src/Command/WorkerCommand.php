@@ -29,8 +29,8 @@ use PHPCensor\Common\Exception\InvalidArgumentException;
  */
 class WorkerCommand extends Command
 {
-    private const MIN_QUEUE_PRIORITY = 24;
-    private const MAX_QUEUE_PRIORITY = 2025;
+    private const int MIN_QUEUE_PRIORITY = 24;
+    private const int MAX_QUEUE_PRIORITY = 2025;
 
     public function __construct(
         ConfigurationInterface $configuration,

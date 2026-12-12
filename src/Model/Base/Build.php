@@ -146,7 +146,7 @@ class Build extends Model
     {
         if (!\in_array($value, $this->allowedStatuses, true)) {
             throw new InvalidArgumentException(
-                'Column "status" must be one of: ' . \join(', ', $this->allowedStatuses) . '.'
+                'Column "status" must be one of: ' . \implode(', ', $this->allowedStatuses) . '.'
             );
         }
 
@@ -264,9 +264,7 @@ class Build extends Model
     public function addExtraValue(string $name, mixed $value): bool
     {
         $extra = $this->getExtra();
-        if ($extra === null) {
-            $extra = [];
-        }
+        $extra ??= [];
         $extra[$name] = $value;
 
         return $this->setExtra($extra);
@@ -305,7 +303,7 @@ class Build extends Model
     {
         if (!\in_array($value, $this->allowedSources, true)) {
             throw new InvalidArgumentException(
-                'Column "source" must be one of: ' . \join(', ', $this->allowedSources) . '.'
+                'Column "source" must be one of: ' . implode(', ', $this->allowedSources) . '.'
             );
         }
 

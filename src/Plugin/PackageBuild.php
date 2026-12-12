@@ -35,8 +35,8 @@ class PackageBuild extends Plugin
     {
         parent::__construct($builder, $build, $options);
 
-        $this->filename = isset($options['filename']) ? $options['filename'] : 'build';
-        $this->format   = isset($options['format']) ? $options['format'] : 'zip';
+        $this->filename = $options['filename'] ?? 'build';
+        $this->format   = $options['format'] ?? 'zip';
     }
 
     /**

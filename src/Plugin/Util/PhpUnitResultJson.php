@@ -16,9 +16,9 @@ use PHPCensor\Common\Exception\RuntimeException;
  */
 class PhpUnitResultJson extends PhpUnitResult
 {
-    final public const EVENT_TEST        = 'test';
-    final public const EVENT_TEST_START  = 'testStart';
-    final public const EVENT_SUITE_START = 'suiteStart';
+    final public const string EVENT_TEST        = 'test';
+    final public const string EVENT_TEST_START  = 'testStart';
+    final public const string EVENT_SUITE_START = 'suiteStart';
 
     protected $options;
     protected $arguments = [];

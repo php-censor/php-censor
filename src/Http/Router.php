@@ -72,11 +72,11 @@ class Router
 
                 switch ($routePart) {
                     case ':controller':
-                        $thisController = !\is_null($pathPart) ? $pathPart : $thisController;
+                        $thisController = $pathPart ?? $thisController;
 
                         break;
                     case ':action':
-                        $thisAction = !\is_null($pathPart) ? $pathPart : $thisAction;
+                        $thisAction = $pathPart ?? $thisAction;
 
                         break;
                     default:

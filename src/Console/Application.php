@@ -45,7 +45,7 @@ use Symfony\Component\Console\Application as BaseApplication;
  */
 class Application extends BaseApplication
 {
-    private const LOGO = <<<'LOGO'
+    private const string LOGO = <<<'LOGO'
     ____  __  ______    ______
    / __ \/ / / / __ \  / ____/__  ____  _________  _____
   / /_/ / /_/ / /_/ / / /   / _ \/ __ \/ ___/ __ \/ ___/
@@ -149,22 +149,22 @@ LOGO;
         $phinxConfig = new PhinxConfig($phinxSettings);
 
         $this->addCommand(
-            (new Create())
+            new Create()
                 ->setConfig($phinxConfig)
                 ->setName('php-censor-migrations:create')
         );
         $this->addCommand(
-            (new Migrate())
+            new Migrate()
                 ->setConfig($phinxConfig)
                 ->setName('php-censor-migrations:migrate')
         );
         $this->addCommand(
-            (new Rollback())
+            new Rollback()
                 ->setConfig($phinxConfig)
                 ->setName('php-censor-migrations:rollback')
         );
         $this->addCommand(
-            (new Status())
+            new Status()
                 ->setConfig($phinxConfig)
                 ->setName('php-censor-migrations:status')
         );

@@ -28,7 +28,7 @@ class FormInputTest extends TestCase
 
     public function testValidatorSetterGetterSuccess(): void
     {
-        $validator = function ($value) {
+        $validator = function ($value): void {
             echo $value;
         };
         $this->inputElement->setValidator($validator);

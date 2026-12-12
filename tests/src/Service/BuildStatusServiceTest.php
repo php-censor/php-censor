@@ -20,7 +20,7 @@ use PHPCensor\Common\Application\ConfigurationInterface;
  */
 class BuildStatusServiceTest extends TestCase
 {
-    private const BRANCH = 'master';
+    private const string BRANCH = 'master';
 
     private Project $project;
     private string $timezone;

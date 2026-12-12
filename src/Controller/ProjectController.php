@@ -444,7 +444,7 @@ class ProjectController extends WebController
                 'overwrite_build_config' => (bool)$this->getParam('overwrite_build_config', true),
                 'build_config'           => $this->getParam('build_config', null),
                 'allow_public_status'    => (bool)$this->getParam('allow_public_status', false),
-                'default_branch'         => $defaultBranch ? $defaultBranch : Branch::getDefaultBranchName($type),
+                'default_branch'         => $defaultBranch ?: Branch::getDefaultBranchName($type),
                 'default_branch_only'    => (bool)$this->getParam('default_branch_only', false),
                 'group'                  => $this->getParam('group_id', null),
                 'environments'           => $this->getParam('environments', null),
@@ -529,12 +529,12 @@ class ProjectController extends WebController
 
         $options = [
             'overwrite_build_config' => (bool)$this->getParam('overwrite_build_config', false),
-            'build_config'           => isset($formValues['build_config']) ? $formValues['build_config'] : null,
+            'build_config'           => $formValues['build_config'] ?? null,
             'allow_public_status'    => (bool)$this->getParam('allow_public_status', false),
             'archived'               => (bool)$this->getParam('archived', false),
             'default_branch_only'    => (bool)$this->getParam('default_branch_only', false),
             'group'                  => $this->getParam('group_id', null),
-            'environments'           => isset($formValues['environments']) ? $formValues['environments'] : null,
+            'environments'           => $formValues['environments'] ?? null,
         ];
 
         if ($defaultBranch) {
@@ -766,7 +766,7 @@ class ProjectController extends WebController
             }
 
             try {
-                $this->sshPublicKey = (new SshKey($this->configuration))->getPublicKey($privateKey);
+                $this->sshPublicKey = new SshKey($this->configuration)->getPublicKey($privateKey);
             } catch (SshKeygenUnavailableException) {
                 // The key cannot be checked on this host (e.g. ssh-keygen only installed on the workers): keep it as is.
                 $this->sshPublicKey = '';
@@ -793,7 +793,7 @@ class ProjectController extends WebController
             $title = $this->request->request->all()['title'] ?? '';
 
             try {
-                $this->generatedSshKey = (new SshKey($this->configuration))->generate([
+                $this->generatedSshKey = new SshKey($this->configuration)->generate([
                     '%PROJECT_TITLE%' => \is_string($title) ? $title : '',
                 ]);
             } catch (RuntimeException $e) {

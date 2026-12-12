@@ -293,18 +293,12 @@ abstract class Store
             return $value;
         }
 
-        switch ($type) {
-            case 'datetime':
-                return $value->format('Y-m-d H:i:s');
-            case 'array':
-                return \json_encode($value);
-            case 'newline':
-                return \implode("\n", $value);
-            case 'bool':
-            case 'boolean':
-                return $value ? 1 : 0;
-            default:
-                return $value;
-        }
+        return match ($type) {
+            'datetime' => $value->format('Y-m-d H:i:s'),
+            'array' => \json_encode($value),
+            'newline' => \implode("\n", $value),
+            'bool', 'boolean' => $value ? 1 : 0,
+            default => $value,
+        };
     }
 }

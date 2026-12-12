@@ -22,7 +22,7 @@ class Submit extends Button
 
     public function render(?string $viewFile = null): string
     {
-        return parent::render(($viewFile ? $viewFile : 'Button'));
+        return parent::render(($viewFile ?: 'Button'));
     }
 
     protected function onPreRender(View &$view): void

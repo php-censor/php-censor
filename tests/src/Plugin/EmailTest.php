@@ -71,9 +71,7 @@ class EmailTest extends TestCase
 
         $this->build
             ->method('getStatus')
-            ->willReturnCallback(function () use ($self) {
-                return $self->buildStatus;
-            });
+            ->willReturnCallback(fn() => $self->buildStatus);
 
         $this->build
             ->method('getProject')
@@ -105,9 +103,7 @@ class EmailTest extends TestCase
 
         $this->builder
             ->method('interpolate')
-            ->willReturnCallback(function () use ($self, $interpolator) {
-                return $interpolator->interpolate("test");
-            });
+            ->willReturnCallback(fn() => $interpolator->interpolate("test"));
 
         $configuration
             ->method('get')

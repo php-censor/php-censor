@@ -50,9 +50,7 @@ class BuildErrorWriter
         ?int $lineEnd = null,
         ?DateTime $createdDate = null
     ): void {
-        if (\is_null($createdDate)) {
-            $createdDate = new DateTime();
-        }
+        $createdDate ??= new DateTime();
 
         /** @var BuildErrorStore $errorStore */
         $errorStore = $this->storeRegistry->get('BuildError');
@@ -120,7 +118,7 @@ class BuildErrorWriter
                 {{hash}},
                 {{is_new}}
             )
-            VALUES ' . \join(', ', $insertValuesPlaceholders) . '
+            VALUES ' . \implode(', ', $insertValuesPlaceholders) . '
         ';
         $stmt = $this->databaseManager->getConnection('write')->prepare($query);
         $stmt->execute($insertValuesData);

@@ -98,7 +98,7 @@ class SlackNotify extends Plugin
         ];
 
         if (!empty($this->icon)) {
-            if (\substr($this->icon, 0, 1) === ':' && \substr($this->icon, -1) === ':') {
+            if (\str_starts_with($this->icon, ':') && \str_ends_with($this->icon, ':')) {
                 $message['icon_emoji'] = $this->icon;
             } else {
                 $message['icon_url'] = $this->icon;

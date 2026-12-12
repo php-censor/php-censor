@@ -33,10 +33,10 @@ class OpenidTest extends TestCase
 {
     use ProphecyTrait;
 
-    private const ISSUER       = 'https://idp.test/app/';
-    private const KEY          = 'authentik';
-    private const SESSION_KEY  = 'php-censor-openid.authentik';
-    private const REDIRECT_URI = 'https://ci.test/session/openid-callback/authentik';
+    private const string ISSUER       = 'https://idp.test/app/';
+    private const string KEY          = 'authentik';
+    private const string SESSION_KEY  = 'php-censor-openid.authentik';
+    private const string REDIRECT_URI = 'https://ci.test/session/openid-callback/authentik';
 
     /** @var ObjectProphecy<Client> */
     private ObjectProphecy $client;
@@ -479,12 +479,12 @@ class OpenidTest extends TestCase
         $provider->setPasswordProviderKeyChecker(static fn (?string $key): bool => 'internal' === $key);
 
         // Private builders: constructing the real objects performs no HTTP request.
-        $client   = (new \ReflectionMethod(Openid::class, 'client'))->invoke($provider);
-        $resolver = (new \ReflectionMethod(Openid::class, 'resolver'))->invoke($provider);
+        $client   = new \ReflectionMethod(Openid::class, 'client')->invoke($provider);
+        $resolver = new \ReflectionMethod(Openid::class, 'resolver')->invoke($provider);
 
         self::assertInstanceOf(Client::class, $client);
         self::assertInstanceOf(AccountResolver::class, $resolver);
-        self::assertSame($client, (new \ReflectionMethod(Openid::class, 'client'))->invoke($provider));
+        self::assertSame($client, new \ReflectionMethod(Openid::class, 'client')->invoke($provider));
     }
 
     public function testUserInfoSkippedWhenEndpointNotAdvertised(): void
@@ -753,7 +753,7 @@ class OpenidTest extends TestCase
         unset($config['client_secret']);
 
         try {
-            (new Openid($this->storeRegistry, self::KEY, $config, $this->client->reveal(), $this->resolver->reveal(), $this->logger, $this->clock))
+            new Openid($this->storeRegistry, self::KEY, $config, $this->client->reveal(), $this->resolver->reveal(), $this->logger, $this->clock)
                 ->checkRequirements();
             self::fail('Expected OpenidException');
         } catch (OpenidException $e) {
@@ -794,7 +794,7 @@ class OpenidTest extends TestCase
     public function testCheckRequirementsReservedInternalKeyRefused(): void
     {
         try {
-            (new Openid($this->storeRegistry, 'internal', $this->baseConfig(), $this->client->reveal(), $this->resolver->reveal(), $this->logger, $this->clock))
+            new Openid($this->storeRegistry, 'internal', $this->baseConfig(), $this->client->reveal(), $this->resolver->reveal(), $this->logger, $this->clock)
                 ->checkRequirements();
             self::fail('Expected OpenidException');
         } catch (OpenidException $e) {
@@ -806,7 +806,7 @@ class OpenidTest extends TestCase
     public function testCheckRequirementsBadKeyRefused(string $key): void
     {
         $this->expectException(OpenidException::class);
-        (new Openid($this->storeRegistry, $key, $this->baseConfig(), $this->client->reveal(), $this->resolver->reveal(), $this->logger, $this->clock))
+        new Openid($this->storeRegistry, $key, $this->baseConfig(), $this->client->reveal(), $this->resolver->reveal(), $this->logger, $this->clock)
             ->checkRequirements();
     }
 

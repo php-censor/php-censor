@@ -10,19 +10,13 @@ use PHPCensor\Plugin;
 
 class ExamplePluginFull extends Plugin
 {
-    public array $options;
-
     public static function pluginName(): string
     {
         return 'example_plugin_full';
     }
 
-    public function __construct(
-        Builder $builder,
-        Build $build,
-        array $options = []
-    ) {
-        $this->options = $options;
+    public function __construct(Builder $builder, Build $build, public array $options = [])
+    {
     }
 
     public function execute(): void

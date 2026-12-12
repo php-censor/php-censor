@@ -58,7 +58,7 @@ class Behat extends Plugin
 
         $success = $this->builder->executeCommand(Builder::PHP_CLI_TAG . ' ' . $this->executable . ' %s', $this->features);
 
-        list($errorCount, $data) = $this->parseBehatOutput();
+        [$errorCount, $data] = $this->parseBehatOutput();
 
         $this->build->storeMeta((self::pluginName() . '-warnings'), $errorCount);
         $this->build->storeMeta((self::pluginName() . '-data'), $data);

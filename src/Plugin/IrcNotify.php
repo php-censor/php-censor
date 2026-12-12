@@ -91,7 +91,7 @@ class IrcNotify extends Plugin
     private function executeIrcCommands($socket, array $commands)
     {
         foreach ($commands as $command) {
-            \fputs($socket, $command . "\n");
+            \fwrite($socket, $command . "\n");
         }
 
         $pingBack = false;
@@ -106,7 +106,7 @@ class IrcNotify extends Plugin
 
         if ($pingBack) {
             $command = 'PONG :' . $pingBack . "\n";
-            \fputs($socket, $command);
+            \fwrite($socket, $command);
         }
     }
 

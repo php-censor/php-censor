@@ -26,7 +26,7 @@ class Csrf extends Hidden
     public function validate(): bool
     {
         $tokens = $this->session->get('csrf_tokens');
-        $sessionToken = isset($tokens[$this->getName()]) ? $tokens[$this->getName()] : null;
+        $sessionToken = $tokens[$this->getName()] ?? null;
 
         if ($this->value !== $sessionToken) {
             return false;

@@ -26,9 +26,7 @@ class Model
         protected StoreRegistry $storeRegistry,
         array $initialData = []
     ) {
-        if (!isset($this->dataTypes['id'])) {
-            $this->dataTypes['id'] = 'integer';
-        }
+        $this->dataTypes['id'] ??= 'integer';
 
         foreach ($initialData as $column => $value) {
             $this->setDataItem($column, $this->castToDataType($this->getDataType($column), $value));
@@ -79,7 +77,7 @@ class Model
         switch ($type) {
             case 'int':
             case 'integer':
-                return \is_integer($value) ? $value : \intval($value);
+                return \is_int($value) ? $value : \intval($value);
 
             case 'bool':
             case 'boolean':
@@ -109,7 +107,7 @@ class Model
                 return \array_values(
                     \array_filter(
                         \array_map(
-                            'trim',
+                            \trim(...),
                             \explode("\n", $value)
                         )
                     )

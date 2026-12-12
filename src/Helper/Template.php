@@ -28,9 +28,7 @@ class Template
             return $param;
         }
 
-        if (self::$antiXss === null) {
-            self::$antiXss = new AntiXSS();
-        }
+        self::$antiXss ??= new AntiXSS();
 
         $antiXss = self::$antiXss;
 

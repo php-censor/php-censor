@@ -289,7 +289,7 @@ class BuildTest extends TestCase
     {
         $build = new Build($this->storeRegistry);
 
-        $result = $build->removeExtraValue('key-1', 'value-1');
+        $result = $build->removeExtraValue('key-1');
         self::assertEquals(false, $result);
 
         $build = new Build($this->storeRegistry, [

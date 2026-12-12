@@ -16,7 +16,7 @@ use PHPCensor\StoreRegistry;
  */
 class Lang
 {
-    final public const DEFAULT_LANGUAGE = 'en';
+    final public const string DEFAULT_LANGUAGE = 'en';
 
     /**
      * @var string
@@ -50,11 +50,11 @@ class Lang
         if (\array_key_exists($string, self::$strings)) {
             $params[0] = self::$strings[$string];
 
-            return \call_user_func_array('sprintf', $params);
+            return \call_user_func_array(\sprintf(...), $params);
         } elseif (self::DEFAULT_LANGUAGE !== self::$language && \array_key_exists($string, self::$defaultStrings)) {
             $params[0] = self::$defaultStrings[$string];
 
-            return \call_user_func_array('sprintf', $params);
+            return \call_user_func_array(\sprintf(...), $params);
         }
 
         return $string;
@@ -160,9 +160,7 @@ class Lang
      */
     protected static function loadLanguage($language = null)
     {
-        $language = $language
-            ? $language
-            : self::$language;
+        $language = $language ?: self::$language;
 
         $langFile = SRC_DIR . 'Languages/lang.' . $language . '.php';
 

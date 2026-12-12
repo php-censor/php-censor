@@ -203,7 +203,7 @@ abstract class Plugin
 
         $baseDirectory = $this->builder->buildPath;
 
-        \array_walk($ignore, function (&$value) use ($baseDirectory) {
+        \array_walk($ignore, function (&$value) use ($baseDirectory): void {
             $value = $this->builder->interpolate($value, true);
 
             if (!\str_starts_with($value, '/')) {

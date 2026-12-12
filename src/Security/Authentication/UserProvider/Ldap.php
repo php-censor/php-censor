@@ -33,7 +33,7 @@ class Ldap extends AbstractProvider implements LoginPasswordProviderInterface
             $ldapMail   = !empty($ldapData['mail_attribute']) ? $ldapData['mail_attribute'] : 'mail';
 
             if ($ldapPort) {
-                $ldap = @\ldap_connect($ldapHost, $ldapPort);
+                $ldap = @\ldap_connect("{$ldapHost}:{$ldapPort}");
             } else {
                 $ldap = @\ldap_connect($ldapHost);
             }

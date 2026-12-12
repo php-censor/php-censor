@@ -119,7 +119,7 @@ class PhpUnit extends Plugin implements ZeroConfigPluginInterface
         $this->builder->logExecOutput(true);
 
         $lastOutput = $this->builder->getLastOutput();
-        if (false !== \strpos($lastOutput, '--log-json')) {
+        if (\str_contains($lastOutput, '--log-json')) {
             $logFormat = 'junit'; // --log-json is not supported
         } else {
             $logFormat = 'json';

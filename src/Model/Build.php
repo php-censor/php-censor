@@ -31,14 +31,14 @@ use Symfony\Component\Yaml\Parser as YamlParser;
  */
 class Build extends BaseBuild
 {
-    final public const STAGE_SETUP    = 'setup';
-    final public const STAGE_TEST     = 'test';
-    final public const STAGE_DEPLOY   = 'deploy';
-    final public const STAGE_COMPLETE = 'complete';
-    final public const STAGE_SUCCESS  = 'success';
-    final public const STAGE_FAILURE  = 'failure';
-    final public const STAGE_FIXED    = 'fixed';
-    final public const STAGE_BROKEN   = 'broken';
+    final public const string STAGE_SETUP    = 'setup';
+    final public const string STAGE_TEST     = 'test';
+    final public const string STAGE_DEPLOY   = 'deploy';
+    final public const string STAGE_COMPLETE = 'complete';
+    final public const string STAGE_SUCCESS  = 'success';
+    final public const string STAGE_FAILURE  = 'failure';
+    final public const string STAGE_FIXED    = 'fixed';
+    final public const string STAGE_BROKEN   = 'broken';
 
     public static array $pullRequestSources = [
         self::SOURCE_WEBHOOK_PULL_REQUEST_CREATED,
@@ -663,13 +663,9 @@ OUT;
         $total    = $this->getTestCoverage();
         $previous = $this->getTestCoveragePrevious();
 
-        if (null === $total) {
-            $total = '0.00';
-        }
+        $total ??= '0.00';
 
-        if (null === $previous) {
-            $previous = '0.00';
-        }
+        $previous ??= '0.00';
 
         return [
             'trend' => \bccomp($previous, $total, 2),

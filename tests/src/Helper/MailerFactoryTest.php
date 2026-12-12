@@ -18,7 +18,7 @@ use Symfony\Component\Mailer\Transport\Smtp\Stream\SocketStream;
  */
 class MailerFactoryTest extends TestCase
 {
-    private const CONFIG = [
+    private const array CONFIG = [
         'smtp_address'           => 'mail.example.com',
         'smtp_port'              => 225,
         'smtp_encryption'        => 'tls',

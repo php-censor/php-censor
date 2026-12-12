@@ -46,14 +46,14 @@ class Client
 {
     public const CACHE_TTL = 3600;
 
-    private const HTTP_TIMEOUT    = 10;
-    private const CONNECT_TIMEOUT = 5;
-    private const CLOCK_LEEWAY    = 60;
+    private const int HTTP_TIMEOUT    = 10;
+    private const int CONNECT_TIMEOUT = 5;
+    private const int CLOCK_LEEWAY    = 60;
 
     /**
      * The only signature algorithms ever accepted: never "none", HS* or RSA1_5.
      */
-    private const ALLOWED_ALGORITHMS = [
+    private const array ALLOWED_ALGORITHMS = [
         'RS256', 'RS384', 'RS512',
         'PS256', 'PS384', 'PS512',
         'ES256', 'ES384', 'ES512',
@@ -246,14 +246,14 @@ class Client
                 throw new OpenidException('OpenID Connect ID token payload is not a JSON object.');
             }
 
-            (new ClaimCheckerManager([
+            new ClaimCheckerManager([
                 new IssuerChecker([$this->issuer]),
                 new AudienceChecker($this->clientId),
                 new ExpirationTimeChecker($this->clock, self::CLOCK_LEEWAY),
                 new IssuedAtChecker($this->clock, self::CLOCK_LEEWAY),
                 // Optional claim: checked only when present.
                 new NotBeforeChecker($this->clock, self::CLOCK_LEEWAY),
-            ]))->check($claims, ['iss', 'sub', 'aud', 'exp', 'iat', 'nonce']);
+            ])->check($claims, ['iss', 'sub', 'aud', 'exp', 'iat', 'nonce']);
         } catch (OpenidException $e) {
             throw $e;
         } catch (\Throwable $e) {

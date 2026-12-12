@@ -35,7 +35,7 @@ class View
 
     protected static function getViewFile(string $file, ?string $path = null): string
     {
-        $viewPath = \is_null($path) ? (SRC_DIR . 'View/') : $path;
+        $viewPath = $path ?? (SRC_DIR . 'View/');
 
         return $viewPath . $file . '.' . static::$extension;
     }

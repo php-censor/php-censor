@@ -160,9 +160,7 @@ class Phing extends Plugin
          * fix the problem when execute phing out of the build dir
          * @ticket 748
          */
-        if (!isset($this->properties['project.basedir'])) {
-            $this->properties['project.basedir'] = $this->directory;
-        }
+        $this->properties['project.basedir'] ??= $this->directory;
 
         $propertiesString = [];
 

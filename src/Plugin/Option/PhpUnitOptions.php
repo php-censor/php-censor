@@ -96,7 +96,7 @@ class PhpUnitOptions
                      */
                     \preg_match_all('@--([a-z\-]+)([\s=]+)?[\'"]?((?!--)[-\w/.,\\\]+)?[\'"]?@', (string)$rawArgs, $argsMatch);
 
-                    if (!empty($argsMatch) && \sizeof($argsMatch) > 2) {
+                    if (!empty($argsMatch) && \count($argsMatch) > 2) {
                         foreach ($argsMatch[1] as $index => $argName) {
                             $this->addArgument($argName, $argsMatch[3][$index]);
                         }
@@ -165,9 +165,7 @@ class PhpUnitOptions
         if (\is_string($directories)) {
             $directories = [$directories];
         } else {
-            if (\is_null($directories)) {
-                $directories = [];
-            }
+            $directories ??= [];
         }
 
         return \is_array($directories) ? $directories : [$directories];
@@ -181,11 +179,7 @@ class PhpUnitOptions
      */
     public function getOption($optionName)
     {
-        if (isset($this->options[$optionName])) {
-            return $this->options[$optionName];
-        }
-
-        return null;
+        return $this->options[$optionName] ?? null;
     }
 
     /**

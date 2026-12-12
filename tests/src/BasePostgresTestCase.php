@@ -54,7 +54,7 @@ class BasePostgresTestCase extends TestCase
     protected function migrateDatabaseScheme(): void
     {
         try {
-            (new Migrate())
+            new Migrate()
                 ->setConfig($this->generatePhinxConfig())
                 ->setName('php-censor-migrations:migrate')
                 ->run(new ArgvInput([]), new ConsoleOutput(OutputInterface::VERBOSITY_QUIET));

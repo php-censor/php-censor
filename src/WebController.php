@@ -37,7 +37,7 @@ abstract class WebController extends Controller
     ) {
         parent::__construct($configuration, $storeRegistry, $request, $session);
 
-        $class           = \explode('\\', $this::class);
+        $class           = \explode('\\', static::class);
         $this->className = \substr(\array_pop($class), 0, -10);
     }
 
@@ -69,7 +69,7 @@ abstract class WebController extends Controller
                 $groups[]              = $thisGroup;
             }
 
-            $archivedProjects               = $this->storeRegistry->get('Project')->getAll('read', true);
+            $archivedProjects               = $this->storeRegistry->get('Project')->getAll('read');
             $this->layout->archivedProjects = $archivedProjects['items'];
             $this->layout->groups           = $groups;
             $this->layout->user             = $this->getUser();

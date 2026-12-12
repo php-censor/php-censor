@@ -336,7 +336,7 @@ class InstallCommand extends Command
         $queueConfig['name'] = $input->getOption('queue-name');
 
         $port = $input->getOption('queue-port');
-        $queueConfig['port'] = $port ? $port : $queueConfig['port'];
+        $queueConfig['port'] = $port ?: $queueConfig['port'];
 
         if (!$queueConfig['host'] && !$queueConfig['name']) {
             /** @var $helper QuestionHelper */

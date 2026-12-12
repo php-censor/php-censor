@@ -29,11 +29,9 @@ final class TestKeys
 
     private static function key(string $kid): JWK
     {
-        if (!isset(self::$keys[$kid])) {
-            self::$keys[$kid] = \str_starts_with($kid, 'ec')
-                ? JWKFactory::createECKey('P-256', ['kid' => $kid, 'use' => 'sig', 'alg' => 'ES256'])
-                : JWKFactory::createRSAKey(2048, ['kid' => $kid, 'use' => 'sig', 'alg' => 'RS256']);
-        }
+        self::$keys[$kid] ??= \str_starts_with($kid, 'ec')
+            ? JWKFactory::createECKey('P-256', ['kid' => $kid, 'use' => 'sig', 'alg' => 'ES256'])
+            : JWKFactory::createRSAKey(2048, ['kid' => $kid, 'use' => 'sig', 'alg' => 'RS256']);
 
         return self::$keys[$kid];
     }
@@ -85,7 +83,7 @@ final class TestKeys
             ))
             ->build();
 
-        return (new CompactSerializer())->serialize($jws, 0);
+        return new CompactSerializer()->serialize($jws, 0);
     }
 
     /**
@@ -102,7 +100,7 @@ final class TestKeys
             ->addSignature(JWKFactory::createFromSecret($secret), ['alg' => 'HS256'])
             ->build();
 
-        return (new CompactSerializer())->serialize($jws, 0);
+        return new CompactSerializer()->serialize($jws, 0);
     }
 
     /**

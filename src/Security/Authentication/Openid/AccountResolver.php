@@ -18,7 +18,7 @@ use PHPCensor\Store\UserStore;
  */
 class AccountResolver
 {
-    private const NAME_MAX_LENGTH = 250;
+    private const int NAME_MAX_LENGTH = 250;
 
     /**
      * @var array{allowed_groups: list<string>, allowed_domains: list<string>, admin_groups: list<string>, groups_claim: string, link_existing_users: bool, trust_email: bool}

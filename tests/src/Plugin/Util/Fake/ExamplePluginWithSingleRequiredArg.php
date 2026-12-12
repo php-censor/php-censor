@@ -13,11 +13,8 @@ class ExamplePluginWithSingleRequiredArg extends Plugin
         return 'example_plugin_with_single_required_arg';
     }
 
-    public $RequiredArgument;
-
-    public function __construct($requiredArgument)
+    public function __construct(public $RequiredArgument)
     {
-        $this->RequiredArgument = $requiredArgument;
     }
 
     public function execute(): void

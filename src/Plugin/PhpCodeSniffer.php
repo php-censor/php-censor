@@ -143,7 +143,7 @@ class PhpCodeSniffer extends Plugin implements ZeroConfigPluginInterface
      */
     public function execute()
     {
-        list($ignore, $standard, $suffixes, $severity, $errorSeverity, $warningSeverity) = $this->getFlags();
+        [$ignore, $standard, $suffixes, $severity, $errorSeverity, $warningSeverity] = $this->getFlags();
 
         $phpcs = $this->executable;
 
@@ -167,7 +167,7 @@ class PhpCodeSniffer extends Plugin implements ZeroConfigPluginInterface
         );
 
         $output                  = $this->builder->getLastOutput();
-        list($errors, $warnings) = $this->processReport($output);
+        [$errors, $warnings] = $this->processReport($output);
 
         $this->builder->logExecOutput(true);
 

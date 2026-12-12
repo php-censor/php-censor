@@ -14,5 +14,5 @@ use PHPCensor\Model\Base\Secret as BaseSecret;
  */
 class Secret extends BaseSecret
 {
-    final public const SECRET_NAME_PATTERN = '^[-_\w\d]+$';
+    final public const string SECRET_NAME_PATTERN = '^[-_\w\d]+$';
 }

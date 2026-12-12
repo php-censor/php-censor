@@ -12,7 +12,7 @@ use Tests\PHPCensor\BaseMysqlTestCase;
 
 class UserIdentityStoreMysqlTest extends BaseMysqlTestCase
 {
-    private const ISSUER = 'https://idp.example.test';
+    private const string ISSUER = 'https://idp.example.test';
 
     private UserIdentityStore $store;
 

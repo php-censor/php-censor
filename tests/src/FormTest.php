@@ -38,7 +38,7 @@ class FormTest extends TestCase
 
         self::assertTrue(\is_string($output));
         self::assertTrue(!empty($output));
-        self::assertTrue(\strpos($output, 'container-class') !== false);
+        self::assertTrue(\str_contains($output, 'container-class'));
     }
 
     public function testInputBasics(): void
@@ -47,9 +47,7 @@ class FormTest extends TestCase
 
         $f->setValue('input-value');
         $f->setRequired(true);
-        $f->setValidator(function ($value) {
-            return ($value === 'input-value');
-        });
+        $f->setValidator(fn($value) => $value === 'input-value');
 
         self::assertTrue($f->getValue() === 'input-value');
         self::assertTrue($f->getRequired() === true);
@@ -85,7 +83,7 @@ class FormTest extends TestCase
 
         self::assertTrue($f->validate());
 
-        $f->setValidator(function ($item) {
+        $f->setValidator(function ($item): void {
             if ($item !== 'input-value') {
                 throw new RuntimeException('Invalid input value.');
             }
@@ -143,8 +141,8 @@ class FormTest extends TestCase
         self::assertTrue($f->validate());
 
         $html = $f->render();
-        self::assertTrue(\strpos($html, 'one') !== false);
-        self::assertTrue(\strpos($html, 'two') !== false);
+        self::assertTrue(\str_contains($html, 'one'));
+        self::assertTrue(\str_contains($html, 'two'));
 
         $children = $f->getChildren();
         self::assertEquals(2, \count($children));
@@ -159,56 +157,56 @@ class FormTest extends TestCase
     {
         $e = new Form\Element\Button();
         self::assertTrue($e->validate());
-        self::assertTrue(\strpos($e->render(), 'button') !== false);
+        self::assertTrue(\str_contains($e->render(), 'button'));
 
         $e = new Form\Element\Checkbox();
         $e->setCheckedValue('ten');
         self::assertTrue($e->getCheckedValue() === 'ten');
-        self::assertTrue(\strpos($e->render(), 'checkbox') !== false);
-        self::assertTrue(\strpos($e->render(), 'checked') === false);
+        self::assertTrue(\str_contains($e->render(), 'checkbox'));
+        self::assertTrue(!\str_contains($e->render(), 'checked'));
 
         $e->setValue(true);
-        self::assertTrue(\strpos($e->render(), 'checked') !== false);
+        self::assertTrue(\str_contains($e->render(), 'checked'));
 
         $e->setValue('ten');
-        self::assertTrue(\strpos($e->render(), 'checked') !== false);
+        self::assertTrue(\str_contains($e->render(), 'checked'));
 
         $e->setValue('fail');
-        self::assertTrue(\strpos($e->render(), 'checked') === false);
+        self::assertTrue(!\str_contains($e->render(), 'checked'));
 
         $e = new Form\Element\CheckboxGroup();
-        self::assertTrue(\strpos($e->render(), 'group') !== false);
+        self::assertTrue(\str_contains($e->render(), 'group'));
 
         $e = new Form\ControlGroup();
-        self::assertTrue(\strpos($e->render(), 'group') !== false);
+        self::assertTrue(\str_contains($e->render(), 'group'));
 
         $e = new Form\Element\Email();
-        self::assertTrue(\strpos($e->render(), 'email') !== false);
+        self::assertTrue(\str_contains($e->render(), 'email'));
 
         $e = new Form\Element\Select();
         $e->setOptions(['key' => 'Val']);
         $html = $e->render();
-        self::assertTrue(\strpos($html, 'select') !== false);
-        self::assertTrue(\strpos($html, 'option') !== false);
-        self::assertTrue(\strpos($html, 'key') !== false);
-        self::assertTrue(\strpos($html, 'Val') !== false);
+        self::assertTrue(\str_contains($html, 'select'));
+        self::assertTrue(\str_contains($html, 'option'));
+        self::assertTrue(\str_contains($html, 'key'));
+        self::assertTrue(\str_contains($html, 'Val'));
 
         $e = new Form\Element\Submit();
         self::assertTrue($e->validate());
-        self::assertTrue(\strpos($e->render(), 'submit') !== false);
+        self::assertTrue(\str_contains($e->render(), 'submit'));
 
         $e = new Form\Element\Text();
         $e->setValue('test');
-        self::assertTrue(\strpos($e->render(), 'test') !== false);
+        self::assertTrue(\str_contains($e->render(), 'test'));
 
         $e = new Form\Element\TextArea();
         $e->setRows(10);
-        self::assertTrue(\strpos($e->render(), '10') !== false);
+        self::assertTrue(\str_contains($e->render(), '10'));
 
         $e = new Form\Element\Url();
-        self::assertTrue(\strpos($e->render(), 'url') !== false);
+        self::assertTrue(\str_contains($e->render(), 'url'));
 
         $e = new Form\Element\Password();
-        self::assertTrue(\strpos($e->render(), 'password') !== false);
+        self::assertTrue(\str_contains($e->render(), 'password'));
     }
 }

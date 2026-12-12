@@ -106,7 +106,7 @@ abstract class Element
     public function render(?string $viewFile = null): string
     {
         if (\is_null($viewFile)) {
-            $class    = \explode('\\', \get_called_class());
+            $class    = \explode('\\', static::class);
             $viewFile = \end($class);
         }
 

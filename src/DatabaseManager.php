@@ -17,8 +17,8 @@ use PHPCensor\Common\Application\ConfigurationInterface;
  */
 class DatabaseManager
 {
-    final public const MYSQL_TYPE      = 'mysql';
-    final public const POSTGRESQL_TYPE = 'pgsql';
+    final public const string MYSQL_TYPE      = 'mysql';
+    final public const string POSTGRESQL_TYPE = 'pgsql';
 
     private array $connections = [
         'read'  => null,

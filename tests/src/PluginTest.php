@@ -123,9 +123,7 @@ class PluginTest extends TestCase
 
         $this->builder
             ->method('interpolate')
-            ->willReturnCallback(function ($x) use ($interpolator) {
-                return $interpolator->interpolate($x);
-            });
+            ->willReturnCallback(fn($x) => $interpolator->interpolate($x));
 
         $this->builder->buildPath = $this->currentDir;
         $this->builder->directory = $this->currentDir;

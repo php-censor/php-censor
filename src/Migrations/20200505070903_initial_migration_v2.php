@@ -15,7 +15,7 @@ use PHPCensor\Common\Exception\RuntimeException;
  */
 final class InitialMigrationV2 extends AbstractMigration
 {
-    private const LATEST_V1_MIGRATION_NAME = 'FixedPhpStanPluginName';
+    private const string LATEST_V1_MIGRATION_NAME = 'FixedPhpStanPluginName';
 
     private function getLatestV1Migration()
     {

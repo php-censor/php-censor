@@ -22,7 +22,7 @@ use Symfony\Component\Cache\Adapter\ArrayAdapter;
  */
 class ClientTest extends TestCase
 {
-    private const ISSUER = 'https://idp.test/app/';
+    private const string ISSUER = 'https://idp.test/app/';
 
     /**
      * @var array<int, array{request: \Psr\Http\Message\RequestInterface}>
@@ -346,7 +346,7 @@ class ClientTest extends TestCase
         self::assertNotSame($token, Client::generateRandomToken());
     }
 
-    private const NOW = 1796378400; // 2026-12-04T10:00:00Z
+    private const int NOW = 1796378400; // 2026-12-04T10:00:00Z
 
     /**
      * @param array<string, mixed> $override
@@ -587,7 +587,7 @@ class ClientTest extends TestCase
         try {
             $client->validateIdToken($token, 'the-nonce');
             self::fail('Expected OpenidException.');
-        } catch (OpenidException $e) {
+        } catch (OpenidException) {
             self::assertSame(2, $this->countJwksRequests());
         }
     }
@@ -606,7 +606,7 @@ class ClientTest extends TestCase
         try {
             $client->validateIdToken($token, 'the-nonce');
             self::fail('Expected OpenidException.');
-        } catch (OpenidException $e) {
+        } catch (OpenidException) {
             self::assertSame(2, $this->countJwksRequests());
         }
     }

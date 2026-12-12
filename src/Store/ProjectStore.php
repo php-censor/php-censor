@@ -39,7 +39,7 @@ class ProjectStore extends Store
             throw new HttpException('Values passed to ' . __FUNCTION__ . ' cannot be empty.');
         }
 
-        $query = 'SELECT * FROM {{' . $this->tableName . '}} WHERE {{id}} IN (' . \implode(', ', \array_map('intval', $values)).')';
+        $query = 'SELECT * FROM {{' . $this->tableName . '}} WHERE {{id}} IN (' . \implode(', ', \array_map(\intval(...), $values)).')';
         $stmt  = $this->databaseManager->getConnection($useConnection)->prepare($query);
 
         $rtn = [];

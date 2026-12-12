@@ -13,7 +13,7 @@ final readonly class ProviderMetadata
     /**
      * Hosts for which plain http is tolerated (local development IdP).
      */
-    public const LOCAL_HOSTS = ['localhost', '127.0.0.1'];
+    public const array LOCAL_HOSTS = ['localhost', '127.0.0.1'];
 
     /**
      * @param string[] $tokenEndpointAuthMethods

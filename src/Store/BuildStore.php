@@ -223,21 +223,15 @@ class BuildStore extends Store
                     $projects[$projectId][$environment]['latest'][] = $build;
                 }
                 if (\count($latest) < $limitAll) {
-                    if (\is_null($build)) {
-                        $build = new Build($this->storeRegistry, $item);
-                    }
+                    $build ??= new Build($this->storeRegistry, $item);
                     $latest[] = $build;
                 }
                 if (empty($projects[$projectId][$environment]['success']) && Build::STATUS_SUCCESS === $item['status']) {
-                    if (\is_null($build)) {
-                        $build = new Build($this->storeRegistry, $item);
-                    }
+                    $build ??= new Build($this->storeRegistry, $item);
                     $projects[$projectId][$environment]['success'] = $build;
                 }
                 if (empty($projects[$projectId][$environment]['failed']) && Build::STATUS_FAILED === $item['status']) {
-                    if (\is_null($build)) {
-                        $build = new Build($this->storeRegistry, $item);
-                    }
+                    $build ??= new Build($this->storeRegistry, $item);
                     $projects[$projectId][$environment]['failed'] = $build;
                 }
             }

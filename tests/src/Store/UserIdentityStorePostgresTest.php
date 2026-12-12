@@ -12,7 +12,7 @@ use Tests\PHPCensor\BasePostgresTestCase;
 
 class UserIdentityStorePostgresTest extends BasePostgresTestCase
 {
-    private const ISSUER = 'https://idp.example.test';
+    private const string ISSUER = 'https://idp.example.test';
 
     private UserIdentityStore $store;
 

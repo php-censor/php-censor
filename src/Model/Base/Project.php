@@ -21,21 +21,21 @@ class Project extends Model
     use HasCreateDateTrait;
     use HasUserIdTrait;
 
-    final public const TYPE_LOCAL = 'local';
-    final public const TYPE_GIT = 'git';
-    final public const TYPE_GITHUB = 'github';
-    final public const TYPE_BITBUCKET = 'bitbucket';
-    final public const TYPE_GITLAB = 'gitlab';
-    final public const TYPE_GOGS = 'gogs';
-    final public const TYPE_HG = 'hg';
-    final public const TYPE_BITBUCKET_HG = 'bitbucket-hg';
-    final public const TYPE_BITBUCKET_SERVER = 'bitbucket-server';
-    final public const TYPE_SVN = 'svn';
+    final public const string TYPE_LOCAL = 'local';
+    final public const string TYPE_GIT = 'git';
+    final public const string TYPE_GITHUB = 'github';
+    final public const string TYPE_BITBUCKET = 'bitbucket';
+    final public const string TYPE_GITLAB = 'gitlab';
+    final public const string TYPE_GOGS = 'gogs';
+    final public const string TYPE_HG = 'hg';
+    final public const string TYPE_BITBUCKET_HG = 'bitbucket-hg';
+    final public const string TYPE_BITBUCKET_SERVER = 'bitbucket-server';
+    final public const string TYPE_SVN = 'svn';
 
-    final public const MIN_BUILD_PRIORITY = 1;
-    final public const MAX_BUILD_PRIORITY = 2000;
-    final public const DEFAULT_BUILD_PRIORITY = 1000;
-    final public const OFFSET_BETWEEN_BUILD_AND_QUEUE = 24;
+    final public const int MIN_BUILD_PRIORITY = 1;
+    final public const int MAX_BUILD_PRIORITY = 2000;
+    final public const int DEFAULT_BUILD_PRIORITY = 1000;
+    final public const int OFFSET_BETWEEN_BUILD_AND_QUEUE = 24;
 
     protected array $data = [
         'id'                     => null,
@@ -152,7 +152,7 @@ class Project extends Model
     {
         if (!\in_array($value, static::$allowedTypes, true)) {
             throw new InvalidArgumentException(
-                'Column "type" must be one of: ' . \join(', ', static::$allowedTypes) . '.'
+                'Column "type" must be one of: ' . \implode(', ', static::$allowedTypes) . '.'
             );
         }
 

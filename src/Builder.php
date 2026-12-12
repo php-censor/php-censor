@@ -31,7 +31,7 @@ use PHPCensor\Common\Application\ConfigurationInterface;
  */
 class Builder
 {
-    final public const PHP_CLI_TAG = '%PHP%';
+    final public const string PHP_CLI_TAG = '%PHP%';
 
     protected string $phpExecutable = 'php';
 

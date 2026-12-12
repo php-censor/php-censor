@@ -25,9 +25,7 @@ class DatabaseConnection
 
     public function getPdo(): \PDO
     {
-        if (null === $this->pdoConnection) {
-            $this->pdoConnection = new \PDO($this->dsn, $this->username, $this->password, $this->options);
-        }
+        $this->pdoConnection ??= new \PDO($this->dsn, $this->username, $this->password, $this->options);
 
         return $this->pdoConnection;
     }
