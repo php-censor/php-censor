@@ -293,7 +293,7 @@ class PhpUnit extends Plugin implements ZeroConfigPluginInterface
     {
         foreach ($coverage as $key => $currentValue) {
             if ($requiredValue = $this->phpunitOptions->getOption(implode('_', ['required', $key, 'coverage']))) {
-                if (1 === bccomp($requiredValue, (string) $currentValue)) {
+                if (1 === bccomp((string) $requiredValue, (string) $currentValue)) {
                     return false;
                 }
             }

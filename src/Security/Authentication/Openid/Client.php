@@ -99,17 +99,13 @@ class Client
     public function getMetadata(): ProviderMetadata
     {
         try {
-            /** @var array<array-key, mixed> $doc */
-            $doc = $this->cache->get(
+            return $this->cache->get(
                 'openid_discovery_' . sha1($this->issuer),
-                function (ItemInterface $item): array {
+                function (ItemInterface $item): ProviderMetadata {
                     $item->expiresAfter(self::CACHE_TTL);
 
-                    $doc = $this->fetchDiscoveryDocument();
                     // Validate before caching: a rejected document must never be cached.
-                    $this->validateDiscovery($doc);
-
-                    return $doc;
+                    return $this->validateDiscovery($this->fetchDiscoveryDocument());
                 }
             );
         } catch (OpenidException $e) {
@@ -117,8 +113,6 @@ class Client
         } catch (Throwable $e) {
             throw new OpenidException('OpenID Connect discovery failed: ' . $e->getMessage(), 0, $e);
         }
-
-        return $this->validateDiscovery($doc);
     }
 
     /**

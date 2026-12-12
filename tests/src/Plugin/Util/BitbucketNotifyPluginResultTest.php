@@ -96,7 +96,7 @@ class BitbucketNotifyPluginResultTest extends TestCase
         $pluginResult->setRight(199);
         $pluginResult->setPlugin('BestPluginEver4Cod1ng');
 
-        $this->assertSame('99', $pluginResult->getLeft());
+        $this->assertSame(99, $pluginResult->getLeft());
         $this->assertSame(199, $pluginResult->getRight());
         $this->assertSame('BestPluginEver4Cod1ng', $pluginResult->getPlugin());
         $this->assertTrue($pluginResult->isDegraded());

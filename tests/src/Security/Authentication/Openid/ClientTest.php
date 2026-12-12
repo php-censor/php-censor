@@ -24,6 +24,7 @@ use function array_filter;
 use function array_merge;
 use function base64_encode;
 use function count;
+use function get_object_vars;
 use function json_encode;
 use function parse_str;
 use function parse_url;
@@ -103,7 +104,8 @@ class ClientTest extends TestCase
         $this->assertSame('https://idp.test/app/jwks', $first->jwksUri);
         $this->assertNull($first->userinfoEndpoint);
         $this->assertSame([], $first->tokenEndpointAuthMethods);
-        $this->assertSame($first, $second);
+        // The cache adapter may serialize values, so object identity is not guaranteed: compare the data instead.
+        $this->assertSame(get_object_vars($first), get_object_vars($second));
     }
 
     public function testDiscoveryKeepsTrailingSlashIssuer(): void

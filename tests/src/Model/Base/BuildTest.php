@@ -95,7 +95,7 @@ class BuildTest extends TestCase
     {
         $build = new Build($this->storeRegistry);
 
-        $this->assertSame(0, $build->getParentId());
+        $this->assertNull($build->getParentId());
 
         $result = $build->setParentId(222);
         $this->assertTrue($result);

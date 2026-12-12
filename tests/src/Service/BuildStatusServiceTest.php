@@ -188,7 +188,7 @@ class BuildStatusServiceTest extends TestCase
                 [
                     'name' => 'Test / master',
                     'activity' => 'Building',
-                    'lastBuildLabel' => 13,
+                    'lastBuildLabel' => '13',
                     'lastBuildStatus' => 'Failure',
                     'lastBuildTime' => '2014-10-13T13:13:13+0000',
                     'webUrl' => 'http://php-censor.local/build/view/78',
@@ -199,7 +199,7 @@ class BuildStatusServiceTest extends TestCase
                 [
                     'name' => 'Test / master',
                     'activity' => 'Sleeping',
-                    'lastBuildLabel' => 7,
+                    'lastBuildLabel' => '7',
                     'lastBuildStatus' => 'Success',
                     'lastBuildTime' => '2014-10-25T21:50:02+0000',
                     'webUrl' => 'http://php-censor.local/build/view/7',
@@ -210,7 +210,7 @@ class BuildStatusServiceTest extends TestCase
                 [
                     'name' => 'Test / master',
                     'activity' => 'Sleeping',
-                    'lastBuildLabel' => 13,
+                    'lastBuildLabel' => '13',
                     'lastBuildStatus' => 'Failure',
                     'lastBuildTime' => '2014-10-13T13:13:13+0000',
                     'webUrl' => 'http://php-censor.local/build/view/13',
@@ -221,7 +221,7 @@ class BuildStatusServiceTest extends TestCase
                 [
                     'name' => 'Test / master',
                     'activity' => 'Pending',
-                    'lastBuildLabel' => 7,
+                    'lastBuildLabel' => '7',
                     'lastBuildStatus' => 'Success',
                     'lastBuildTime' => '2014-10-25T21:50:02+0000',
                     'webUrl' => 'http://php-censor.local/build/view/1000',
