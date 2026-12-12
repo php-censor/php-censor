@@ -1,0 +1,41 @@
+php-censor:
+  database:
+    servers:
+      read:
+        - host: '$DB_HOST'
+          port: $DB_PORT
+      write:
+        - host: '$DB_HOST'
+          port: $DB_PORT
+    type: '$DB_TYPE'
+    name: '$DB_NAME'
+    username: '$DB_USER'
+    password: '$DB_PASSWORD'
+  language: en
+  per_page: 10
+  url: '$SITE_URL'
+  email_settings:
+    from_address: '$SMTP_FROM'
+    smtp_address: '$SMTP_HOST'
+    smtp_port: $SMTP_PORT
+    smtp_username: '$SMTP_USER'
+    smtp_password: '$SMTP_PASSWORD'
+    default_mailto_address: '$SMTP_DEFAULT_TO'
+    smtp_encryption: '$SMTP_ENCRYPT'
+  queue:
+    host: '$BEANSTALK_HOST'
+    name: '$BEANSTALK_QUEUE_NAME'
+    lifetime: 600
+  github:
+    token: '$GITHUB_TOKEN'
+    comments:
+      commit: false
+      pull_request: false
+  build:
+    remove_builds: true
+  security:
+    disable_auth: false
+    default_user_id: 1
+    auth_providers:
+      internal:
+        type: internal

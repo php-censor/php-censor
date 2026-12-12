@@ -1,0 +1,84 @@
+name: php-censor-postgres
+
+services:
+  db:
+    image: postgres:19-alpine
+    restart: unless-stopped
+    env_file:
+      - ./env/database.pgsql.env
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready --host=127.0.0.1 --username=$$POSTGRES_USER --dbname=$$POSTGRES_DB"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+    networks:
+      - php-censor
+  queue:
+    image: "schickling/beanstalkd"
+    restart: unless-stopped
+    networks:
+      - php-censor
+  web:
+    build:
+      context: ..
+      dockerfile: docker/web/Dockerfile
+    #image: "phpcensor/php-censor-web:latest"
+    restart: unless-stopped
+    env_file:
+      - ./env/phpcensor.env
+    environment:
+      DB_TYPE: pgsql
+      DB_PORT: 5432
+    depends_on:
+      db:
+        condition: service_healthy
+      queue:
+        condition: service_started
+    volumes:
+      - ./artifacts:/var/www/html/public/artifacts
+    networks:
+      - php-censor
+  nginx:
+    build:
+      context: ..
+      dockerfile: docker/nginx/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on:
+      - web
+    volumes:
+      - ./artifacts:/var/www/html/public/artifacts:ro
+    networks:
+      - php-censor
+  worker:
+    build:
+      context: ..
+      dockerfile: docker/worker/Dockerfile
+    #image: "phpcensor/php-censor-worker:latest"
+    restart: unless-stopped
+    env_file:
+      - ./env/phpcensor.env
+    environment:
+      DB_TYPE: pgsql
+      DB_PORT: 5432
+    depends_on:
+      db:
+        condition: service_healthy
+      queue:
+        condition: service_started
+      web:
+        condition: service_started
+    volumes:
+      - ./artifacts:/var/www/html/public/artifacts
+    networks:
+      - php-censor
+
+networks:
+  php-censor:
+    driver: bridge
+
+volumes:
+  postgres_data:

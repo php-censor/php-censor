@@ -1,0 +1,84 @@
+name: php-censor-mysql
+
+services:
+  db:
+    image: mysql:lts
+    restart: unless-stopped
+    env_file:
+      - ./env/database.mysql.env
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysqladmin ping --host=127.0.0.1 --user=$$MYSQL_USER"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+    networks:
+      - php-censor
+  queue:
+    image: "schickling/beanstalkd"
+    restart: unless-stopped
+    networks:
+      - php-censor
+  web:
+    build:
+      context: ..
+      dockerfile: docker/web/Dockerfile
+    #image: "phpcensor/php-censor-web:latest"
+    restart: unless-stopped
+    env_file:
+      - ./env/phpcensor.env
+    environment:
+      DB_TYPE: mysql
+      DB_PORT: 3306
+    depends_on:
+      db:
+        condition: service_healthy
+      queue:
+        condition: service_started
+    volumes:
+      - ./artifacts:/var/www/html/public/artifacts
+    networks:
+      - php-censor
+  nginx:
+    build:
+      context: ..
+      dockerfile: docker/nginx/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on:
+      - web
+    volumes:
+      - ./artifacts:/var/www/html/public/artifacts:ro
+    networks:
+      - php-censor
+  worker:
+    build:
+      context: ..
+      dockerfile: docker/worker/Dockerfile
+    #image: "phpcensor/php-censor-worker:latest"
+    restart: unless-stopped
+    env_file:
+      - ./env/phpcensor.env
+    environment:
+      DB_TYPE: mysql
+      DB_PORT: 3306
+    depends_on:
+      db:
+        condition: service_healthy
+      queue:
+        condition: service_started
+      web:
+        condition: service_started
+    volumes:
+      - ./artifacts:/var/www/html/public/artifacts
+    networks:
+      - php-censor
+
+networks:
+  php-censor:
+    driver: bridge
+
+volumes:
+  mysql_data:

@@ -10,12 +10,15 @@ services:
       MYSQL_PASSWORD: test_password
     ports:
       - "${MYSQL_TEST_PORT:-33061}:3306"
+    tmpfs:
+      - /var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "--host=127.0.0.1", "--user=root", "--password=root"]
+      test: ["CMD-SHELL", "MYSQL_PWD=root mysqladmin ping --host=127.0.0.1 --user=root"]
       interval: 2s
       timeout: 5s
       retries: 60
-
+    networks:
+      - php-censor-test
   postgres:
     image: postgres:19-alpine
     environment:
@@ -24,8 +27,16 @@ services:
       POSTGRES_PASSWORD: test_password
     ports:
       - "${POSTGRESQL_TEST_PORT:-54321}:5432"
+    tmpfs:
+      - /var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready --host=127.0.0.1 --username=test_user --dbname=test_db"]
       interval: 2s
       timeout: 5s
       retries: 60
+    networks:
+      - php-censor-test
+
+networks:
+  php-censor-test:
+    driver: bridge
