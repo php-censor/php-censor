@@ -5,6 +5,7 @@ on: ['push', 'pull_request']
 jobs:
     testsuite:
         runs-on: ubuntu-latest
+        name: Test Suites
         strategy:
             fail-fast: false
             matrix:
@@ -74,6 +75,7 @@ jobs:
 
     psalm:
         runs-on: ubuntu-latest
+        name: Psalm
         strategy:
             fail-fast: false
             matrix:
@@ -110,6 +112,7 @@ jobs:
 
     rector:
         runs-on: ubuntu-latest
+        name: Rector
         strategy:
             fail-fast: false
             matrix:
@@ -143,3 +146,40 @@ jobs:
 
             - name: Run Rector
               run: vendor/bin/rector --dry-run --clear-cache
+
+    codestyle:
+        runs-on: ubuntu-latest
+        name: Code Style
+        strategy:
+            fail-fast: false
+            matrix:
+                php-version: [ '8.4' ]
+
+        steps:
+            - uses: actions/checkout@v4
+
+            - name: Setup PHP
+              uses: shivammathur/setup-php@v2
+              with:
+                  php-version: ${{ matrix.php-version }}
+                  ini-values: memory_limit=512M, xdebug.mode=off
+
+            - name: Get composer cache directory
+              id: composer-cache
+              run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+            - name: Get date part for cache key
+              id: key-date
+              run: echo "date=$(date +'%Y-%m')" >> "$GITHUB_OUTPUT"
+
+            - name: Cache composer dependencies
+              uses: actions/cache@v4
+              with:
+                  path: ${{ steps.composer-cache.outputs.dir }}
+                  key: ${{ runner.os }}-composer-${{ steps.key-date.outputs.date }}-${{ hashFiles('composer.json') }}
+
+            - name: Composer install
+              run: composer install --no-interaction --prefer-dist --no-progress
+
+            - name: Run PHP CS Fixer
+              run: vendor/bin/php-cs-fixer fix --config=.php-cs-fixer.dist.php --allow-risky=yes --dry-run --diff --using-cache=no
