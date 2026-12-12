@@ -10,6 +10,7 @@ Configuration
 
 * **allowed_warnings** [int, optional] - Allow `n` warnings in a successful build (default: 0). 
   Use -1 to allow unlimited warnings.
+* **zero_config** [bool, optional] - Shortcut for `allowed_warnings: -1` (default: false).
 * **suffixes** [array, optional] - An array of file extensions to check (default: 'php').
 * **rules** [array, optional] - Array of rulesets that PHPMD should use when checking your build or a string containing 
 at least one slash, will be treated as path to PHPMD ruleset. See http://phpmd.org/rules/index.html for complete 

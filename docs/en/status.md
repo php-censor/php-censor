@@ -27,6 +27,23 @@ Example:
 
 `![](http://php-censor.local/build-status/image/2?style=flat-squared&maxAge=3600)`
 
+PHPUnit coverage image
+----------------------
+
+If the [PHPUnit plugin](plugins/php_unit.md) runs with `coverage: true`, PHP Censor also exposes the coverage of the
+latest successful (or failed) build of a branch as an image:
+
+`http://{PHP_CENSOR_URL}/build-status/phpunit-coverage-image/{PROJECT ID}`
+
+In addition to the parameters listed above, this image supports:
+
+* type: classes | methods | lines (default)
+* branch: branch to read the coverage from (default: the project default branch)
+
+Example:
+
+`![](http://php-censor.local/build-status/phpunit-coverage-image/2?type=lines&style=flat)`
+
 Status page
 -----------
 

@@ -18,7 +18,6 @@ use Phinx\Console\Command\Rollback;
 use Phinx\Console\Command\Status;
 use PHPCensor\BuildFactory;
 use PHPCensor\Command\AddSecretCommand;
-use PHPCensor\Command\CheckLocalizationsCommand;
 use PHPCensor\Command\CreateAdminCommand;
 use PHPCensor\Command\CreateBuildCommand;
 use PHPCensor\Command\InstallCommand;
@@ -203,7 +202,6 @@ class Application extends BaseApplication
         $this->addCommand(new RemoveOldBuildsCommand($this->configuration, $this->databaseManager, $this->storeRegistry, $logger, $projectStore, $buildService));
         $this->addCommand(new WorkerCommand($this->configuration, $this->databaseManager, $this->storeRegistry, $logger, $buildService, $buildFactory));
         $this->addCommand(new RebuildQueueCommand($this->configuration, $this->databaseManager, $this->storeRegistry, $logger));
-        $this->addCommand(new CheckLocalizationsCommand($this->configuration, $this->databaseManager, $this->storeRegistry, $logger));
         $this->addCommand(new AddSecretCommand($this->configuration, $this->databaseManager, $this->storeRegistry, $logger, $secretStore));
     }
 

@@ -9,6 +9,9 @@ Configuration
 
 ### Options
 
+* **extensions** [string, optional] - A comma separated list of file extensions to check (default: `php`).
+* **shorttags** [bool, optional] - Enable short open tags (passes `-s` to parallel-lint, default: `false`).
+
 See additional options below.
 
 ### Examples

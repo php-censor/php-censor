@@ -57,6 +57,7 @@ php-censor:
       commit: false # This option allow/deny to post status to Bitbucket commit
   github:
     token: 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+    per_page: 30 # Optional. Number of commits fetched per request when a pull request webhook is processed (GitHub API "per_page" parameter). Not set by default (GitHub API default is used).
     comments:
       commit:       false # This option allow/deny to post comments to Github commit
       pull_request: false # This option allow/deny to post comments to Github Pull Request

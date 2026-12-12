@@ -45,11 +45,9 @@ class PhpParallelLint extends Plugin implements ZeroConfigPluginInterface
     }
 
     /**
-     * $options['directory']  Output Directory. Default: %BUILDPATH%
-     * $options['filename']   Phar Filename. Default: build.phar
-     * $options['extensions'] Filename extensions. Default: php
-     * $options['shorttags']  Enable short tags. Default: false
-     * $options['stub']       Stub Content. No Default Value.
+     * $options['directory']  Directory to check. Default: %BUILDPATH%.
+     * $options['extensions'] Comma separated list of file extensions. Default: php.
+     * $options['shorttags']  Enable short open tags. Default: false.
      */
     public function __construct(Builder $builder, Build $build, array $options = [])
     {
