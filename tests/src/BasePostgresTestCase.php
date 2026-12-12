@@ -4,20 +4,34 @@ declare(strict_types=1);
 
 namespace Tests\PHPCensor;
 
+use Override;
+use PDO;
 use Phinx\Config\Config as PhinxConfig;
 use Phinx\Console\Command\Migrate;
 use PHPCensor\ArrayConfiguration;
 use PHPCensor\Common\Application\ConfigurationInterface;
 use PHPCensor\DatabaseManager;
 use PHPCensor\StoreRegistry;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Input\ArgvInput;
 use Symfony\Component\Console\Output\ConsoleOutput;
 use Symfony\Component\Console\Output\OutputInterface;
+use Throwable;
 
+use function array_keys;
+use function getenv;
+use function implode;
+use function is_string;
+use function sprintf;
+
+/**
+ * @internal
+ */
+#[CoversNothing]
 class BasePostgresTestCase extends TestCase
 {
-    protected ?\PDO $connection = null;
+    protected ?PDO $connection = null;
 
     protected ConfigurationInterface $configuration;
     protected DatabaseManager $databaseManager;
@@ -33,17 +47,17 @@ class BasePostgresTestCase extends TestCase
             // (signed primary keys matching the signed foreign key columns, NOT NULL columns by default).
             'feature_flags' => [
                 'unsigned_primary_keys' => false,
-                'column_null_default'   => false,
+                'column_null_default' => false,
             ],
             'environments' => [
                 'default_migration_table' => 'migrations',
-                'default_environment'     => 'php-censor',
-                'php-censor'              => [
+                'default_environment' => 'php-censor',
+                'php-censor' => [
                     'adapter' => 'pgsql',
                     'host' => '127.0.0.1',
-                    'name' => \getenv('POSTGRESQL_DBNAME'),
-                    'user' => \getenv('POSTGRESQL_USER'),
-                    'pass' => \getenv('POSTGRESQL_PASSWORD'),
+                    'name' => getenv('POSTGRESQL_DBNAME'),
+                    'user' => getenv('POSTGRESQL_USER'),
+                    'pass' => getenv('POSTGRESQL_PASSWORD'),
                 ],
             ],
         ];
@@ -54,12 +68,13 @@ class BasePostgresTestCase extends TestCase
     protected function migrateDatabaseScheme(): void
     {
         try {
-            (new Migrate())
+            new Migrate()
                 ->setConfig($this->generatePhinxConfig())
                 ->setName('php-censor-migrations:migrate')
-                ->run(new ArgvInput([]), new ConsoleOutput(OutputInterface::VERBOSITY_QUIET));
-        } catch (\Throwable $e) {
-            if (!\getenv('SKIP_DB_TESTS')) {
+                ->run(new ArgvInput([]), new ConsoleOutput(OutputInterface::VERBOSITY_QUIET))
+            ;
+        } catch (Throwable $e) {
+            if (!getenv('SKIP_DB_TESTS')) {
                 throw $e;
             }
         }
@@ -74,26 +89,26 @@ class BasePostgresTestCase extends TestCase
     {
         $testData = $this->getTestData();
         foreach ($testData as $table => $data) {
-            $fieldNames = \array_keys($data[0]);
+            $fieldNames = array_keys($data[0]);
             foreach ($fieldNames as &$fieldName) {
-                $fieldName = \sprintf('"%s"', $fieldName);
+                $fieldName = sprintf('"%s"', $fieldName);
             }
             unset($fieldName);
-            $fieldsString = \implode(',', $fieldNames);
+            $fieldsString = implode(',', $fieldNames);
 
             $recordStrings = [];
             foreach ($data as $record) {
                 foreach ($record as &$fieldValue) {
-                    if (\is_string($fieldValue)) {
-                        $fieldValue = \sprintf("'%s'", $fieldValue);
+                    if (is_string($fieldValue)) {
+                        $fieldValue = sprintf("'%s'", $fieldValue);
                     }
                 }
                 unset($fieldValue);
-                $recordStrings[] = '(' . \implode(',', $record) . ')';
+                $recordStrings[] = '(' . implode(',', $record) . ')';
             }
-            $recordsStrings = \implode(',', $recordStrings);
+            $recordsStrings = implode(',', $recordStrings);
 
-            $query = \sprintf('INSERT INTO "%s" (%s) VALUES %s', $table, $fieldsString, $recordsStrings);
+            $query = sprintf('INSERT INTO "%s" (%s) VALUES %s', $table, $fieldsString, $recordsStrings);
 
             $this->connection->exec($query);
         }
@@ -119,18 +134,18 @@ class BasePostgresTestCase extends TestCase
         $configurationArray = [
             'php-censor' => [
                 'database' => [
-                    'servers'  => [
-                        'read'  => [
+                    'servers' => [
+                        'read' => [
                             ['host' => '127.0.0.1'],
                         ],
                         'write' => [
                             ['host' => '127.0.0.1'],
                         ],
                     ],
-                    'type'     => 'pgsql',
-                    'name'     => \getenv('POSTGRESQL_DBNAME'),
-                    'username' => \getenv('POSTGRESQL_USER'),
-                    'password' => \getenv('POSTGRESQL_PASSWORD'),
+                    'type' => 'pgsql',
+                    'name' => getenv('POSTGRESQL_DBNAME'),
+                    'username' => getenv('POSTGRESQL_USER'),
+                    'password' => getenv('POSTGRESQL_PASSWORD'),
                 ],
             ],
         ];
@@ -138,22 +153,23 @@ class BasePostgresTestCase extends TestCase
         return new ArrayConfiguration($configurationArray);
     }
 
+    #[Override]
     protected function setUp(): void
     {
         parent::setUp();
 
         try {
-            $this->connection = new \PDO(
-                'pgsql:host=127.0.0.1;dbname=' . \getenv('POSTGRESQL_DBNAME'),
-                \getenv('POSTGRESQL_USER'),
-                \getenv('POSTGRESQL_PASSWORD')
+            $this->connection = new PDO(
+                'pgsql:host=127.0.0.1;dbname=' . getenv('POSTGRESQL_DBNAME'),
+                getenv('POSTGRESQL_USER'),
+                getenv('POSTGRESQL_PASSWORD')
             );
 
             $this->dropTables();
             $this->migrateDatabaseScheme();
             $this->migrateDatabaseData();
-        } catch (\Throwable $e) {
-            if (!\getenv('SKIP_DB_TESTS')) {
+        } catch (Throwable $e) {
+            if (!getenv('SKIP_DB_TESTS')) {
                 throw $e;
             }
 
@@ -162,11 +178,12 @@ class BasePostgresTestCase extends TestCase
 
         $this->getConnection();
 
-        $this->configuration   = $this->generateAppConfiguration();
+        $this->configuration = $this->generateAppConfiguration();
         $this->databaseManager = new DatabaseManager($this->configuration);
-        $this->storeRegistry   = new StoreRegistry($this->databaseManager);
+        $this->storeRegistry = new StoreRegistry($this->databaseManager);
     }
 
+    #[Override]
     protected function tearDown(): void
     {
         parent::tearDown();
@@ -178,10 +195,10 @@ class BasePostgresTestCase extends TestCase
         }
     }
 
-    protected function getConnection(): ?\PDO
+    protected function getConnection(): ?PDO
     {
         if (null === $this->connection) {
-            if (\getenv('SKIP_DB_TESTS')) {
+            if (getenv('SKIP_DB_TESTS')) {
                 $this->markTestSkipped('Test skipped because PostgreSQL database/user/extension doesn\'t exist.');
             } else {
                 $this->fail('Test failed because PostgreSQL database/user/extension doesn\'t exist.');

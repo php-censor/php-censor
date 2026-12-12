@@ -5,6 +5,7 @@
 /.php-cs-fixer.cache
 /.phpunit.result.cache
 /.phpunit.cache
+/.psalm-cache
 
 /app/config.yml
 /app/periodical.yml

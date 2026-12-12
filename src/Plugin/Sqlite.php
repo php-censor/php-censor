@@ -1,18 +1,21 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PHPCensor\Plugin;
 
-use Exception;
+use Override;
 use PDO;
 use PHPCensor\Builder;
 use PHPCensor\Model\Build;
 use PHPCensor\Plugin;
+use Throwable;
+
+use function array_merge;
+use function is_array;
 
 /**
  * SQLite Plugin — Provides access to a SQLite database.
- *
- * @package    PHP Censor
- * @subpackage Application
  *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
@@ -36,14 +39,12 @@ class Sqlite extends Plugin
     /**
      * @return string
      */
+    #[Override]
     public static function pluginName()
     {
         return 'sqlite';
     }
 
-    /**
-     * {@inheritDoc}
-     */
     public function __construct(Builder $builder, Build $build, array $options = [])
     {
         parent::__construct($builder, $build, $options);
@@ -51,7 +52,7 @@ class Sqlite extends Plugin
         $buildSettings = $this->builder->getConfig('build_settings');
 
         if (isset($buildSettings['sqlite'])) {
-            $sql        = $buildSettings['sqlite'];
+            $sql = $buildSettings['sqlite'];
             $this->path = $sql['path'];
         }
 
@@ -59,11 +60,11 @@ class Sqlite extends Plugin
             $this->path = $buildSettings['sqlite']['path'];
         }
 
-        if (!empty($buildSettings['sqlite']['options']) && \is_array($buildSettings['sqlite']['options'])) {
+        if (!empty($buildSettings['sqlite']['options']) && is_array($buildSettings['sqlite']['options'])) {
             $this->pdoOptions = $buildSettings['sqlite']['options'];
         }
 
-        if (!empty($this->options['queries']) && \is_array($this->options['queries'])) {
+        if (!empty($this->options['queries']) && is_array($this->options['queries'])) {
             foreach ($this->options['queries'] as $query) {
                 $this->queries[] = $this->builder->interpolate($query, true);
             }
@@ -72,21 +73,25 @@ class Sqlite extends Plugin
 
     /**
      * Connects to SQLite and runs a specified set of queries.
+     *
      * @return bool
+     *
+     * @psalm-suppress TaintedInput
      */
+    #[Override]
     public function execute()
     {
         try {
-            $pdoOptions = \array_merge([
-                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION
+            $pdoOptions = array_merge([
+                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             ], $this->pdoOptions);
 
-            $pdo  = new PDO(('sqlite:' . $this->path), null, null, $pdoOptions);
+            $pdo = new PDO('sqlite:' . $this->path, null, null, $pdoOptions);
 
             foreach ($this->queries as $query) {
                 $pdo->query($query);
             }
-        } catch (\Throwable $ex) {
+        } catch (Throwable $ex) {
             $this->builder->logFailure($ex->getMessage());
 
             return false;

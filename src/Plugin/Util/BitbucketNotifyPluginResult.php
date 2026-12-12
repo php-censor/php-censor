@@ -1,29 +1,35 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PHPCensor\Plugin\Util;
 
+use Override;
+use Stringable;
+
+use function sprintf;
+use function str_pad;
+use function trim;
+
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
-class BitbucketNotifyPluginResult implements \Stringable
+class BitbucketNotifyPluginResult implements Stringable
 {
     public const DEFAULT_PLUGIN_OUTPUT_FORMAT = "%s | %d\t=> %d\t%s";
 
-    /** @var string $outputFormat */
+    /** @var string */
     protected $outputFormat = self::DEFAULT_PLUGIN_OUTPUT_FORMAT;
 
     /**
      * @param string $plugin
-     * @param int $left
-     * @param int $right
+     * @param int    $left
+     * @param int    $right
      */
     public function __construct(
         protected $plugin,
         protected $left,
-        protected $right
+        protected $right,
     ) {
     }
 
@@ -80,9 +86,9 @@ class BitbucketNotifyPluginResult implements \Stringable
 
     public function generateFormattedOutput($maxPluginNameLength)
     {
-        return \trim(\sprintf(
+        return trim(sprintf(
             $this->outputFormat,
-            \str_pad($this->plugin, $maxPluginNameLength),
+            str_pad($this->plugin, $maxPluginNameLength),
             $this->left,
             $this->right,
             $this->generateComment()
@@ -95,7 +101,7 @@ class BitbucketNotifyPluginResult implements \Stringable
             return '';
         }
 
-        return \sprintf(
+        return sprintf(
             $this->getTaskDescriptionMessage(),
             $this->plugin,
             $this->left,
@@ -108,6 +114,7 @@ class BitbucketNotifyPluginResult implements \Stringable
         return 'pls fix %s because it has increased from %d to %d errors';
     }
 
+    #[Override]
     public function __toString(): string
     {
         return $this->plugin;

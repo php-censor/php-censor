@@ -4,41 +4,55 @@ declare(strict_types=1);
 
 namespace PHPCensor\Controller;
 
+use DateTime;
 use JasonGrimes\Paginator;
+use Override;
 use PHPCensor;
 use PHPCensor\BuildFactory;
+use PHPCensor\Common\Exception\RuntimeException;
 use PHPCensor\Exception\HttpException\NotFoundException;
 use PHPCensor\Exception\SshKeygenUnavailableException;
 use PHPCensor\Form;
+use PHPCensor\Form\Element\Csrf;
+use PHPCensor\Helper\Branch;
 use PHPCensor\Helper\Lang;
 use PHPCensor\Helper\SshKey;
-use Symfony\Component\HttpFoundation\RedirectResponse;
 use PHPCensor\Model\Build;
 use PHPCensor\Model\Project;
 use PHPCensor\Service\BuildService;
 use PHPCensor\Service\ProjectService;
 use PHPCensor\Store\BuildStore;
+use PHPCensor\Store\EnvironmentStore;
 use PHPCensor\Store\ProjectStore;
 use PHPCensor\View;
 use PHPCensor\WebController;
-use PHPCensor\Helper\Branch;
-use PHPCensor\Store\EnvironmentStore;
-use PHPCensor\Common\Exception\RuntimeException;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
-use PHPCensor\Form\Element\Csrf;
+
+use function array_keys;
+use function array_merge;
+use function ceil;
+use function http_build_query;
+use function implode;
+use function in_array;
+use function is_dir;
+use function is_string;
+use function ltrim;
+use function preg_match;
+use function sprintf;
+use function str_replace;
+use function trim;
+use function urldecode;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dan Cryer <dan@block8.co.uk>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
 class ProjectController extends WebController
 {
-    public const string SSH_KEY_KEEP     = 'keep';
+    public const string SSH_KEY_KEEP = 'keep';
     public const string SSH_KEY_GENERATE = 'generate';
-    public const string SSH_KEY_REMOVE   = 'remove';
+    public const string SSH_KEY_REMOVE = 'remove';
 
     public string $layoutName = 'layout';
 
@@ -74,12 +88,13 @@ class ProjectController extends WebController
     /**
      * Initialise the controller, set up stores and services.
      */
+    #[Override]
     public function init(): void
     {
         parent::init();
 
-        $this->buildStore     = $this->storeRegistry->get('Build');
-        $this->projectStore   = $this->storeRegistry->get('Project');
+        $this->buildStore = $this->storeRegistry->get('Build');
+        $this->projectStore = $this->storeRegistry->get('Project');
 
         $this->projectService = new ProjectService($this->storeRegistry, $this->projectStore);
 
@@ -88,7 +103,7 @@ class ProjectController extends WebController
             $this->storeRegistry
         );
 
-        $this->buildService   = new BuildService(
+        $this->buildService = new BuildService(
             $this->configuration,
             $this->storeRegistry,
             $this->buildFactory,
@@ -99,15 +114,15 @@ class ProjectController extends WebController
 
     public function ajaxBuilds(int $projectId): Response
     {
-        $branch       = $this->getParam('branch', '');
-        $environment  = $this->getParam('environment', '');
-        $page         = (int)$this->getParam('page', 1);
-        $perPage      = (int)$this->getParam('per_page', 10);
-        $builds       = $this->getLatestBuildsHtml(
+        $branch = $this->getParam('branch', '');
+        $environment = $this->getParam('environment', '');
+        $page = (int) $this->getParam('page', 1);
+        $perPage = (int) $this->getParam('per_page', 10);
+        $builds = $this->getLatestBuildsHtml(
             $projectId,
             $branch,
             $environment,
-            (($page - 1) * $perPage),
+            ($page - 1) * $perPage,
             $perPage
         );
 
@@ -126,37 +141,37 @@ class ProjectController extends WebController
      */
     public function view(int $projectId): string
     {
-        $branch      = $this->getParam('branch', '');
+        $branch = $this->getParam('branch', '');
         $environment = $this->getParam('environment', '');
-        $page        = (int)$this->getParam('page', 1);
-        $project     = $this->projectStore->getById($projectId);
+        $page = (int) $this->getParam('page', 1);
+        $project = $this->projectStore->getById($projectId);
 
         if (empty($project)) {
             throw new NotFoundException(Lang::get('project_x_not_found', $projectId));
         }
 
         /** @var PHPCensor\Model\User $user */
-        $user    = $this->getUser();
+        $user = $this->getUser();
         $perPage = $user->getFinalPerPage($this->configuration);
-        $builds  = $this->getLatestBuildsHtml($projectId, $branch, $environment, (($page - 1) * $perPage), $perPage);
-        $pages   = ($builds[1] === 0)
+        $builds = $this->getLatestBuildsHtml($projectId, $branch, $environment, ($page - 1) * $perPage, $perPage);
+        $pages = (0 === $builds[1])
             ? 1
-            : (int)\ceil($builds[1] / $perPage);
+            : (int) ceil($builds[1] / $perPage);
 
         if ($page > $pages) {
             $page = $pages;
         }
 
-        $this->view->builds       = $builds[0];
-        $this->view->total        = $builds[1];
-        $this->view->project      = $project;
-        $this->view->branch       = \urldecode((string) $branch);
-        $this->view->branches     = $this->projectStore->getKnownBranches($projectId);
-        $this->view->environment  = \urldecode((string) $environment);
+        $this->view->builds = $builds[0];
+        $this->view->total = $builds[1];
+        $this->view->project = $project;
+        $this->view->branch = urldecode((string) $branch);
+        $this->view->branches = $this->projectStore->getKnownBranches($projectId);
+        $this->view->environment = urldecode((string) $environment);
         $this->view->environments = $project->getEnvironmentsNames();
-        $this->view->page         = $page;
-        $this->view->perPage      = $perPage;
-        $this->view->paginator    = $this->getPaginatorHtml(
+        $this->view->page = $page;
+        $this->view->perPage = $perPage;
+        $this->view->paginator = $this->getPaginatorHtml(
             $projectId,
             $branch,
             $environment,
@@ -166,7 +181,7 @@ class ProjectController extends WebController
         );
         $this->view->user = $this->getUser();
 
-        $this->layout->title    = $project->getTitle();
+        $this->layout->title = $project->getTitle();
         $this->layout->subtitle = '';
 
         if (!empty($this->view->environment)) {
@@ -184,12 +199,12 @@ class ProjectController extends WebController
         string $environment,
         int $total,
         int $perPage,
-        int $page
+        int $page,
     ): string {
         $view = new View('pagination');
 
         $urlPattern = APP_URL . 'project/view/' . $projectId;
-        $params     = [];
+        $params = [];
         if (!empty($branch)) {
             $params['branch'] = $branch;
         }
@@ -198,10 +213,10 @@ class ProjectController extends WebController
             $params['environment'] = $environment;
         }
 
-        $urlPattern = $urlPattern . '?' . \str_replace(
+        $urlPattern = $urlPattern . '?' . str_replace(
             '%28%3Anum%29',
             '(:num)',
-            \http_build_query(\array_merge($params, ['page' => '(:num)']))
+            http_build_query(array_merge($params, ['page' => '(:num)']))
         );
         $view->paginator = new Paginator($total, $perPage, $page, $urlPattern);
 
@@ -217,18 +232,18 @@ class ProjectController extends WebController
      */
     public function build($projectId): RedirectResponse
     {
-        /* @var Project $project */
+        /** @var Project $project */
         $project = $this->projectStore->getById($projectId);
         if (empty($project) || $project->getArchived()) {
             throw new NotFoundException(Lang::get('project_x_not_found', $projectId));
         }
 
-        $type  = $this->getParam('type', 'branch');
-        $id    = $this->getParam('id');
-        $debug = (bool)$this->getParam('debug', false);
+        $type = $this->getParam('type', 'branch');
+        $id = $this->getParam('id');
+        $debug = (bool) $this->getParam('debug', false);
 
         $environment = null;
-        $branch      = null;
+        $branch = null;
 
         switch ($type) {
             case 'environment':
@@ -255,7 +270,7 @@ class ProjectController extends WebController
         $environmentId = null;
         if ($environment) {
             /** @var EnvironmentStore $environmentStore */
-            $environmentStore  = $this->storeRegistry->get('Environment');
+            $environmentStore = $this->storeRegistry->get('Environment');
             $environmentObject = $environmentStore->getByNameAndProjectId($environment, $project->getId());
             if ($environmentObject) {
                 $environmentId = $environmentObject->getId();
@@ -263,7 +278,7 @@ class ProjectController extends WebController
         }
 
         /** @var PHPCensor\Model\User $user */
-        $user  = $this->getUser();
+        $user = $this->getUser();
         $build = $this->buildService->createBuild(
             $project,
             $environmentId,
@@ -281,13 +296,14 @@ class ProjectController extends WebController
             $this->session->set('global_error', Lang::get('add_to_queue_failed'));
         }
 
-        return new RedirectResponse(APP_URL.'build/view/' . $build->getId());
+        return new RedirectResponse(APP_URL . 'build/view/' . $build->getId());
     }
 
     /**
      * @param int $projectId
      *
      * @return RedirectResponse
+     *
      * @throws PHPCensor\Exception\HttpException
      * @throws PHPCensor\Exception\HttpException\ForbiddenException
      */
@@ -319,18 +335,19 @@ class ProjectController extends WebController
         $project = $this->projectStore->getById($projectId);
         $project->setId(null);
         $project->setTitle('CLONE OF: ' . $project->getTitle());
-        $project->setCreateDate(new \DateTime());
+        $project->setCreateDate(new DateTime());
         $project->setUserId($user->getId());
 
         $project = $this->projectStore->save($project);
 
-        return new RedirectResponse(APP_URL.'project/view/' . $project->getId());
+        return new RedirectResponse(APP_URL . 'project/view/' . $project->getId());
     }
 
     /**
      * @param int $projectId
      *
      * @return RedirectResponse
+     *
      * @throws PHPCensor\Exception\HttpException
      * @throws PHPCensor\Exception\HttpException\ForbiddenException
      */
@@ -347,6 +364,7 @@ class ProjectController extends WebController
      * @param int $projectId
      *
      * @return RedirectResponse
+     *
      * @throws PHPCensor\Exception\HttpException
      * @throws PHPCensor\Exception\HttpException\ForbiddenException
      */
@@ -363,8 +381,8 @@ class ProjectController extends WebController
      * Render latest builds for project as HTML table.
      *
      * @param int    $projectId
-     * @param string $branch      A urldecoded branch name.
-     * @param string $environment A urldecoded environment name.
+     * @param string $branch      a urldecoded branch name
+     * @param string $environment a urldecoded environment name
      * @param int    $start
      * @param int    $perPage
      *
@@ -376,7 +394,7 @@ class ProjectController extends WebController
 
         if (!empty($environment)) {
             /** @var EnvironmentStore $environmentStore */
-            $environmentStore  = $this->storeRegistry->get('Environment');
+            $environmentStore = $this->storeRegistry->get('Environment');
             $environmentObject = $environmentStore->getByNameAndProjectId($environment, $projectId);
             if ($environmentObject) {
                 $criteria['environment_id'] = $environmentObject->getId();
@@ -387,27 +405,27 @@ class ProjectController extends WebController
             $criteria['branch'] = $branch;
         }
 
-        $order  = ['id' => 'DESC'];
+        $order = ['id' => 'DESC'];
         $builds = $this->buildStore->getWhere($criteria, $perPage, $start, $order);
-        $view   = new View('Project/ajax-builds');
+        $view = new View('Project/ajax-builds');
 
         foreach ($builds['items'] as &$build) {
             $build = $this->buildFactory->getBuild($build);
         }
 
-        $view->builds           = $builds['items'];
+        $view->builds = $builds['items'];
         $view->environmentStore = $this->storeRegistry->get('Environment');
-        $view->user             = $this->getUser();
+        $view->user = $this->getUser();
 
         return [
             $view->render(),
-            (int)$builds['count']
+            (int) $builds['count'],
         ];
     }
 
     /**
-    * Add a new project. Handles both the form, and processing.
-    */
+     * Add a new project. Handles both the form, and processing.
+     */
     public function add()
     {
         $this->layout->title = Lang::get('add_project');
@@ -422,46 +440,45 @@ class ProjectController extends WebController
         // the private key is never sent to the browser.
         $form = $this->projectForm($values);
 
-        if ($method !== 'POST' || ($method === 'POST' && !$form->validate())) {
-            $view          = new View('Project/edit');
-            $view->type    = 'add';
+        if ('POST' !== $method || ('POST' === $method && !$form->validate())) {
+            $view = new View('Project/edit');
+            $view->type = 'add';
             $view->project = null;
-            $view->form    = $form;
-            $view->key     = null;
+            $view->form = $form;
+            $view->key = null;
 
             $view->sshKeyConfirmations = [];
 
             return $view->render();
-        } else {
-            $type          = $this->getParam('type', null);
-            $title         = $this->getParam('title', 'New Project');
-            $reference     = $this->getParam('reference', null);
-            $defaultBranch = $this->getParam('default_branch', null);
-
-            $options = [
-                'ssh_private_key'        => '',
-                'ssh_public_key'         => '',
-                'overwrite_build_config' => (bool)$this->getParam('overwrite_build_config', true),
-                'build_config'           => $this->getParam('build_config', null),
-                'allow_public_status'    => (bool)$this->getParam('allow_public_status', false),
-                'default_branch'         => $defaultBranch ? $defaultBranch : Branch::getDefaultBranchName($type),
-                'default_branch_only'    => (bool)$this->getParam('default_branch_only', false),
-                'group'                  => $this->getParam('group_id', null),
-                'environments'           => $this->getParam('environments', null),
-            ];
-            $options = \array_merge($options, $this->getPostedKeys() ?? []);
-
-            /** @var PHPCensor\Model\User $user */
-            $user    = $this->getUser();
-            $project = $this->projectService->createProject($title, $type, $reference, $user->getId(), $options);
-
-            return new RedirectResponse(APP_URL.'project/view/' . $project->getId());
         }
+        $type = $this->getParam('type', null);
+        $title = $this->getParam('title', 'New Project');
+        $reference = $this->getParam('reference', null);
+        $defaultBranch = $this->getParam('default_branch', null);
+
+        $options = [
+            'ssh_private_key' => '',
+            'ssh_public_key' => '',
+            'overwrite_build_config' => (bool) $this->getParam('overwrite_build_config', true),
+            'build_config' => $this->getParam('build_config', null),
+            'allow_public_status' => (bool) $this->getParam('allow_public_status', false),
+            'default_branch' => $defaultBranch ?: Branch::getDefaultBranchName($type),
+            'default_branch_only' => (bool) $this->getParam('default_branch_only', false),
+            'group' => $this->getParam('group_id', null),
+            'environments' => $this->getParam('environments', null),
+        ];
+        $options = array_merge($options, $this->getPostedKeys() ?? []);
+
+        /** @var PHPCensor\Model\User $user */
+        $user = $this->getUser();
+        $project = $this->projectService->createProject($title, $type, $reference, $user->getId(), $options);
+
+        return new RedirectResponse(APP_URL . 'project/view/' . $project->getId());
     }
 
     /**
-    * Edit a project. Handles both the form and processing.
-    */
+     * Edit a project. Handles both the form and processing.
+     */
     public function edit($projectId)
     {
         $this->requireAdmin();
@@ -475,66 +492,66 @@ class ProjectController extends WebController
             throw new NotFoundException(Lang::get('project_x_not_found', $projectId));
         }
 
-        $this->layout->title    = $project->getTitle();
+        $this->layout->title = $project->getTitle();
         $this->layout->subtitle = Lang::get('edit_project');
 
-        $values                 = $project->getDataArray();
+        $values = $project->getDataArray();
         $values['environments'] = $project->getEnvironments();
 
         // The private key is never sent back to the browser: a blank field keeps the current key.
         unset($values['ssh_private_key'], $values['ssh_public_key']);
 
-        if (\in_array($values['type'], [
+        if (in_array($values['type'], [
             Project::TYPE_GITHUB,
-            Project::TYPE_GITLAB
+            Project::TYPE_GITLAB,
         ], true)) {
             $accessInfo = $project->getAccessInformation();
             if (isset($accessInfo['origin']) && $accessInfo['origin']) {
                 $values['reference'] = $accessInfo['origin'];
             } elseif (isset($accessInfo['domain']) && $accessInfo['domain']) {
                 $reference = $accessInfo['user'] .
-                    '@' . $accessInfo['domain'] . ':' . \ltrim((string) $project->getReference(), '/') . '.git';
+                    '@' . $accessInfo['domain'] . ':' . ltrim((string) $project->getReference(), '/') . '.git';
                 if (isset($accessInfo['port']) && $accessInfo['port']) {
                     $reference = $accessInfo['user'] . '@' . $accessInfo['domain'] . ':' . $accessInfo['port'] . '/' .
-                        \ltrim((string) $project->getReference(), '/') . '.git';
+                        ltrim((string) $project->getReference(), '/') . '.git';
                 }
 
                 $values['reference'] = $reference;
             }
         }
 
-        if ($method === 'POST') {
+        if ('POST' === $method) {
             $values = $this->request->request->all();
         }
 
         $form = $this->projectForm($values, 'edit/' . $projectId, $project);
 
-        if ($method !== 'POST' || ($method === 'POST' && !$form->validate())) {
-            $view           = new View('Project/edit');
-            $view->type     = 'edit';
-            $view->project  = $project;
-            $view->form     = $form;
-            $view->key      = $project->hasSshPrivateKey() ? ($project->getSshPublicKey() ?: null) : null;
+        if ('POST' !== $method || ('POST' === $method && !$form->validate())) {
+            $view = new View('Project/edit');
+            $view->type = 'edit';
+            $view->project = $project;
+            $view->form = $form;
+            $view->key = $project->hasSshPrivateKey() ? ($project->getSshPublicKey() ?: null) : null;
 
             $view->sshKeyConfirmations = $this->sshKeyConfirmations;
 
             return $view->render();
         }
 
-        $title         = $this->getParam('title', Lang::get('new_project'));
-        $reference     = $this->getParam('reference', null);
-        $type          = $this->getParam('type', null);
+        $title = $this->getParam('title', Lang::get('new_project'));
+        $reference = $this->getParam('reference', null);
+        $type = $this->getParam('type', null);
         $defaultBranch = $this->getParam('default_branch', null);
-        $formValues    = $form->getValues();
+        $formValues = $form->getValues();
 
         $options = [
-            'overwrite_build_config' => (bool)$this->getParam('overwrite_build_config', false),
-            'build_config'           => isset($formValues['build_config']) ? $formValues['build_config'] : null,
-            'allow_public_status'    => (bool)$this->getParam('allow_public_status', false),
-            'archived'               => (bool)$this->getParam('archived', false),
-            'default_branch_only'    => (bool)$this->getParam('default_branch_only', false),
-            'group'                  => $this->getParam('group_id', null),
-            'environments'           => isset($formValues['environments']) ? $formValues['environments'] : null,
+            'overwrite_build_config' => (bool) $this->getParam('overwrite_build_config', false),
+            'build_config' => $formValues['build_config'] ?? null,
+            'allow_public_status' => (bool) $this->getParam('allow_public_status', false),
+            'archived' => (bool) $this->getParam('archived', false),
+            'default_branch_only' => (bool) $this->getParam('default_branch_only', false),
+            'group' => $this->getParam('group_id', null),
+            'environments' => $formValues['environments'] ?? null,
         ];
 
         if ($defaultBranch) {
@@ -542,21 +559,21 @@ class ProjectController extends WebController
         }
 
         // Without key options, the project keeps its current keys.
-        $options = \array_merge($options, $this->getPostedKeys() ?? []);
+        $options = array_merge($options, $this->getPostedKeys() ?? []);
 
         $project = $this->projectService->updateProject($project, $title, $type, $reference, $options);
 
-        return new RedirectResponse(APP_URL.'project/view/' . $project->getId());
+        return new RedirectResponse(APP_URL . 'project/view/' . $project->getId());
     }
 
     /**
-    * Create add / edit project form.
-    */
+     * Create add / edit project form.
+     */
     protected function projectForm($values, $type = 'add', ?Project $project = null)
     {
         $hasPrivateKey = $project && $project->hasSshPrivateKey();
         // "remove" also clears a public key left alone by the former form (private key emptied by hand).
-        $hasAnyKey = $hasPrivateKey || ($project && '' !== \trim((string)$project->getSshPublicKey()));
+        $hasAnyKey = $hasPrivateKey || ($project && '' !== trim((string) $project->getSshPublicKey()));
 
         $form = new Form();
 
@@ -566,20 +583,20 @@ class ProjectController extends WebController
         $form->addField(new Csrf($this->session, 'project_form'));
 
         $options = [
-            'choose'                       => Lang::get('select_repository_type'),
-            Project::TYPE_GITHUB           => 'GitHub',
-            Project::TYPE_BITBUCKET        => 'Bitbucket (Git)',
+            'choose' => Lang::get('select_repository_type'),
+            Project::TYPE_GITHUB => 'GitHub',
+            Project::TYPE_BITBUCKET => 'Bitbucket (Git)',
             Project::TYPE_BITBUCKET_SERVER => 'Bitbucket (Server)',
-            Project::TYPE_BITBUCKET_HG     => 'Bitbucket (Hg)',
-            Project::TYPE_GITLAB           => 'GitLab',
-            Project::TYPE_GOGS             => 'Gogs',
-            Project::TYPE_GIT              => 'Git',
-            Project::TYPE_LOCAL            => Lang::get('local'),
-            Project::TYPE_HG               => 'Hg (Mercurial)',
-            Project::TYPE_SVN              => 'Svn (Subversion)',
+            Project::TYPE_BITBUCKET_HG => 'Bitbucket (Hg)',
+            Project::TYPE_GITLAB => 'GitLab',
+            Project::TYPE_GOGS => 'Gogs',
+            Project::TYPE_GIT => 'Git',
+            Project::TYPE_LOCAL => Lang::get('local'),
+            Project::TYPE_HG => 'Hg (Mercurial)',
+            Project::TYPE_SVN => 'Svn (Subversion)',
         ];
 
-        $sourcesPattern = \sprintf('^(%s)', \implode('|', Project::$allowedTypes));
+        $sourcesPattern = sprintf('^(%s)', implode('|', Project::$allowedTypes));
 
         $field = Form\Element\Select::create('type', Lang::get('where_hosted'), true);
         $field->setPattern($sourcesPattern);
@@ -621,7 +638,7 @@ class ProjectController extends WebController
         $form->addField($field);
 
         $keyActions = [
-            self::SSH_KEY_KEEP     => Lang::get($hasPrivateKey ? 'ssh_key_keep' : 'ssh_key_none'),
+            self::SSH_KEY_KEEP => Lang::get($hasPrivateKey ? 'ssh_key_keep' : 'ssh_key_none'),
             self::SSH_KEY_GENERATE => Lang::get($hasPrivateKey ? 'ssh_key_generate' : 'ssh_key_generate_new'),
         ];
         if ($hasAnyKey) {
@@ -630,7 +647,7 @@ class ProjectController extends WebController
 
         $field = Form\Element\Select::create('ssh_key_action', Lang::get('ssh_key_action'), false);
         $field->setOptions($keyActions);
-        $field->setPattern(\sprintf('^(%s)$', \implode('|', \array_keys($keyActions))));
+        $field->setPattern(sprintf('^(%s)$', implode('|', array_keys($keyActions))));
         $field->setValidator($this->getKeyActionValidator());
         $field->setClass('form-control')->setContainerClass('form-group');
         // A new project gets a key pair by default, as before (the former form pre-filled a generated key).
@@ -676,9 +693,9 @@ class ProjectController extends WebController
         $field = Form\Element\Select::create('group_id', Lang::get('project_group'), true);
         $field->setClass('form-control')->setContainerClass('form-group')->setValue(null);
 
-        $groups     = [];
+        $groups = [];
         $groupStore = $this->storeRegistry->get('ProjectGroup');
-        $groupList  = $groupStore->getWhere([], 100, 0, ['title' => 'ASC']);
+        $groupList = $groupStore->getWhere([], 100, 0, ['title' => 'ASC']);
 
         foreach ($groupList['items'] as $group) {
             $groups[$group->getId()] = $group->getTitle();
@@ -725,7 +742,7 @@ class ProjectController extends WebController
         $privateKey = $this->getPostedPrivateKey();
         if ('' !== $privateKey) {
             // Derived from the private key by the form validator, never taken from the request.
-            return ['ssh_private_key' => $privateKey, 'ssh_public_key' => (string)$this->sshPublicKey];
+            return ['ssh_private_key' => $privateKey, 'ssh_public_key' => (string) $this->sshPublicKey];
         }
 
         $keyAction = $this->request->request->all()['ssh_key_action'] ?? self::SSH_KEY_KEEP;
@@ -749,7 +766,7 @@ class ProjectController extends WebController
     {
         $privateKey = $this->request->request->all()['ssh_private_key'] ?? null;
 
-        return SshKey::normalizePrivateKey(\is_string($privateKey) ? $privateKey : null);
+        return SshKey::normalizePrivateKey(is_string($privateKey) ? $privateKey : null);
     }
 
     /**
@@ -760,13 +777,13 @@ class ProjectController extends WebController
         return function ($value): bool {
             $this->sshPublicKey = null;
 
-            $privateKey = SshKey::normalizePrivateKey(\is_string($value) ? $value : null);
+            $privateKey = SshKey::normalizePrivateKey(is_string($value) ? $value : null);
             if ('' === $privateKey) {
                 return true;
             }
 
             try {
-                $this->sshPublicKey = (new SshKey($this->configuration))->getPublicKey($privateKey);
+                $this->sshPublicKey = new SshKey($this->configuration)->getPublicKey($privateKey);
             } catch (SshKeygenUnavailableException) {
                 // The key cannot be checked on this host (e.g. ssh-keygen only installed on the workers): keep it as is.
                 $this->sshPublicKey = '';
@@ -793,8 +810,8 @@ class ProjectController extends WebController
             $title = $this->request->request->all()['title'] ?? '';
 
             try {
-                $this->generatedSshKey = (new SshKey($this->configuration))->generate([
-                    '%PROJECT_TITLE%' => \is_string($title) ? $title : '',
+                $this->generatedSshKey = new SshKey($this->configuration)->generate([
+                    '%PROJECT_TITLE%' => is_string($title) ? $title : '',
                 ]);
             } catch (RuntimeException $e) {
                 throw new RuntimeException(Lang::get('ssh_key_generation_failed', $e->getMessage()));
@@ -806,48 +823,50 @@ class ProjectController extends WebController
 
     /**
      * Get the validator to use to check project references.
+     *
      * @return callable
      */
     protected function getReferenceValidator($values)
     {
-        return function ($val) use ($values) {
-            $type     = $values['type'];
+        return static function ($val) use ($values) {
+            $type = $values['type'];
             $gitRegex = '#^((https|http|ssh)://)?((.+)@)?(([^/:]+):?)(:?([0-9]*)/?)(.+)\.git#';
 
             $validators = [
                 Project::TYPE_HG => [
-                    'regex'   => '/^(ssh|https?):\/\//',
-                    'message' => Lang::get('error_hg')
+                    'regex' => '/^(ssh|https?):\/\//',
+                    'message' => Lang::get('error_hg'),
                 ],
                 Project::TYPE_GIT => [
-                    'regex'   => $gitRegex,
-                    'message' => Lang::get('error_git')
+                    'regex' => $gitRegex,
+                    'message' => Lang::get('error_git'),
                 ],
                 Project::TYPE_GITLAB => [
-                    'regex'   => $gitRegex,
-                    'message' => Lang::get('error_gitlab')
+                    'regex' => $gitRegex,
+                    'message' => Lang::get('error_gitlab'),
                 ],
                 Project::TYPE_GITHUB => [
-                    'regex'   => $gitRegex,
-                    'message' => Lang::get('error_github')
+                    'regex' => $gitRegex,
+                    'message' => Lang::get('error_github'),
                 ],
                 Project::TYPE_BITBUCKET => [
-                    'regex'   => $gitRegex,
-                    'message' => Lang::get('error_bitbucket')
+                    'regex' => $gitRegex,
+                    'message' => Lang::get('error_bitbucket'),
                 ],
                 Project::TYPE_BITBUCKET_SERVER => [
-                    'regex'   => $gitRegex,
-                    'message' => Lang::get('error_bitbucket')
+                    'regex' => $gitRegex,
+                    'message' => Lang::get('error_bitbucket'),
                 ],
                 Project::TYPE_BITBUCKET_HG => [
-                    'regex'   => '/^[a-zA-Z0-9_\-]+\/[a-zA-Z0-9_\-\.]+$/',
-                    'message' => Lang::get('error_bitbucket')
+                    'regex' => '/^[a-zA-Z0-9_\-]+\/[a-zA-Z0-9_\-\.]+$/',
+                    'message' => Lang::get('error_bitbucket'),
                 ],
             ];
 
-            if (\in_array($type, $validators, true) && !\preg_match($validators[$type]['regex'], $val)) {
+            if (in_array($type, $validators, true) && !preg_match($validators[$type]['regex'], $val)) {
                 throw new RuntimeException($validators[$type]['message']);
-            } elseif (Project::TYPE_LOCAL === $type && !\is_dir($val)) {
+            }
+            if (Project::TYPE_LOCAL === $type && !is_dir($val)) {
                 throw new RuntimeException(Lang::get('error_path'));
             }
 

@@ -1,15 +1,18 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PHPCensor\Plugin\Util\TestResultParsers;
 
+use Override;
 use PHPCensor\Builder;
 use PHPCensor\Helper\Xml;
 
+use function sprintf;
+use function str_replace;
+
 /**
- * Class Codeception
- *
- * @package    PHP Censor
- * @subpackage Application
+ * Class Codeception.
  *
  * @author Adam Cooper <adam@networkpie.co.uk>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
@@ -46,47 +49,48 @@ class Codeception implements ParserInterface
      */
     public function __construct(
         protected Builder $builder,
-        protected $xmlPath
+        protected $xmlPath,
     ) {
     }
 
     /**
      * @return array An array of key/value pairs for storage in the plugins result metadata
      */
+    #[Override]
     public function parse()
     {
-        $rtn           = [];
+        $rtn = [];
         $this->results = Xml::loadFromFile($this->xmlPath);
 
         if ($this->results) {
             foreach ($this->results->testsuite as $testSuite) {
-                $this->totalTests     += (int)$testSuite['tests'];
-                $this->totalTimeTaken += (float)$testSuite['time'];
-                $this->totalFailures  += (int)$testSuite['failures'];
-                $this->totalErrors    += (int)$testSuite['errors'];
+                $this->totalTests += (int) $testSuite['tests'];
+                $this->totalTimeTaken += (float) $testSuite['time'];
+                $this->totalFailures += (int) $testSuite['failures'];
+                $this->totalErrors += (int) $testSuite['errors'];
 
                 foreach ($testSuite->testcase as $testCase) {
                     $testResult = [
-                        'suite'      => (string)$testSuite['name'],
-                        'file'       => \str_replace($this->builder->buildPath, '/', (string)$testCase['file']),
-                        'name'       => (string)$testCase['name'],
-                        'feature'    => (string)$testCase['feature'],
-                        'assertions' => (int)$testCase['assertions'],
-                        'time'       => (float)$testCase['time']
+                        'suite' => (string) $testSuite['name'],
+                        'file' => str_replace($this->builder->buildPath, '/', (string) $testCase['file']),
+                        'name' => (string) $testCase['name'],
+                        'feature' => (string) $testCase['feature'],
+                        'assertions' => (int) $testCase['assertions'],
+                        'time' => (float) $testCase['time'],
                     ];
 
                     if (isset($testCase['class'])) {
-                        $testResult['class'] = (string)$testCase['class'];
+                        $testResult['class'] = (string) $testCase['class'];
                     }
 
                     // PHPUnit testcases does not have feature field. Use class::method instead
                     if (!$testResult['feature']) {
-                        $testResult['feature'] = \sprintf('%s::%s', $testResult['class'], $testResult['name']);
+                        $testResult['feature'] = sprintf('%s::%s', $testResult['class'], $testResult['name']);
                     }
 
                     if (isset($testCase->failure) || isset($testCase->error)) {
-                        $testResult['pass']    = false;
-                        $testResult['message'] = isset($testCase->failure) ? (string)$testCase->failure : (string)$testCase->error;
+                        $testResult['pass'] = false;
+                        $testResult['message'] = isset($testCase->failure) ? (string) $testCase->failure : (string) $testCase->error;
                     } else {
                         $testResult['pass'] = true;
                     }
@@ -104,26 +108,25 @@ class Codeception implements ParserInterface
      *
      * @return int
      */
+    #[Override]
     public function getTotalTests()
     {
         return $this->totalTests;
     }
 
     /**
-     * The time take to complete all tests
-     *
-     * @return mixed
+     * The time take to complete all tests.
      */
+    #[Override]
     public function getTotalTimeTaken()
     {
         return $this->totalTimeTaken;
     }
 
     /**
-     * A count of the test failures
-     *
-     * @return mixed
+     * A count of the test failures.
      */
+    #[Override]
     public function getTotalFailures()
     {
         return $this->totalFailures + $this->totalErrors;

@@ -4,16 +4,22 @@ declare(strict_types=1);
 
 namespace Tests\PHPCensor\Helper;
 
+use Override;
+use PHPCensor\Common\Application\ConfigurationInterface;
 use PHPCensor\DatabaseManager;
 use PHPCensor\Helper\BuildInterpolator;
 use PHPCensor\Model\Build;
 use PHPCensor\Store\EnvironmentStore;
 use PHPCensor\Store\SecretStore;
 use PHPCensor\StoreRegistry;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use Prophecy\PhpUnit\ProphecyTrait;
-use PHPCensor\Common\Application\ConfigurationInterface;
 
+/**
+ * @internal
+ */
+#[CoversNothing]
 class BuildInterpolatorTest extends TestCase
 {
     use ProphecyTrait;
@@ -22,50 +28,55 @@ class BuildInterpolatorTest extends TestCase
 
     private StoreRegistry $storeRegistry;
 
+    #[Override]
     protected function setUp(): void
     {
         parent::setUp();
 
-        $configuration   = $this->createStub(ConfigurationInterface::class);
+        $configuration = $this->createStub(ConfigurationInterface::class);
         $databaseManager = $this
             ->getStubBuilder(DatabaseManager::class)
             ->setConstructorArgs([$configuration])
-            ->getStub();
+            ->getStub()
+        ;
         $this->storeRegistry = $this
             ->getStubBuilder(StoreRegistry::class)
             ->setConstructorArgs([$databaseManager])
-            ->getStub();
+            ->getStub()
+        ;
 
         $secretStore = $this
             ->getStubBuilder(SecretStore::class)
             ->setConstructorArgs([$databaseManager, $this->storeRegistry])
-            ->getStub();
+            ->getStub()
+        ;
 
         $environmentStore = $this
             ->getStubBuilder(EnvironmentStore::class)
             ->setConstructorArgs([$databaseManager, $this->storeRegistry])
-            ->getStub();
+            ->getStub()
+        ;
 
         $this->testedInterpolator = new BuildInterpolator($environmentStore, $secretStore);
     }
 
-    public function testInterpolate_LeavesStringsUnchangedByDefault(): void
+    public function testInterpolateLeavesStringsUnchangedByDefault(): void
     {
-        $string = "Hello World";
-        $expectedOutput = "Hello World";
+        $string = 'Hello World';
+        $expectedOutput = 'Hello World';
 
         $actualOutput = $this->testedInterpolator->interpolate($string);
 
-        self::assertEquals($expectedOutput, $actualOutput);
+        $this->assertSame($expectedOutput, $actualOutput);
     }
 
-    public function testInterpolate_LeavesStringsUnchangedWhenBuildIsSet(): void
+    public function testInterpolateLeavesStringsUnchangedWhenBuildIsSet(): void
     {
         /** @var Build $build */
         $build = $this->prophesize(Build::class)->reveal();
 
-        $string         = "Hello World";
-        $expectedOutput = "Hello World";
+        $string = 'Hello World';
+        $expectedOutput = 'Hello World';
 
         $this->testedInterpolator->setupInterpolationVars(
             $build,
@@ -75,6 +86,6 @@ class BuildInterpolatorTest extends TestCase
 
         $actualOutput = $this->testedInterpolator->interpolate($string);
 
-        self::assertEquals($expectedOutput, $actualOutput);
+        $this->assertSame($expectedOutput, $actualOutput);
     }
 }

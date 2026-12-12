@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace Tests\PHPCensor;
 
 use Monolog\Logger;
+use Override;
 use PHPCensor\Builder;
-use PHPCensor\Configuration;
 use PHPCensor\Common\Application\ConfigurationInterface;
+use PHPCensor\Configuration;
 use PHPCensor\DatabaseManager;
 use PHPCensor\Helper\CommandExecutor;
 use PHPCensor\Logging\BuildLogger;
@@ -15,8 +16,13 @@ use PHPCensor\Model\Build;
 use PHPCensor\Model\Project;
 use PHPCensor\Store\BuildErrorWriter;
 use PHPCensor\StoreRegistry;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LogLevel;
+
+use function chdir;
+use function getcwd;
+use function sys_get_temp_dir;
 
 class TestBuilder extends Builder
 {
@@ -26,6 +32,10 @@ class TestBuilder extends Builder
     }
 }
 
+/**
+ * @internal
+ */
+#[CoversNothing]
 class BuilderTest extends TestCase
 {
     private Configuration $configuration;
@@ -35,6 +45,7 @@ class BuilderTest extends TestCase
     private BuildLogger $buildLogger;
     private Builder $builder;
 
+    #[Override]
     protected function setUp(): void
     {
         parent::setUp();
@@ -44,47 +55,57 @@ class BuilderTest extends TestCase
         $this->databaseManager = $this
             ->getStubBuilder(DatabaseManager::class)
             ->setConstructorArgs([$this->configuration])
-            ->getStub();
+            ->getStub()
+        ;
 
         $this->storeRegistry = new StoreRegistry($this->databaseManager);
 
         $project = $this
             ->getStubBuilder(Project::class)
             ->setConstructorArgs([$this->storeRegistry])
-            ->getStub();
+            ->getStub()
+        ;
 
         $this->build = $this
             ->getStubBuilder(Build::class)
             ->setConstructorArgs([$this->storeRegistry])
-            ->getStub();
+            ->getStub()
+        ;
 
         $this->build
             ->method('getId')
-            ->willReturn(10);
+            ->willReturn(10)
+        ;
 
         $this->build
             ->method('getProjectId')
-            ->willReturn(20);
+            ->willReturn(20)
+        ;
 
         $this->build
             ->method('getBranch')
-            ->willReturn('master');
+            ->willReturn('master')
+        ;
 
         $this->build
             ->method('getProject')
-            ->willReturn($project);
+            ->willReturn($project)
+        ;
 
         $this->build
             ->method('getBuildPath')
-            ->willReturn(\sys_get_temp_dir());
+            ->willReturn(sys_get_temp_dir())
+        ;
 
         $logger = $this->getStubBuilder(Logger::class)
             ->setConstructorArgs(['Test'])
-            ->getStub();
+            ->getStub()
+        ;
 
         $this->buildLogger = $this->getStubBuilder(BuildLogger::class)
             ->setConstructorArgs([$logger, $this->build])
-            ->getStub();
+            ->getStub()
+        ;
 
         $this->builder = $this->createBuilder($this->buildLogger);
     }
@@ -100,68 +121,69 @@ class BuilderTest extends TestCase
                 $buildLogger,
             ])
             ->onlyMethods(['executeCommand'])
-            ->getStub();
+            ->getStub()
+        ;
     }
 
     public function testConstruct(): void
     {
-        self::assertInstanceOf(Builder::class, $this->builder);
+        $this->assertInstanceOf(Builder::class, $this->builder);
     }
 
     public function testGetBuildLogger(): void
     {
-        self::assertInstanceOf(BuildLogger::class, $this->builder->getBuildLogger());
+        $this->assertInstanceOf(BuildLogger::class, $this->builder->getBuildLogger());
     }
 
     public function testGetConfiguration(): void
     {
-        self::assertInstanceOf(ConfigurationInterface::class, $this->builder->getConfiguration());
-        self::assertInstanceOf(Configuration::class, $this->builder->getConfiguration());
+        $this->assertInstanceOf(ConfigurationInterface::class, $this->builder->getConfiguration());
+        $this->assertInstanceOf(Configuration::class, $this->builder->getConfiguration());
     }
 
     public function testGetCurrentStage(): void
     {
-        $currentDirectory = \getcwd();
+        $currentDirectory = getcwd();
 
         try {
-            self::assertNull($this->builder->getCurrentStage());
+            $this->assertNull($this->builder->getCurrentStage());
 
             $this->builder->execute();
 
-            self::assertEquals(Build::STAGE_COMPLETE, $this->builder->getCurrentStage());
+            $this->assertSame(Build::STAGE_COMPLETE, $this->builder->getCurrentStage());
         } finally {
-            \chdir($currentDirectory);
+            chdir($currentDirectory);
         }
     }
 
     public function testGetBuildErrorWriter(): void
     {
-        self::assertInstanceOf(BuildErrorWriter::class, $this->builder->getBuildErrorWriter());
+        $this->assertInstanceOf(BuildErrorWriter::class, $this->builder->getBuildErrorWriter());
     }
 
     public function testLogExecOutput(): void
     {
-        self::assertTrue($this->builder->getCommandExecutor()->logExecOutput);
+        $this->assertTrue($this->builder->getCommandExecutor()->logExecOutput);
 
         $this->builder->logExecOutput();
-        self::assertTrue($this->builder->getCommandExecutor()->logExecOutput);
+        $this->assertTrue($this->builder->getCommandExecutor()->logExecOutput);
 
         $this->builder->logExecOutput(true);
-        self::assertTrue($this->builder->getCommandExecutor()->logExecOutput);
+        $this->assertTrue($this->builder->getCommandExecutor()->logExecOutput);
 
         $this->builder->logExecOutput(false);
-        self::assertFalse($this->builder->getCommandExecutor()->logExecOutput);
+        $this->assertFalse($this->builder->getCommandExecutor()->logExecOutput);
     }
 
     public function testGetConfig(): void
     {
-        self::assertEquals([], $this->builder->getConfig());
-        self::assertEquals(null, $this->builder->getConfig('test'));
+        $this->assertSame([], $this->builder->getConfig());
+        $this->assertNull($this->builder->getConfig('test'));
 
         $this->builder->setConfig(['test' => 'test-value']);
 
-        self::assertEquals(['test' => 'test-value'], $this->builder->getConfig());
-        self::assertEquals('test-value', $this->builder->getConfig('test'));
+        $this->assertSame(['test' => 'test-value'], $this->builder->getConfig());
+        $this->assertSame('test-value', $this->builder->getConfig('test'));
     }
 
     public function testLogDebug(): void
@@ -170,7 +192,8 @@ class BuilderTest extends TestCase
         $buildLogger
             ->expects($this->once())
             ->method('logDebug')
-            ->with('Debug message');
+            ->with('Debug message')
+        ;
 
         $this->createBuilder($buildLogger)->logDebug('Debug message');
     }
@@ -181,7 +204,8 @@ class BuilderTest extends TestCase
         $buildLogger
             ->expects($this->once())
             ->method('logSuccess')
-            ->with('Success message');
+            ->with('Success message')
+        ;
 
         $this->createBuilder($buildLogger)->logSuccess('Success message');
     }
@@ -192,7 +216,8 @@ class BuilderTest extends TestCase
         $buildLogger
             ->expects($this->once())
             ->method('logWarning')
-            ->with('Warning message');
+            ->with('Warning message')
+        ;
 
         $this->createBuilder($buildLogger)->logWarning('Warning message');
     }
@@ -203,7 +228,8 @@ class BuilderTest extends TestCase
         $buildLogger
             ->expects($this->once())
             ->method('logFailure')
-            ->with('Failure message', null);
+            ->with('Failure message', null)
+        ;
 
         $this->createBuilder($buildLogger)->logFailure('Failure message');
     }
@@ -214,7 +240,8 @@ class BuilderTest extends TestCase
         $buildLogger
             ->expects($this->once())
             ->method('log')
-            ->with('Log message', LogLevel::INFO, []);
+            ->with('Log message', LogLevel::INFO, [])
+        ;
 
         $this->createBuilder($buildLogger)->log('Log message');
     }

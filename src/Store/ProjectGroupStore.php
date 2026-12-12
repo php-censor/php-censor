@@ -10,9 +10,6 @@ use PHPCensor\Model\ProjectGroup;
 use PHPCensor\Store;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
 class ProjectGroupStore extends Store
@@ -28,12 +25,12 @@ class ProjectGroupStore extends Store
      */
     public function getByTitle(string $title, string $useConnection = 'read'): ?ProjectGroup
     {
-        if (\is_null($title)) {
+        if (null === $title) {
             throw new HttpException('Value passed to ' . __FUNCTION__ . ' cannot be null.');
         }
 
         $query = 'SELECT * FROM {{' . $this->tableName . '}} WHERE {{title}} = :title LIMIT 1';
-        $stmt  = $this->databaseManager->getConnection($useConnection)->prepare($query);
+        $stmt = $this->databaseManager->getConnection($useConnection)->prepare($query);
 
         $stmt->bindValue(':title', $title);
 

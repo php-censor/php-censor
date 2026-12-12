@@ -6,14 +6,19 @@ namespace Tests\PHPCensor;
 
 use Exception;
 use PHPCensor\Exception\HttpException;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * @internal
+ */
+#[CoversNothing]
 class HttpExceptionTest extends TestCase
 {
     public function testHttpExceptionIsException(): void
     {
         $ex = new HttpException();
-        self::assertTrue($ex instanceof Exception);
+        $this->assertInstanceOf(Exception::class, $ex);
     }
 
     public function testHttpException(): void
@@ -21,10 +26,10 @@ class HttpExceptionTest extends TestCase
         try {
             throw new HttpException('Test');
         } catch (HttpException $ex) {
-            self::assertTrue($ex->getMessage() === 'Test');
-            self::assertTrue($ex->getErrorCode() === 500);
-            self::assertTrue($ex->getStatusMessage() === 'Internal Server Error');
-            self::assertTrue($ex->getHttpHeader() === 'HTTP/1.1 500 Internal Server Error');
+            $this->assertTrue('Test' === $ex->getMessage());
+            $this->assertTrue(500 === $ex->getErrorCode());
+            $this->assertTrue('Internal Server Error' === $ex->getStatusMessage());
+            $this->assertTrue('HTTP/1.1 500 Internal Server Error' === $ex->getHttpHeader());
         }
     }
 
@@ -33,8 +38,8 @@ class HttpExceptionTest extends TestCase
         try {
             throw new HttpException\BadRequestException('Test');
         } catch (HttpException $ex) {
-            self::assertTrue($ex->getErrorCode() === 400);
-            self::assertTrue($ex->getStatusMessage() === 'Bad Request');
+            $this->assertTrue(400 === $ex->getErrorCode());
+            $this->assertTrue('Bad Request' === $ex->getStatusMessage());
         }
     }
 
@@ -43,8 +48,8 @@ class HttpExceptionTest extends TestCase
         try {
             throw new HttpException\ForbiddenException('Test');
         } catch (HttpException $ex) {
-            self::assertTrue($ex->getErrorCode() === 403);
-            self::assertTrue($ex->getStatusMessage() === 'Forbidden');
+            $this->assertTrue(403 === $ex->getErrorCode());
+            $this->assertTrue('Forbidden' === $ex->getStatusMessage());
         }
     }
 
@@ -53,8 +58,8 @@ class HttpExceptionTest extends TestCase
         try {
             throw new HttpException\NotAuthorizedException('Test');
         } catch (HttpException $ex) {
-            self::assertTrue($ex->getErrorCode() === 401);
-            self::assertTrue($ex->getStatusMessage() === 'Not Authorized');
+            $this->assertTrue(401 === $ex->getErrorCode());
+            $this->assertTrue('Not Authorized' === $ex->getStatusMessage());
         }
     }
 
@@ -63,8 +68,8 @@ class HttpExceptionTest extends TestCase
         try {
             throw new HttpException\NotFoundException('Test');
         } catch (HttpException $ex) {
-            self::assertTrue($ex->getErrorCode() === 404);
-            self::assertTrue($ex->getStatusMessage() === 'Not Found');
+            $this->assertTrue(404 === $ex->getErrorCode());
+            $this->assertTrue('Not Found' === $ex->getStatusMessage());
         }
     }
 
@@ -73,8 +78,8 @@ class HttpExceptionTest extends TestCase
         try {
             throw new HttpException\ServerErrorException('Test');
         } catch (HttpException $ex) {
-            self::assertTrue($ex->getErrorCode() === 500);
-            self::assertTrue($ex->getStatusMessage() === 'Internal Server Error');
+            $this->assertTrue(500 === $ex->getErrorCode());
+            $this->assertTrue('Internal Server Error' === $ex->getStatusMessage());
         }
     }
 }

@@ -4,18 +4,15 @@ declare(strict_types=1);
 
 use Phinx\Db\Adapter\MysqlAdapter;
 use Phinx\Migration\AbstractMigration;
-use PHPCensor\Model\Build;
 use PHPCensor\Common\Exception\RuntimeException;
+use PHPCensor\Model\Build;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
 final class InitialMigrationV2 extends AbstractMigration
 {
-    private const LATEST_V1_MIGRATION_NAME = 'FixedPhpStanPluginName';
+    private const string LATEST_V1_MIGRATION_NAME = 'FixedPhpStanPluginName';
 
     private function getLatestV1Migration()
     {
@@ -28,17 +25,15 @@ final class InitialMigrationV2 extends AbstractMigration
     private function isNewInstallationUp(): bool
     {
         $isIssetMigration = $this->hasTable('migration');
-        $isIssetBuild     = $this->hasTable('build');
-        $isIssetBuilds    = $this->hasTable('builds');
+        $isIssetBuild = $this->hasTable('build');
+        $isIssetBuilds = $this->hasTable('builds');
 
         if (!$isIssetMigration) {
             return true;
         }
 
         if ($isIssetBuild || ($isIssetBuilds && !$this->getLatestV1Migration())) {
-            throw new RuntimeException(
-                'You should upgrade your PHP Censor to latest 1.3 release before you can upgrade it to release 2.0'
-            );
+            throw new RuntimeException('You should upgrade your PHP Censor to latest 1.3 release before you can upgrade it to release 2.0');
         }
 
         return !$isIssetBuilds;
@@ -53,25 +48,25 @@ final class InitialMigrationV2 extends AbstractMigration
         return true;
     }
 
-    public function up()
+    public function up(): void
     {
         if (!$this->isNewInstallationUp()) {
             return;
         }
 
-        $builds        = $this->table('builds');
-        $buildMetas    = $this->table('build_metas');
-        $buildErrors   = $this->table('build_errors');
-        $projects      = $this->table('projects');
+        $builds = $this->table('builds');
+        $buildMetas = $this->table('build_metas');
+        $buildErrors = $this->table('build_errors');
+        $projects = $this->table('projects');
         $projectGroups = $this->table('project_groups');
-        $users         = $this->table('users');
-        $environments  = $this->table('environments');
+        $users = $this->table('users');
+        $environments = $this->table('environments');
 
-        $databaseType          = $this->getAdapter()->getAdapterType();
-        $buildLogOptions       = ['null' => true];
+        $databaseType = $this->getAdapter()->getAdapterType();
+        $buildLogOptions = ['null' => true];
         $buildMetaValueOptions = [];
         if ('mysql' === $databaseType) {
-            $buildLogOptions['limit']       = MysqlAdapter::TEXT_LONG;
+            $buildLogOptions['limit'] = MysqlAdapter::TEXT_LONG;
             $buildMetaValueOptions['limit'] = MysqlAdapter::TEXT_LONG;
         }
 
@@ -99,7 +94,8 @@ final class InitialMigrationV2 extends AbstractMigration
             ->addIndex(['project_id'])
             ->addIndex(['status'])
 
-            ->save();
+            ->save()
+        ;
 
         $buildMetas
             ->addColumn('build_id', 'integer')
@@ -108,7 +104,8 @@ final class InitialMigrationV2 extends AbstractMigration
 
             ->addIndex(['build_id', 'meta_key'])
 
-            ->save();
+            ->save()
+        ;
 
         $buildErrors
             ->addColumn('build_id', 'integer')
@@ -125,7 +122,8 @@ final class InitialMigrationV2 extends AbstractMigration
             ->addIndex(['build_id', 'create_date'])
             ->addIndex(['hash'])
 
-            ->save();
+            ->save()
+        ;
 
         $environments
             ->addColumn('project_id', 'integer')
@@ -134,7 +132,8 @@ final class InitialMigrationV2 extends AbstractMigration
 
             ->addIndex(['project_id', 'name'])
 
-            ->save();
+            ->save()
+        ;
 
         $projects
             ->addColumn('title', 'string', ['limit' => 250])
@@ -155,14 +154,16 @@ final class InitialMigrationV2 extends AbstractMigration
 
             ->addIndex(['title'])
 
-            ->save();
+            ->save()
+        ;
 
         $projectGroups
             ->addColumn('title', 'string', ['limit' => 100])
             ->addColumn('create_date', 'datetime')
             ->addColumn('user_id', 'integer', ['null' => true])
 
-            ->save();
+            ->save()
+        ;
 
         $users
             ->addColumn('email', 'string', ['limit' => 250])
@@ -170,7 +171,7 @@ final class InitialMigrationV2 extends AbstractMigration
             ->addColumn('name', 'string', ['limit' => 250])
             ->addColumn('is_admin', 'integer', ['default' => 0])
             ->addColumn('provider_key', 'string', ['default' => 'internal'])
-            ->addColumn('provider_data', 'string', ['null'  => true])
+            ->addColumn('provider_data', 'string', ['null' => true])
             ->addColumn('language', 'string', ['limit' => 5, 'null' => true])
             ->addColumn('per_page', 'integer', ['null' => true])
             ->addColumn('remember_key', 'string', ['limit' => 32, 'null' => true])
@@ -178,7 +179,8 @@ final class InitialMigrationV2 extends AbstractMigration
             ->addIndex(['email'], ['unique' => true])
             ->addIndex(['name'])
 
-            ->save();
+            ->save()
+        ;
 
         $builds
             ->addForeignKey(
@@ -205,7 +207,8 @@ final class InitialMigrationV2 extends AbstractMigration
                 'id',
                 ['delete' => 'SET NULL', 'update' => 'CASCADE']
             )
-            ->save();
+            ->save()
+        ;
 
         $buildMetas
             ->addForeignKey(
@@ -214,7 +217,8 @@ final class InitialMigrationV2 extends AbstractMigration
                 'id',
                 ['delete' => 'CASCADE', 'update' => 'CASCADE']
             )
-            ->save();
+            ->save()
+        ;
 
         $buildErrors
             ->addForeignKey(
@@ -223,7 +227,8 @@ final class InitialMigrationV2 extends AbstractMigration
                 'id',
                 ['delete' => 'CASCADE', 'update' => 'CASCADE']
             )
-            ->save();
+            ->save()
+        ;
 
         $projects
             ->addForeignKey(
@@ -238,7 +243,8 @@ final class InitialMigrationV2 extends AbstractMigration
                 'id',
                 ['delete' => 'SET NULL', 'update' => 'CASCADE']
             )
-            ->save();
+            ->save()
+        ;
 
         $projectGroups
             ->addForeignKey(
@@ -247,7 +253,8 @@ final class InitialMigrationV2 extends AbstractMigration
                 'id',
                 ['delete' => 'SET NULL', 'update' => 'CASCADE']
             )
-            ->save();
+            ->save()
+        ;
 
         $environments
             ->addForeignKey(
@@ -256,77 +263,91 @@ final class InitialMigrationV2 extends AbstractMigration
                 'id',
                 ['delete' => 'CASCADE', 'update' => 'CASCADE']
             )
-            ->save();
+            ->save()
+        ;
     }
 
-    public function down()
+    public function down(): void
     {
         if (!$this->isNewInstallationDown()) {
             return;
         }
 
-        $builds        = $this->table('builds');
-        $buildMetas    = $this->table('build_metas');
-        $buildErrors   = $this->table('build_errors');
-        $projects      = $this->table('projects');
+        $builds = $this->table('builds');
+        $buildMetas = $this->table('build_metas');
+        $buildErrors = $this->table('build_errors');
+        $projects = $this->table('projects');
         $projectGroups = $this->table('project_groups');
-        $users         = $this->table('users');
-        $environments  = $this->table('environments');
+        $users = $this->table('users');
+        $environments = $this->table('environments');
 
         $builds
             ->dropForeignKey('project_id')
             ->dropForeignKey('user_id')
             ->dropForeignKey('parent_id')
             ->dropForeignKey('environment_id')
-            ->save();
+            ->save()
+        ;
 
         $buildMetas
             ->dropForeignKey('build_id')
-            ->save();
+            ->save()
+        ;
 
         $buildErrors
             ->dropForeignKey('build_id')
-            ->save();
+            ->save()
+        ;
 
         $projects
             ->dropForeignKey('group_id')
             ->dropForeignKey('user_id')
-            ->save();
+            ->save()
+        ;
 
         $projectGroups
             ->dropForeignKey('user_id')
-            ->save();
+            ->save()
+        ;
 
         $environments
             ->dropForeignKey('project_id')
-            ->save();
+            ->save()
+        ;
 
         $builds
             ->drop()
-            ->save();
+            ->save()
+        ;
 
         $buildMetas
             ->drop()
-            ->save();
+            ->save()
+        ;
 
         $buildErrors
             ->drop()
-            ->save();
+            ->save()
+        ;
 
         $environments
             ->drop()
-            ->save();
+            ->save()
+        ;
 
         $projects
             ->drop()
-            ->save();
+            ->save()
+        ;
 
         $projectGroups
             ->drop()
-            ->save();
+            ->save()
+        ;
 
         $users
             ->drop()
-            ->save();
+            ->save()
+        ;
     }
 }

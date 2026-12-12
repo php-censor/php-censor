@@ -1,16 +1,20 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PHPCensor\Plugin;
 
+use Override;
 use PHPCensor\Builder;
 use PHPCensor\Model\Build;
 use PHPCensor\Plugin;
 
+use function implode;
+use function strtolower;
+use function trim;
+
 /**
- * Deployer plugin for PHPCensor: http://deployer.org
- *
- * @package    PHP Censor
- * @subpackage Application
+ * Deployer plugin for PHPCensor: http://deployer.org.
  *
  * @author Alexey Boyko <ket4yiit@gmail.com>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
@@ -22,20 +26,18 @@ class DeployerOrg extends Plugin
     /**
      * @return string
      */
+    #[Override]
     public static function pluginName()
     {
         return 'deployer_org';
     }
 
-    /**
-     * {@inheritDoc}
-     */
     public function __construct(Builder $builder, Build $build, array $options = [])
     {
         parent::__construct($builder, $build, $options);
 
         $this->executable = $this->findBinary(['dep', 'dep.phar']);
-        $this->branch     = $this->build->getBranch();
+        $this->branch = $this->build->getBranch();
     }
 
     /**
@@ -43,6 +45,7 @@ class DeployerOrg extends Plugin
      *
      * @return bool Did plugin execute successfully
      */
+    #[Override]
     public function execute()
     {
         if (($validationResult = $this->validateConfig()) !== null) {
@@ -52,8 +55,8 @@ class DeployerOrg extends Plugin
         }
 
         $branchConfig = $this->options[$this->branch];
-        $options      = $this->getOptions($branchConfig);
-        $deployerCmd  = Builder::PHP_CLI_TAG . " $this->executable $options";
+        $options = $this->getOptions($branchConfig);
+        $deployerCmd = Builder::PHP_CLI_TAG . " {$this->executable} {$options}";
 
         return $this->builder->executeCommand($deployerCmd);
     }
@@ -64,29 +67,29 @@ class DeployerOrg extends Plugin
      * $validationRes['message'] Message to log
      * $validationRes['successful'] Plugin status that is connected with error
      *
-     *  @return array validation result
+     * @return array validation result
      */
     protected function validateConfig()
     {
         if (empty($this->options)) {
             return [
-                'message'    => 'Can\'t find configuration for plugin!',
-                'successful' => false
+                'message' => 'Can\'t find configuration for plugin!',
+                'successful' => false,
             ];
         }
 
         if (empty($this->options[$this->branch])) {
             return [
-                'message'    => 'There is no specified config for this branch.',
-                'successful' => true
+                'message' => 'There is no specified config for this branch.',
+                'successful' => true,
             ];
         }
 
         $branchConf = $this->options[$this->branch];
         if (empty($branchConf['stage'])) {
             return [
-                'message'    => 'There is no stage for this branch',
-                'successful' => false
+                'message' => 'There is no stage for this branch',
+                'successful' => false,
             ];
         }
 
@@ -103,22 +106,22 @@ class DeployerOrg extends Plugin
     protected function getVerbosityOption($verbosity)
     {
         $logLevelList = [
-            'verbose'      => 'v',
+            'verbose' => 'v',
             'very verbose' => 'vv',
-            'debug'        => 'vvv',
-            'quiet'        => 'q'
+            'debug' => 'vvv',
+            'quiet' => 'q',
         ];
 
-        $verbosity = \strtolower(\trim($verbosity));
-        if ($verbosity !== 'normal') {
+        $verbosity = strtolower(trim($verbosity));
+        if ('normal' !== $verbosity) {
             return '-' . $logLevelList[$verbosity];
-        } else {
-            return '';
         }
+
+        return '';
     }
 
     /**
-     * Make deployer options from config
+     * Make deployer options from config.
      *
      * @param array $config Deployer configuration array
      *
@@ -145,6 +148,6 @@ class DeployerOrg extends Plugin
             $options[] = '--file=' . $config['file'];
         }
 
-        return \implode(' ', $options);
+        return implode(' ', $options);
     }
 }

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'language_name' => 'Українська',
     'language' => 'Мова',
@@ -38,7 +40,6 @@ PHP Censor',
     'password' => 'Пароль',
     'remember_me' => 'Запам\'ятати мене',
     'log_in' => 'Увійти',
-
 
     // Top Nav
     'toggle_navigation' => 'Сховати/відобразити панель навігації',
@@ -165,7 +166,6 @@ PHP Censor',
     'build_x_not_found' => 'Збірка із ID %d не існує.',
     'build_n' => 'Збірка %d',
     'rebuild_now' => 'Перезібрати зараз',
-
 
     'committed_by_x' => 'Комміт від %s',
     'commit_id_x' => 'Комміт: %s',

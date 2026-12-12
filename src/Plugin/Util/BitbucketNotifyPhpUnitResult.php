@@ -1,11 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PHPCensor\Plugin\Util;
 
+use Override;
+
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
 class BitbucketNotifyPhpUnitResult extends BitbucketNotifyPluginResult
@@ -16,16 +17,19 @@ class BitbucketNotifyPhpUnitResult extends BitbucketNotifyPluginResult
         $this->outputFormat = "%s | %01.2f\t=> %01.2f\t%s";
     }
 
+    #[Override]
     public function isImproved()
     {
         return $this->right > $this->left;
     }
 
+    #[Override]
     public function isDegraded()
     {
         return $this->right < $this->left;
     }
 
+    #[Override]
     protected function getTaskDescriptionMessage()
     {
         return 'pls fix %s because the coverage has decreased from %d to %d';

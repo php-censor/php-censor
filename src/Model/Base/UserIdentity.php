@@ -9,27 +9,23 @@ use PHPCensor\Model;
 use PHPCensor\Traits\Model\HasCreateDateTrait;
 use PHPCensor\Traits\Model\HasUserIdTrait;
 
-/**
- * @package    PHP Censor
- * @subpackage Application
- */
 class UserIdentity extends Model
 {
     use HasCreateDateTrait;
     use HasUserIdTrait;
 
     protected array $data = [
-        'id'              => null,
-        'user_id'         => null,
-        'issuer'          => null,
-        'subject'         => null,
-        'create_date'     => null,
+        'id' => null,
+        'user_id' => null,
+        'issuer' => null,
+        'subject' => null,
+        'create_date' => null,
         'last_login_date' => null,
     ];
 
     protected array $dataTypes = [
-        'user_id'         => 'integer',
-        'create_date'     => 'datetime',
+        'user_id' => 'integer',
+        'create_date' => 'datetime',
         'last_login_date' => 'datetime',
     ];
 

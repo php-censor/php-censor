@@ -4,19 +4,24 @@ declare(strict_types=1);
 
 namespace Tests\PHPCensor\Helper;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use SensioLabs\AnsiConverter\AnsiToHtmlConverter;
 
+/**
+ * @internal
+ */
+#[CoversNothing]
 class AnsiConverterTest extends TestCase
 {
-    public function testConvert_convertToHtml(): void
+    public function testConvertConvertToHtml(): void
     {
-        $input          = "\e[31mThis is red !\e[0m";
+        $input = "\e[31mThis is red !\e[0m";
         $expectedOutput = '<span class="ansi_color_bg_black ansi_color_fg_red">This is red !</span>';
 
-        $converter    = new AnsiToHtmlConverter(inlineStyles: false);
+        $converter = new AnsiToHtmlConverter(inlineStyles: false);
         $actualOutput = $converter->convert($input);
 
-        self::assertEquals($expectedOutput, $actualOutput);
+        $this->assertSame($expectedOutput, $actualOutput);
     }
 }

@@ -1,20 +1,26 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PHPCensor\Plugin;
 
-use PHPCensor;
+use Override;
 use PHPCensor\Builder;
+use PHPCensor\Common\Exception\RuntimeException;
 use PHPCensor\Model\Build;
 use PHPCensor\Model\BuildError;
 use PHPCensor\Plugin;
 use PHPCensor\ZeroConfigPluginInterface;
-use PHPCensor\Common\Exception\RuntimeException;
+
+use function array_key_exists;
+use function count;
+use function file_exists;
+use function in_array;
+use function is_file;
+use function json_decode;
 
 /**
- * SensioLabs Security Checker Plugin
- *
- * @package    PHP Censor
- * @subpackage Application
+ * SensioLabs Security Checker Plugin.
  *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
@@ -41,14 +47,12 @@ class SecurityChecker extends Plugin implements ZeroConfigPluginInterface
     /**
      * @return string
      */
+    #[Override]
     public static function pluginName()
     {
         return 'security_checker';
     }
 
-    /**
-     * {@inheritDoc}
-     */
     public function __construct(Builder $builder, Build $build, array $options = [])
     {
         parent::__construct($builder, $build, $options);
@@ -57,36 +61,35 @@ class SecurityChecker extends Plugin implements ZeroConfigPluginInterface
             $this->allowedWarnings = -1;
         }
 
-        if (\array_key_exists('allowed_warnings', $options)) {
-            $this->allowedWarnings = (int)$options['allowed_warnings'];
+        if (array_key_exists('allowed_warnings', $options)) {
+            $this->allowedWarnings = (int) $options['allowed_warnings'];
         }
 
         if (
-            \array_key_exists('binary_type', $options) &&
-            \in_array((string)$options['binary_type'], $this->allowedBinaryTypes, true)
+            array_key_exists('binary_type', $options)
+            && in_array((string) $options['binary_type'], $this->allowedBinaryTypes, true)
         ) {
-            $this->binaryType = (string)$options['binary_type'];
+            $this->binaryType = (string) $options['binary_type'];
         }
     }
 
-    /**
-     * {@inheritDoc}
-     */
+    #[Override]
     public static function canExecuteOnStage($stage, Build $build)
     {
         $path = $build->getBuildPath() . 'composer.lock';
 
-        if (\file_exists($path) && $stage === Build::STAGE_TEST) {
+        if (file_exists($path) && Build::STAGE_TEST === $stage) {
             return true;
         }
 
         return false;
     }
 
+    #[Override]
     public function execute()
     {
         $composerLockFile = $this->builder->buildPath . 'composer.lock';
-        if (!\is_file($composerLockFile)) {
+        if (!is_file($composerLockFile)) {
             throw new RuntimeException('Lock file does not exist.');
         }
 
@@ -108,9 +111,9 @@ class SecurityChecker extends Plugin implements ZeroConfigPluginInterface
 
         $builder->logExecOutput(true);
 
-        $success  = true;
-        $result   = $builder->getLastOutput();
-        $warnings = \json_decode($result, true);
+        $success = true;
+        $result = $builder->getLastOutput();
+        $warnings = json_decode($result, true);
 
         if ($warnings) {
             foreach ($warnings as $library => $warning) {
@@ -124,11 +127,11 @@ class SecurityChecker extends Plugin implements ZeroConfigPluginInterface
                 }
             }
 
-            if ($this->allowedWarnings !== -1 && (\count($warnings) > $this->allowedWarnings)) {
+            if (-1 !== $this->allowedWarnings && (count($warnings) > $this->allowedWarnings)) {
                 $success = false;
             }
         } elseif (null === $warnings && $result) {
-            throw new RuntimeException('invalid json: '.$result);
+            throw new RuntimeException('invalid json: ' . $result);
         }
 
         return $success;

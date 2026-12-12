@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace PHPCensor\Controller;
 
 use Exception;
+use Override;
 use PHPCensor\Exception\HttpException;
-use Symfony\Component\HttpFoundation\Response;
 use PHPCensor\Model\Build;
 use PHPCensor\Model\Project;
 use PHPCensor\Store\BuildStore;
@@ -14,11 +14,9 @@ use PHPCensor\Store\ProjectGroupStore;
 use PHPCensor\Store\ProjectStore;
 use PHPCensor\View;
 use PHPCensor\WebController;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
 class WidgetAllProjectsController extends WebController
@@ -32,13 +30,14 @@ class WidgetAllProjectsController extends WebController
     /**
      * Initialise the controller, set up stores and services.
      */
+    #[Override]
     public function init(): void
     {
         parent::init();
 
-        $this->buildStore   = $this->storeRegistry->get('Build');
+        $this->buildStore = $this->storeRegistry->get('Build');
         $this->projectStore = $this->storeRegistry->get('Project');
-        $this->groupStore   = $this->storeRegistry->get('ProjectGroup');
+        $this->groupStore = $this->storeRegistry->get('ProjectGroup');
     }
 
     /**
@@ -64,9 +63,9 @@ class WidgetAllProjectsController extends WebController
     protected function getSummaryHtml(array $projects): string
     {
         $summaryBuilds = [];
-        $successes     = [];
-        $failures      = [];
-        $counts        = [];
+        $successes = [];
+        $failures = [];
+        $counts = [];
 
         foreach ($projects as $project) {
             $summaryBuilds[$project->getId()] = $this->buildStore->getLatestBuilds($project->getId());
@@ -83,16 +82,16 @@ class WidgetAllProjectsController extends WebController
             $failure = $this->buildStore->getLastBuildByStatus($project->getId(), Build::STATUS_FAILED);
 
             $successes[$project->getId()] = $success;
-            $failures[$project->getId()]  = $failure;
+            $failures[$project->getId()] = $failure;
         }
 
         $view = new View('WidgetAllProjects/index-projects');
 
-        $view->projects   = $projects;
-        $view->builds     = $summaryBuilds;
+        $view->projects = $projects;
+        $view->builds = $summaryBuilds;
         $view->successful = $successes;
-        $view->failed     = $failures;
-        $view->counts     = $counts;
+        $view->failed = $failures;
+        $view->counts = $counts;
 
         return $view->render();
     }
@@ -104,15 +103,15 @@ class WidgetAllProjectsController extends WebController
      */
     protected function getGroupInfo(): array
     {
-        $rtn    = [];
+        $rtn = [];
         $groups = $this->groupStore->getWhere([], 100, 0, ['title' => 'ASC']);
 
         foreach ($groups['items'] as $group) {
             $thisGroup = ['title' => $group->getTitle()];
-            $projects  = $this->projectStore->getByGroupId($group->getId(), false);
+            $projects = $this->projectStore->getByGroupId($group->getId(), false);
 
             $thisGroup['projects'] = $projects['items'];
-            $thisGroup['summary']  = $this->getSummaryHtml($thisGroup['projects']);
+            $thisGroup['summary'] = $this->getSummaryHtml($thisGroup['projects']);
 
             $rtn[] = $thisGroup;
         }
@@ -133,11 +132,11 @@ class WidgetAllProjectsController extends WebController
         );
         $counts = $count['count'];
 
-        $this->view->project    = $this->projectStore->getById($projectId);
-        $this->view->builds     = $this->buildStore->getLatestBuilds($projectId);
+        $this->view->project = $this->projectStore->getById($projectId);
+        $this->view->builds = $this->buildStore->getLatestBuilds($projectId);
         $this->view->successful = $this->buildStore->getLastBuildByStatus($projectId, Build::STATUS_SUCCESS);
-        $this->view->failed     = $this->buildStore->getLastBuildByStatus($projectId, Build::STATUS_FAILED);
-        $this->view->counts     = $counts;
+        $this->view->failed = $this->buildStore->getLastBuildByStatus($projectId, Build::STATUS_FAILED);
+        $this->view->counts = $counts;
 
         $response = new Response();
         $response->setContent($this->view->render());

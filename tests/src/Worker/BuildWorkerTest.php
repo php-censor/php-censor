@@ -11,6 +11,7 @@ use Pheanstalk\Contract\PheanstalkSubscriberInterface;
 use Pheanstalk\Values\Job;
 use Pheanstalk\Values\JobId;
 use PHPCensor\Worker\BuildWorker;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use ReflectionClass;
@@ -19,27 +20,28 @@ use ReflectionClass;
  * PHPUnit cannot double an intersection of interfaces that share a parent method (disconnect()).
  * A single interface extending all of them can be doubled and still satisfies the intersection type.
  */
-interface PheanstalkMockInterface extends
-    PheanstalkManagerInterface,
-    PheanstalkSubscriberInterface,
-    PheanstalkPublisherInterface
+interface PheanstalkMockInterface extends PheanstalkManagerInterface, PheanstalkSubscriberInterface, PheanstalkPublisherInterface
 {
 }
 
+/**
+ * @internal
+ */
+#[CoversNothing]
 class BuildWorkerTest extends TestCase
 {
     private function canForceRewindLoop(
-        PheanstalkManagerInterface&PheanstalkSubscriberInterface&PheanstalkPublisherInterface $pheanstalk
+        PheanstalkManagerInterface&PheanstalkSubscriberInterface&PheanstalkPublisherInterface $pheanstalk,
     ): bool {
         $reflection = new ReflectionClass(BuildWorker::class);
-        $worker     = $reflection->newInstanceWithoutConstructor();
+        $worker = $reflection->newInstanceWithoutConstructor();
 
         (function (
-            PheanstalkManagerInterface&PheanstalkSubscriberInterface&PheanstalkPublisherInterface $pheanstalk
+            PheanstalkManagerInterface&PheanstalkSubscriberInterface&PheanstalkPublisherInterface $pheanstalk,
         ): void {
             $this->pheanstalk = $pheanstalk;
             $this->queueTube = 'test';
-            $this->logger    = new NullLogger();
+            $this->logger = new NullLogger();
         })->call($worker, $pheanstalk);
 
         return $reflection->getMethod('canForceRewindLoop')->invoke($worker);
@@ -52,7 +54,7 @@ class BuildWorkerTest extends TestCase
         $pheanstalk = $this->createStub(PheanstalkMockInterface::class);
         $pheanstalk->method('peekReady')->willReturn(null);
 
-        self::assertTrue($this->canForceRewindLoop($pheanstalk));
+        $this->assertTrue($this->canForceRewindLoop($pheanstalk));
     }
 
     public function testCanForceRewindLoopWhenJobIsReady(): void
@@ -60,7 +62,7 @@ class BuildWorkerTest extends TestCase
         $pheanstalk = $this->createStub(PheanstalkMockInterface::class);
         $pheanstalk->method('peekReady')->willReturn(new Job(new JobId(1), '{}'));
 
-        self::assertFalse($this->canForceRewindLoop($pheanstalk));
+        $this->assertFalse($this->canForceRewindLoop($pheanstalk));
     }
 
     public function testCanForceRewindLoopWhenQueueIsUnavailable(): void
@@ -68,6 +70,6 @@ class BuildWorkerTest extends TestCase
         $pheanstalk = $this->createStub(PheanstalkMockInterface::class);
         $pheanstalk->method('peekReady')->willThrowException(new Exception('Connection refused'));
 
-        self::assertTrue($this->canForceRewindLoop($pheanstalk));
+        $this->assertTrue($this->canForceRewindLoop($pheanstalk));
     }
 }

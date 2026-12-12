@@ -6,20 +6,21 @@ namespace PHPCensor\Command;
 
 use Monolog\Handler\AbstractHandler;
 use Monolog\Logger;
+use Override;
 use PHPCensor\Common\Application\ConfigurationInterface;
 use PHPCensor\DatabaseManager;
 use PHPCensor\Logging\OutputLogHandler;
 use PHPCensor\StoreRegistry;
 use Psr\Log\LoggerInterface;
 use Psr\Log\LogLevel;
+use Symfony\Component\Console\Command\Command as BaseCommand;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
-use Symfony\Component\Console\Command\Command as BaseCommand;
+
+use function define;
+use function sprintf;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
 abstract class Command extends BaseCommand
@@ -29,7 +30,7 @@ abstract class Command extends BaseCommand
         protected DatabaseManager $databaseManager,
         protected StoreRegistry $storeRegistry,
         protected LoggerInterface $logger,
-        ?string $name = null
+        ?string $name = null,
     ) {
         parent::__construct($name);
     }
@@ -62,16 +63,17 @@ abstract class Command extends BaseCommand
 
         if ($output->isDebug()) {
             $this->logger->notice(
-                \sprintf('Command "%s" started in debug mode (-vvv).', $this->getName())
+                sprintf('Command "%s" started in debug mode (-vvv).', $this->getName())
             );
 
-            \define('DEBUG_MODE', true);
+            define('DEBUG_MODE', true);
         }
     }
 
+    #[Override]
     protected function execute(
         InputInterface $input,
-        OutputInterface $output
+        OutputInterface $output,
     ): int {
         $this->configureLogging($output);
 

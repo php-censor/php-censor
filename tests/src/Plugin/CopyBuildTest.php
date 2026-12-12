@@ -4,21 +4,38 @@ declare(strict_types=1);
 
 namespace Tests\PHPCensor\Plugin;
 
+use Override;
 use PHPCensor\Builder;
 use PHPCensor\Helper\CommandExecutor;
 use PHPCensor\Logging\BuildLogger;
 use PHPCensor\Model\Build;
 use PHPCensor\Plugin;
 use PHPCensor\Plugin\CopyBuild;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
+use function file_put_contents;
+use function func_get_args;
+use function is_dir;
+use function is_file;
+use function mkdir;
+use function realpath;
+use function rmdir;
+use function tempnam;
+use function unlink;
+
+/**
+ * @internal
+ */
+#[CoversNothing]
 class CopyBuildTest extends TestCase
 {
     private string $buildPath;
 
     private array $directories = [];
 
+    #[Override]
     protected function tearDown(): void
     {
         parent::tearDown();
@@ -33,41 +50,42 @@ class CopyBuildTest extends TestCase
                 ];
 
                 foreach ($filenames as $filename) {
-                    if (\is_dir($directory . $filename)) {
-                        @\rmdir($directory . $filename);
-                    } elseif (\is_file($directory . $filename)) {
-                        @\unlink($directory . $filename);
+                    if (is_dir($directory . $filename)) {
+                        @rmdir($directory . $filename);
+                    } elseif (is_file($directory . $filename)) {
+                        @unlink($directory . $filename);
                     }
                 }
 
-                @\rmdir($directory);
+                @rmdir($directory);
             }
         }
     }
 
+    #[Override]
     protected function setUp(): void
     {
         parent::setUp();
 
         $directory = $this->buildTemp();
 
-        \mkdir($directory);
+        mkdir($directory);
 
-        \file_put_contents($directory . 'one.php', '');
-        \file_put_contents($directory . '.two.yml', '');
+        file_put_contents($directory . 'one.php', '');
+        file_put_contents($directory . '.two.yml', '');
 
-        \mkdir($directory . 'tree');
+        mkdir($directory . 'tree');
 
-        \file_put_contents($directory . 'tree/four.php', '');
+        file_put_contents($directory . 'tree/four.php', '');
 
         $this->directories[] = $directory;
-        $this->buildPath     = $directory;
+        $this->buildPath = $directory;
     }
 
     protected function buildTemp(): string
     {
-        $directory = \tempnam(ROOT_DIR . 'tests/runtime/', 'copy_build_test_');
-        @\unlink($directory);
+        $directory = tempnam(ROOT_DIR . 'tests/runtime/', 'copy_build_test_');
+        @unlink($directory);
 
         return $directory . '/';
     }
@@ -81,15 +99,17 @@ class CopyBuildTest extends TestCase
 
         $builder
             ->method('interpolate')
-            ->willReturnArgument(0);
+            ->willReturnArgument(0)
+        ;
 
         $builder
             ->method('executeCommand')
-            ->willReturnCallback(function () use ($executor) {
-                $args = \func_get_args();
+            ->willReturnCallback(static function () use ($executor) {
+                $args = func_get_args();
 
                 return $executor->executeCommand($args);
-            });
+            })
+        ;
 
         $builder->buildPath = $this->buildPath;
         $builder->directory = $this->buildPath;
@@ -99,47 +119,47 @@ class CopyBuildTest extends TestCase
 
     public function testExecuteAbsolute(): void
     {
-        $directory           = $this->buildTemp();
+        $directory = $this->buildTemp();
         $this->directories[] = $directory;
 
         $plugin = $this->getPlugin([
             'directory' => $directory,
         ]);
 
-        self::assertTrue($plugin->execute());
+        $this->assertTrue($plugin->execute());
 
-        self::assertTrue(\file_exists($directory));
-        self::assertTrue(\is_dir($directory));
+        $this->assertFileExists($directory);
+        $this->assertDirectoryExists($directory);
 
-        self::assertTrue(\file_exists($directory . '/one.php'));
-        self::assertTrue(\file_exists($directory . '.two.yml'));
+        $this->assertFileExists($directory . '/one.php');
+        $this->assertFileExists($directory . '.two.yml');
 
-        self::assertTrue(\file_exists($directory . '/tree'));
-        self::assertTrue(\is_dir($directory . '/tree'));
+        $this->assertFileExists($directory . '/tree');
+        $this->assertDirectoryExists($directory . '/tree');
 
-        self::assertTrue(\file_exists($directory . '/tree/four.php'));
+        $this->assertFileExists($directory . '/tree/four.php');
     }
 
     public function testExecuteRelative(): void
     {
-        $directory           = '../copy_build_test_relative';
+        $directory = '../copy_build_test_relative';
         $this->directories[] = ROOT_DIR . 'tests/runtime/copy_build_test_relative/';
 
         $plugin = $this->getPlugin([
             'directory' => $directory,
         ]);
 
-        self::assertTrue($plugin->execute());
+        $this->assertTrue($plugin->execute());
 
-        self::assertTrue(\file_exists(\realpath($this->buildPath . '/../copy_build_test_relative')));
-        self::assertTrue(\is_dir(\realpath($this->buildPath . '/../copy_build_test_relative')));
+        $this->assertFileExists(realpath($this->buildPath . '/../copy_build_test_relative'));
+        $this->assertDirectoryExists(realpath($this->buildPath . '/../copy_build_test_relative'));
 
-        self::assertTrue(\file_exists(\realpath($this->buildPath . '/../copy_build_test_relative/one.php')));
-        self::assertTrue(\file_exists(\realpath($this->buildPath . '/../copy_build_test_relative/.two.yml')));
+        $this->assertFileExists(realpath($this->buildPath . '/../copy_build_test_relative/one.php'));
+        $this->assertFileExists(realpath($this->buildPath . '/../copy_build_test_relative/.two.yml'));
 
-        self::assertTrue(\file_exists(\realpath($this->buildPath . '/../copy_build_test_relative/tree')));
-        self::assertTrue(\is_dir(\realpath($this->buildPath . '/../copy_build_test_relative/tree')));
+        $this->assertFileExists(realpath($this->buildPath . '/../copy_build_test_relative/tree'));
+        $this->assertDirectoryExists(realpath($this->buildPath . '/../copy_build_test_relative/tree'));
 
-        self::assertTrue(\file_exists(\realpath($this->buildPath . '/../copy_build_test_relative/tree/four.php')));
+        $this->assertFileExists(realpath($this->buildPath . '/../copy_build_test_relative/tree/four.php'));
     }
 }

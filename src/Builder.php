@@ -6,6 +6,7 @@ namespace PHPCensor;
 
 use DateTime;
 use Exception;
+use PHPCensor\Common\Application\ConfigurationInterface;
 use PHPCensor\Common\Exception\RuntimeException;
 use PHPCensor\Helper\BuildInterpolator;
 use PHPCensor\Helper\CommandExecutor;
@@ -20,18 +21,24 @@ use PHPCensor\Store\EnvironmentStore;
 use PHPCensor\Store\SecretStore;
 use Psr\Log\LoggerInterface;
 use Psr\Log\LogLevel;
-use PHPCensor\Common\Application\ConfigurationInterface;
+use Throwable;
+
+use function chdir;
+use function file_get_contents;
+use function in_array;
+use function json_decode;
+use function rtrim;
+use function sprintf;
+use function str_replace;
+use function trim;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dan Cryer <dan@block8.co.uk>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
 class Builder
 {
-    final public const PHP_CLI_TAG = '%PHP%';
+    final public const string PHP_CLI_TAG = '%PHP%';
 
     protected string $phpExecutable = 'php';
 
@@ -71,7 +78,7 @@ class Builder
         protected DatabaseManager $databaseManager,
         protected StoreRegistry $storeRegistry,
         protected Build $build,
-        protected BuildLogger $buildLogger
+        protected BuildLogger $buildLogger,
     ) {
         /** @var BuildStore $buildStore */
         $buildStore = $this->storeRegistry->get('Build');
@@ -82,23 +89,23 @@ class Builder
 
         $this->store = $buildStore;
 
-        $pluginFactory     = new PluginFactory($this, $build);
+        $pluginFactory = new PluginFactory($this, $build);
 
-        $this->pluginExecutor = new Plugin\Util\Executor(
+        $this->pluginExecutor = new Executor(
             $this->storeRegistry,
             $pluginFactory,
             $this->buildLogger,
             $buildStore
         );
 
-        $executorClass         = CommandExecutor::class;
+        $executorClass = CommandExecutor::class;
         $this->commandExecutor = new $executorClass(
             $this->buildLogger,
             ROOT_DIR,
             $this->verbose
         );
 
-        $this->interpolator     = new BuildInterpolator($environmentStore, $secretStore);
+        $this->interpolator = new BuildInterpolator($environmentStore, $secretStore);
         $this->buildErrorWriter = new BuildErrorWriter(
             $this->configuration,
             $this->databaseManager,
@@ -124,7 +131,7 @@ class Builder
     }
 
     /**
-     * Set the config array, as read from .php-censor.yml
+     * Set the config array, as read from .php-censor.yml.
      */
     public function setConfig(array $config): void
     {
@@ -138,8 +145,6 @@ class Builder
 
     /**
      * Access a variable from the .php-censor.yml file.
-     *
-     * @return mixed
      */
     public function getConfig(?string $key = null)
     {
@@ -189,7 +194,7 @@ class Builder
             } else {
                 $this->build->setStatusFailed();
             }
-        } catch (\Throwable $ex) {
+        } catch (Throwable $ex) {
             $success = false;
             $this->build->setStatusFailed();
             $this->buildLogger->logFailure('Exception: ' . $ex->getMessage(), $ex);
@@ -213,7 +218,7 @@ class Builder
                     $this->pluginExecutor->executePlugins($this->config, Build::STAGE_BROKEN);
                 }
             }
-        } catch (\Throwable $ex) {
+        } catch (Throwable $ex) {
             $this->buildLogger->logFailure('Exception: ' . $ex->getMessage(), $ex);
         }
 
@@ -231,7 +236,7 @@ class Builder
             // Complete stage plugins are always run
             $this->currentStage = Build::STAGE_COMPLETE;
             $this->pluginExecutor->executePlugins($this->config, Build::STAGE_COMPLETE);
-        } catch (\Throwable $ex) {
+        } catch (Throwable $ex) {
             $this->buildLogger->logFailure('Exception: ' . $ex->getMessage());
         }
 
@@ -239,7 +244,7 @@ class Builder
         $this->build->sendStatusPostback();
         $this->build->setFinishDate(new DateTime());
 
-        $removeBuilds = (bool)$this->configuration->get('php-censor.build.remove_builds', true);
+        $removeBuilds = (bool) $this->configuration->get('php-censor.build.remove_builds', true);
         if ($removeBuilds) {
             // Clean up:
             $this->buildLogger->log('');
@@ -266,7 +271,7 @@ class Builder
         );
 
         if (isset($trend[0])) {
-            $this->build->setErrorsTotalPrevious((int)$trend[0]['count']);
+            $this->build->setErrorsTotalPrevious((int) $trend[0]['count']);
         }
     }
 
@@ -281,7 +286,7 @@ class Builder
         );
 
         if (!empty($trend[0]) && !empty($trend[0]['coverage'])) {
-            $coverage = \json_decode((string) $trend[0]['coverage'], true);
+            $coverage = json_decode((string) $trend[0]['coverage'], true);
             if (isset($coverage['lines'])) {
                 $this->build->setTestCoveragePrevious($coverage['lines']);
             }
@@ -290,13 +295,11 @@ class Builder
 
     /**
      * Used by this class, and plugins, to execute shell commands.
-     *
-     * @param ...$params
      */
     public function executeCommand(...$params): bool
     {
         if (!empty($params[0])) {
-            $params[0] = \str_replace(self::PHP_CLI_TAG, $this->phpExecutable, (string) $params[0]);
+            $params[0] = str_replace(self::PHP_CLI_TAG, $this->phpExecutable, (string) $params[0]);
         }
 
         return $this->commandExecutor->executeCommand($params);
@@ -321,21 +324,20 @@ class Builder
     /**
      * Find a binary required by a plugin.
      *
-     *
-     * @throws Exception when no binary has been found.
+     * @throws Exception when no binary has been found
      */
     public function findBinary(
         array|string $binary,
         string $priorityPath = 'local',
         string $binaryPath = '',
-        array $binaryName = []
+        array $binaryName = [],
     ): string {
         return $this->commandExecutor->findBinary($binary, $priorityPath, $binaryPath, $binaryName);
     }
 
     /**
      * Replace every occurrence of the interpolation vars in the given string
-     * Example: "This is build %BUILD_ID%" => "This is build 182"
+     * Example: "This is build %BUILD_ID%" => "This is build 182".
      */
     public function interpolate(string $input, bool $useSecrets = false): string
     {
@@ -349,7 +351,7 @@ class Builder
      */
     protected function setupBuild(): bool
     {
-        $this->buildPath = (string)$this->build->getBuildPath();
+        $this->buildPath = (string) $this->build->getBuildPath();
 
         $this->commandExecutor->setBuildPath($this->buildPath);
 
@@ -361,9 +363,9 @@ class Builder
             $workingCopySuccess = false;
         }
 
-        \chdir($this->buildPath);
+        chdir($this->buildPath);
 
-        $version = \trim(\file_get_contents(ROOT_DIR . 'VERSION.md'));
+        $version = trim(file_get_contents(ROOT_DIR . 'VERSION.md'));
         $version = !empty($version) ? $version : '0.0.0 (UNKNOWN)';
 
         $this->interpolator->setupInterpolationVars(
@@ -383,14 +385,14 @@ class Builder
         }
 
         if (!empty($this->config['build_settings']['binary_path'])) {
-            $this->binaryPath = \rtrim(
+            $this->binaryPath = rtrim(
                 $this->interpolate($this->config['build_settings']['binary_path'], true),
                 '/\\'
             ) . '/';
         }
 
-        if (!empty($this->config['build_settings']['priority_path']) &&
-            \in_array(
+        if (!empty($this->config['build_settings']['priority_path'])
+            && in_array(
                 $this->config['build_settings']['priority_path'],
                 Plugin::AVAILABLE_PRIORITY_PATHS,
                 true
@@ -405,12 +407,12 @@ class Builder
             $directory = $this->config['build_settings']['directory'];
         }
 
-        $this->directory = \rtrim(
+        $this->directory = rtrim(
             $this->interpolate($directory, true),
             '/\\'
         ) . '/';
 
-        $this->buildLogger->logSuccess(\sprintf('Working copy created: %s', $this->buildPath));
+        $this->buildLogger->logSuccess(sprintf('Working copy created: %s', $this->buildPath));
 
         if (!$workingCopySuccess) {
             throw new RuntimeException('Could not create a working copy.');
@@ -434,7 +436,7 @@ class Builder
         $this->buildLogger->logSuccess($message);
     }
 
-    public function logFailure(string $message, ?\Throwable $exception = null): void
+    public function logFailure(string $message, ?Throwable $exception = null): void
     {
         $this->buildLogger->logFailure($message, $exception);
     }

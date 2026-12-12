@@ -1,16 +1,18 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PHPCensor\Plugin;
 
+use Override;
 use PHPCensor\Builder;
 use PHPCensor\Model\Build;
 use PHPCensor\Plugin;
 
+use function str_contains;
+
 /**
  * Atoum plugin, runs Atoum tests within a project.
- *
- * @package    PHP Censor
- * @subpackage Application
  *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
@@ -29,14 +31,12 @@ class Atoum extends Plugin
     /**
      * @return string
      */
+    #[Override]
     public static function pluginName()
     {
         return 'atoum';
     }
 
-    /**
-     * {@inheritDoc}
-     */
     public function __construct(Builder $builder, Build $build, array $options = [])
     {
         parent::__construct($builder, $build, $options);
@@ -57,6 +57,7 @@ class Atoum extends Plugin
      *
      * @return bool
      */
+    #[Override]
     public function execute()
     {
         $cmd = Builder::PHP_CLI_TAG . ' ' . $this->executable;
@@ -77,7 +78,7 @@ class Atoum extends Plugin
 
         $output = $this->builder->getLastOutput();
 
-        if (!\str_contains($output, "Success (")) {
+        if (!str_contains($output, 'Success (')) {
             $status = false;
             $this->builder->log($output);
         }

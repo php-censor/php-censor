@@ -1,9 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PHPCensor\Plugin;
 
 use Exception;
+use Override;
 use PHPCensor\Builder;
+use PHPCensor\Common\Exception\RuntimeException;
 use PHPCensor\Model\Build;
 use PHPCensor\Model\BuildError;
 use PHPCensor\Plugin;
@@ -12,13 +16,22 @@ use PHPCensor\Plugin\Util\PhpUnitResultJson;
 use PHPCensor\Plugin\Util\PhpUnitResultJunit;
 use PHPCensor\ZeroConfigPluginInterface;
 use Symfony\Component\Filesystem\Filesystem;
-use PHPCensor\Common\Exception\RuntimeException;
+
+use function bccomp;
+use function file_exists;
+use function implode;
+use function in_array;
+use function is_writable;
+use function preg_match;
+use function sprintf;
+use function str_contains;
+use function sys_get_temp_dir;
+use function tempnam;
+use function umask;
+use function unlink;
 
 /**
- * PHP Unit Plugin - A rewrite of the original PHP Unit plugin
- *
- * @package    PHP Censor
- * @subpackage Application
+ * PHP Unit Plugin - A rewrite of the original PHP Unit plugin.
  *
  * @author Dan Cryer <dan@block8.co.uk>
  * @author Pablo Tejada <pablo@ptejada.com>
@@ -51,6 +64,7 @@ class PhpUnit extends Plugin implements ZeroConfigPluginInterface
     /**
      * @return string
      */
+    #[Override]
     public static function pluginName()
     {
         return 'php_unit';
@@ -65,7 +79,7 @@ class PhpUnit extends Plugin implements ZeroConfigPluginInterface
      * $options['required_methods_coverage']    Optional required methods coverage percentage
      * $options['required_lines_coverage']      Optional required lines coverage percentage
      * $options['directory']                    Optional directory or list of directories to run PHPUnit on.
-     * $options['args']                         Command line args (in string format) to pass to PHP Unit
+     * $options['args']                         Command line args (in string format) to pass to PHP Unit.
      *
      * @param string[] $options
      */
@@ -73,10 +87,10 @@ class PhpUnit extends Plugin implements ZeroConfigPluginInterface
     {
         parent::__construct($builder, $build, $options);
 
-        $this->buildDirectory       = $build->getBuildDirectory();
+        $this->buildDirectory = $build->getBuildDirectory();
         $this->buildBranchDirectory = $build->getBuildBranchDirectory();
 
-        $this->buildLocation       = PUBLIC_DIR . 'artifacts/phpunit/' . $this->buildDirectory;
+        $this->buildLocation = PUBLIC_DIR . 'artifacts/phpunit/' . $this->buildDirectory;
         $this->buildBranchLocation = PUBLIC_DIR . 'artifacts/phpunit/' . $this->buildBranchDirectory;
 
         $this->phpunitOptions = new PhpUnitOptions($this->builder->getConfiguration(), $options, $this->buildLocation);
@@ -84,12 +98,10 @@ class PhpUnit extends Plugin implements ZeroConfigPluginInterface
         $this->executable = $this->findBinary(['phpunit', 'phpunit.phar']);
     }
 
-    /**
-     * {@inheritDoc}
-     */
+    #[Override]
     public static function canExecuteOnStage($stage, Build $build)
     {
-        if (Build::STAGE_TEST === $stage && !\is_null(PhpUnitOptions::findConfigFile($build->getBuildPath()))) {
+        if (Build::STAGE_TEST === $stage && null !== PhpUnitOptions::findConfigFile($build->getBuildPath())) {
             return true;
         }
 
@@ -101,10 +113,11 @@ class PhpUnit extends Plugin implements ZeroConfigPluginInterface
      *
      * @return bool
      */
+    #[Override]
     public function execute()
     {
         $xmlConfigFiles = $this->phpunitOptions->getConfigFiles($this->build->getBuildPath());
-        $directories    = $this->phpunitOptions->getDirectories();
+        $directories = $this->phpunitOptions->getDirectories();
         if (empty($xmlConfigFiles) && empty($directories)) {
             $this->builder->logFailure('Neither a configuration file nor a test directory found.');
 
@@ -119,7 +132,7 @@ class PhpUnit extends Plugin implements ZeroConfigPluginInterface
         $this->builder->logExecOutput(true);
 
         $lastOutput = $this->builder->getLastOutput();
-        if (false !== \strpos($lastOutput, '--log-json')) {
+        if (str_contains($lastOutput, '--log-json')) {
             $logFormat = 'junit'; // --log-json is not supported
         } else {
             $logFormat = 'json';
@@ -138,7 +151,7 @@ class PhpUnit extends Plugin implements ZeroConfigPluginInterface
             }
         }
 
-        return !\in_array(false, $success, true);
+        return !in_array(false, $success, true);
     }
 
     /**
@@ -154,18 +167,18 @@ class PhpUnit extends Plugin implements ZeroConfigPluginInterface
      */
     protected function runConfig($directory, $configFile, $logFormat)
     {
-        $allowPublicArtifacts = (bool)$this->builder->getConfiguration()->get(
+        $allowPublicArtifacts = (bool) $this->builder->getConfiguration()->get(
             'php-censor.build.allow_public_artifacts',
             false
         );
 
         $fileSystem = new Filesystem();
 
-        $options   = clone $this->phpunitOptions;
+        $options = clone $this->phpunitOptions;
         $buildPath = $this->build->getBuildPath();
 
         // Save the results into a log file
-        $logFile = \tempnam(\sys_get_temp_dir(), 'jlog_');
+        $logFile = tempnam(sys_get_temp_dir(), 'jlog_');
         $options->addArgument('log-' . $logFormat, $logFile);
 
         // Removes any current configurations files
@@ -177,31 +190,28 @@ class PhpUnit extends Plugin implements ZeroConfigPluginInterface
 
         if ($options->getOption('coverage') && $allowPublicArtifacts) {
             if (!$fileSystem->exists($this->buildLocation)) {
-                $fileSystem->mkdir($this->buildLocation, (0777 & ~\umask()));
+                $fileSystem->mkdir($this->buildLocation, 0o777 & ~umask());
             }
 
-            if (!\is_writable($this->buildLocation)) {
-                throw new RuntimeException(\sprintf(
-                    'The location %s is not writable or does not exist.',
-                    $this->buildLocation
-                ));
+            if (!is_writable($this->buildLocation)) {
+                throw new RuntimeException(sprintf('The location %s is not writable or does not exist.', $this->buildLocation));
             }
         }
 
         $arguments = $this->builder->interpolate($options->buildArgumentString(), true);
-        $cmd       = Builder::PHP_CLI_TAG . ' ' . $this->executable . ' %s %s';
+        $cmd = Builder::PHP_CLI_TAG . ' ' . $this->executable . ' %s %s';
 
         if ($options->getOption('coverage')) {
             $cmd = 'XDEBUG_MODE=coverage ' . $cmd;
         }
 
-        $success   = $this->executePhpUnitCommand($cmd, $arguments, $directory);
-        $output    = $this->builder->getLastOutput();
+        $success = $this->executePhpUnitCommand($cmd, $arguments, $directory);
+        $output = $this->builder->getLastOutput();
         $covHtmlOk = false;
 
-        if ($fileSystem->exists($this->buildLocation.'/index.html') &&
-            $options->getOption('coverage') &&
-            $allowPublicArtifacts) {
+        if ($fileSystem->exists($this->buildLocation . '/index.html')
+            && $options->getOption('coverage')
+            && $allowPublicArtifacts) {
             $covHtmlOk = true;
             $fileSystem->remove($this->buildBranchLocation);
             $fileSystem->mirror($this->buildLocation, $this->buildBranchLocation);
@@ -212,11 +222,11 @@ class PhpUnit extends Plugin implements ZeroConfigPluginInterface
         $coverageSuccess = true;
         if ($options->getOption('coverage')) {
             $currentCoverage = $this->extractCoverage($output);
-            $this->build->storeMeta((self::pluginName() . '-coverage'), $currentCoverage);
+            $this->build->storeMeta(self::pluginName() . '-coverage', $currentCoverage);
 
             if ($covHtmlOk) {
                 $this->builder->logSuccess(
-                    \sprintf(
+                    sprintf(
                         "\nPHPUnit successful build coverage report.\nYou can use coverage report for this build: %s\nOr coverage report for last build in the branch: %s",
                         APP_URL . 'artifacts/phpunit/' . $this->buildDirectory . '/index.html',
                         APP_URL . 'artifacts/phpunit/' . $this->buildBranchDirectory . '/index.html'
@@ -224,7 +234,7 @@ class PhpUnit extends Plugin implements ZeroConfigPluginInterface
                 );
             } elseif ($allowPublicArtifacts) {
                 $this->builder->logFailure(
-                    \sprintf(
+                    sprintf(
                         "\nPHPUnit could not build coverage report.\nmissing: %s\nlast of this branch: %s",
                         APP_URL . 'artifacts/phpunit/' . $this->buildDirectory . '/index.html',
                         APP_URL . 'artifacts/phpunit/' . $this->buildBranchDirectory . '/index.html'
@@ -239,7 +249,7 @@ class PhpUnit extends Plugin implements ZeroConfigPluginInterface
     }
 
     /**
-     * Extracts coverage from output
+     * Extracts coverage from output.
      *
      * @param string $output
      *
@@ -247,7 +257,7 @@ class PhpUnit extends Plugin implements ZeroConfigPluginInterface
      */
     protected function extractCoverage($output)
     {
-        \preg_match(
+        preg_match(
             '#Classes:[\s]*(.*?)%[^M]*?Methods:[\s]*(.*?)%[^L]*?Lines:[\s]*(.*?)\%#s',
             $output,
             $matches
@@ -256,7 +266,7 @@ class PhpUnit extends Plugin implements ZeroConfigPluginInterface
         return [
             'classes' => !empty($matches[1]) ? $matches[1] : '0.00',
             'methods' => !empty($matches[2]) ? $matches[2] : '0.00',
-            'lines'   => !empty($matches[3]) ? $matches[3] : '0.00',
+            'lines' => !empty($matches[3]) ? $matches[3] : '0.00',
         ];
     }
 
@@ -273,7 +283,7 @@ class PhpUnit extends Plugin implements ZeroConfigPluginInterface
     }
 
     /**
-     * Checks required test coverage
+     * Checks required test coverage.
      *
      * @param array $coverage
      *
@@ -282,8 +292,8 @@ class PhpUnit extends Plugin implements ZeroConfigPluginInterface
     protected function checkRequiredCoverage($coverage)
     {
         foreach ($coverage as $key => $currentValue) {
-            if ($requiredValue = $this->phpunitOptions->getOption(\implode('_', ['required', $key, 'coverage']))) {
-                if (\bccomp($requiredValue, (string) $currentValue) === 1) {
+            if ($requiredValue = $this->phpunitOptions->getOption(implode('_', ['required', $key, 'coverage']))) {
+                if (1 === bccomp((string) $requiredValue, (string) $currentValue)) {
                     return false;
                 }
             }
@@ -293,24 +303,24 @@ class PhpUnit extends Plugin implements ZeroConfigPluginInterface
     }
 
     /**
-     * Saves the test results
+     * Saves the test results.
      *
      * @param string $logFile
      * @param string $logFormat
      *
      * @throws Exception If failed to parse the log file
      */
-    protected function processResults($logFile, $logFormat)
+    protected function processResults($logFile, $logFormat): void
     {
-        if (\file_exists($logFile)) {
+        if (file_exists($logFile)) {
             if ('json' === $logFormat) {
                 $parser = new PhpUnitResultJson($logFile, $this->build->getBuildPath());
             } else {
                 $parser = new PhpUnitResultJunit($logFile, $this->build->getBuildPath());
             }
 
-            $this->build->storeMeta((self::pluginName() . '-data'), $parser->parse()->getResults());
-            $this->build->storeMeta((self::pluginName() . '-errors'), $parser->getFailures());
+            $this->build->storeMeta(self::pluginName() . '-data', $parser->parse()->getResults());
+            $this->build->storeMeta(self::pluginName() . '-errors', $parser->getFailures());
 
             foreach ($parser->getErrors() as $error) {
                 $severity = $error['severity'] === $parser::SEVERITY_ERROR
@@ -323,10 +333,10 @@ class PhpUnit extends Plugin implements ZeroConfigPluginInterface
                     $error['message'],
                     $severity,
                     $error['file'],
-                    (int)$error['line']
+                    (int) $error['line']
                 );
             }
-            \unlink($logFile);
+            unlink($logFile);
         } else {
             throw new RuntimeException('log output file does not exist: ' . $logFile);
         }

@@ -12,9 +12,6 @@ use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 /**
  * User provider which authenticates by redirecting the browser to an external identity provider.
- *
- * @package    PHP Censor
- * @subpackage Application
  */
 interface RedirectProviderInterface extends UserProviderInterface
 {
@@ -38,7 +35,7 @@ interface RedirectProviderInterface extends UserProviderInterface
      * Session migration and the login itself are left to the caller.
      *
      * @throws AccessDeniedException Policy refusal (carries a language key for the user)
-     * @throws OpenidException         Any other failure
+     * @throws OpenidException       Any other failure
      */
     public function handleCallback(Request $request, string $redirectUri, SessionInterface $session): User;
 }

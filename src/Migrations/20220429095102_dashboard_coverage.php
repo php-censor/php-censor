@@ -6,7 +6,7 @@ use Phinx\Migration\AbstractMigration;
 
 final class DashboardCoverage extends AbstractMigration
 {
-    public function up()
+    public function up(): void
     {
         $builds = $this->table('builds');
 
@@ -14,10 +14,11 @@ final class DashboardCoverage extends AbstractMigration
             ->addColumn('test_coverage', 'string', ['limit' => 10, 'null' => true])
             ->addColumn('test_coverage_previous', 'string', ['limit' => 10, 'null' => true])
 
-            ->save();
+            ->save()
+        ;
     }
 
-    public function down()
+    public function down(): void
     {
         $builds = $this->table('builds');
 
@@ -25,6 +26,7 @@ final class DashboardCoverage extends AbstractMigration
             ->removeColumn('test_coverage')
             ->removeColumn('test_coverage_previous')
 
-            ->save();
+            ->save()
+        ;
     }
 }

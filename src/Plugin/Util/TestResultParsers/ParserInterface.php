@@ -1,11 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PHPCensor\Plugin\Util\TestResultParsers;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Adam Cooper <adam@networkpie.co.uk>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
@@ -17,6 +16,8 @@ interface ParserInterface
     public function parse();
 
     public function getTotalTests();
+
     public function getTotalTimeTaken();
+
     public function getTotalFailures();
 }

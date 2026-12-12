@@ -1,22 +1,31 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PHPCensor\Helper;
 
 use PHPCensor\Common\Application\ConfigurationInterface;
 use PHPCensor\Store\UserStore;
 use PHPCensor\StoreRegistry;
 
+use function array_key_exists;
+use function call_user_func_array;
+use function count;
+use function file_exists;
+use function glob;
+use function in_array;
+use function is_array;
+use function preg_match;
+use function sprintf;
+
 /**
  * Languages Helper Class - Handles loading strings files and the strings within them.
- *
- * @package    PHP Censor
- * @subpackage Application
  *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
 class Lang
 {
-    final public const DEFAULT_LANGUAGE = 'en';
+    final public const string DEFAULT_LANGUAGE = 'en';
 
     /**
      * @var string
@@ -41,20 +50,20 @@ class Lang
     /**
      * Get a specific string from the language file.
      *
-     *
      * @return string
      */
     public static function get(mixed ...$params)
     {
         $string = $params[0];
-        if (\array_key_exists($string, self::$strings)) {
+        if (array_key_exists($string, self::$strings)) {
             $params[0] = self::$strings[$string];
 
-            return \call_user_func_array('sprintf', $params);
-        } elseif (self::DEFAULT_LANGUAGE !== self::$language && \array_key_exists($string, self::$defaultStrings)) {
+            return call_user_func_array(sprintf(...), $params);
+        }
+        if (self::DEFAULT_LANGUAGE !== self::$language && array_key_exists($string, self::$defaultStrings)) {
             $params[0] = self::$defaultStrings[$string];
 
-            return \call_user_func_array('sprintf', $params);
+            return call_user_func_array(sprintf(...), $params);
         }
 
         return $string;
@@ -73,14 +82,13 @@ class Lang
     /**
      * Try and load a language, and if successful, set it for use throughout the system.
      *
-     *
      * @return bool
      */
     public static function setLanguage($language)
     {
-        if (\in_array($language, self::$languages, true)) {
+        if (in_array($language, self::$languages, true)) {
             self::$language = $language;
-            self::$strings  = self::loadLanguage();
+            self::$strings = self::loadLanguage();
 
             return true;
         }
@@ -97,7 +105,7 @@ class Lang
     {
         $languages = [];
         foreach (self::$languages as $language) {
-            $strings = include(SRC_DIR . 'Languages/lang.' . $language . '.php');
+            $strings = include SRC_DIR . 'Languages/lang.' . $language . '.php';
             $languages[$language] = !empty($strings['language_name'])
                 ? $strings['language_name'] . ' (' . $language . ')'
                 : $language;
@@ -123,8 +131,8 @@ class Lang
         ConfigurationInterface $config,
         StoreRegistry $storeRegistry,
         ?string $languageForce = null,
-        ?int $sessionUserId = null
-    ) {
+        ?int $sessionUserId = null,
+    ): void {
         self::$defaultStrings = self::loadLanguage(self::DEFAULT_LANGUAGE);
         self::loadAvailableLanguages();
 
@@ -136,7 +144,7 @@ class Lang
         if (!empty($sessionUserId)) {
             /** @var UserStore $userStore */
             $userStore = $storeRegistry->get('User');
-            $user      = $userStore->getById($sessionUserId);
+            $user = $userStore->getById($sessionUserId);
         }
 
         if ($user) {
@@ -160,18 +168,16 @@ class Lang
      */
     protected static function loadLanguage($language = null)
     {
-        $language = $language
-            ? $language
-            : self::$language;
+        $language = $language ?: self::$language;
 
         $langFile = SRC_DIR . 'Languages/lang.' . $language . '.php';
 
-        if (!\file_exists($langFile)) {
+        if (!file_exists($langFile)) {
             return null;
         }
 
-        $strings = include($langFile);
-        if (\is_null($strings) || !\is_array($strings) || !\count($strings)) {
+        $strings = include $langFile;
+        if (null === $strings || !is_array($strings) || !count($strings)) {
             return null;
         }
 
@@ -181,11 +187,11 @@ class Lang
     /**
      * Load the names of all available languages.
      */
-    protected static function loadAvailableLanguages()
+    protected static function loadAvailableLanguages(): void
     {
         $matches = [];
-        foreach (\glob(SRC_DIR . 'Languages/lang.*.php') as $file) {
-            if (\preg_match('/lang\.([a-z]{2}\-?[a-z]*)\.php/', (string) $file, $matches)) {
+        foreach (glob(SRC_DIR . 'Languages/lang.*.php') as $file) {
+            if (preg_match('/lang\.([a-z]{2}\-?[a-z]*)\.php/', (string) $file, $matches)) {
                 self::$languages[] = $matches[1];
             }
         }

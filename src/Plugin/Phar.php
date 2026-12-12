@@ -1,37 +1,42 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PHPCensor\Plugin;
 
-use Exception;
+use Override;
 use Phar as PHPPhar;
 use PHPCensor\Builder;
 use PHPCensor\Model\Build;
 use PHPCensor\Plugin;
+use Throwable;
+
+use function file_get_contents;
 
 /**
- * Phar Plugin
- *
- * @package    PHP Censor
- * @subpackage Application
+ * Phar Plugin.
  *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
 class Phar extends Plugin
 {
     /**
-     * Phar Filename
+     * Phar Filename.
+     *
      * @var string
      */
     protected $filename;
 
     /**
-     * Regular Expression Filename Capture
+     * Regular Expression Filename Capture.
+     *
      * @var string
      */
     protected $regexp;
 
     /**
-     * Stub Filename
+     * Stub Filename.
+     *
      * @var string
      */
     protected $stub;
@@ -39,14 +44,12 @@ class Phar extends Plugin
     /**
      * @return string
      */
+    #[Override]
     public static function pluginName()
     {
         return 'phar';
     }
 
-    /**
-     * {@inheritDoc}
-     */
     public function __construct(Builder $builder, Build $build, array $options = [])
     {
         parent::__construct($builder, $build, $options);
@@ -68,10 +71,11 @@ class Phar extends Plugin
     }
 
     /**
-     * Filename Setter
+     * Filename Setter.
      *
-     * @param  string $filename Configuration Value
-     * @return Phar   Fluent Interface
+     * @param string $filename Configuration Value
+     *
+     * @return Phar Fluent Interface
      */
     public function setFilename($filename)
     {
@@ -81,7 +85,7 @@ class Phar extends Plugin
     }
 
     /**
-     * Filename Getter
+     * Filename Getter.
      *
      * @return string Configurated or Default Value
      */
@@ -95,10 +99,11 @@ class Phar extends Plugin
     }
 
     /**
-     * Regular Expression Setter
+     * Regular Expression Setter.
      *
-     * @param  string $regexp Configuration Value
-     * @return Phar   Fluent Interface
+     * @param string $regexp Configuration Value
+     *
+     * @return Phar Fluent Interface
      */
     public function setRegExp($regexp)
     {
@@ -108,7 +113,7 @@ class Phar extends Plugin
     }
 
     /**
-     * Regular Expression Getter
+     * Regular Expression Getter.
      *
      * @return string Configurated or Default Value
      */
@@ -122,10 +127,11 @@ class Phar extends Plugin
     }
 
     /**
-     * Stub Filename Setter
+     * Stub Filename Setter.
      *
-     * @param  string $stub Configuration Value
-     * @return Phar   Fluent Interface
+     * @param string $stub Configuration Value
+     *
+     * @return Phar Fluent Interface
      */
     public function setStub($stub)
     {
@@ -135,7 +141,7 @@ class Phar extends Plugin
     }
 
     /**
-     * Stub Filename Getter
+     * Stub Filename Getter.
      *
      * @return string Configurated Value
      */
@@ -146,14 +152,15 @@ class Phar extends Plugin
 
     /**
      * Get stub content for the Phar file.
+     *
      * @return string
      */
     public function getStubContent()
     {
-        $content  = '';
+        $content = '';
         $filename = $this->getStub();
         if ($filename) {
-            $content = \file_get_contents($this->builder->buildPath . $this->getStub());
+            $content = file_get_contents($this->builder->buildPath . $this->getStub());
         }
 
         return $content;
@@ -161,8 +168,12 @@ class Phar extends Plugin
 
     /**
      * Run the phar plugin.
+     *
      * @return bool
+     *
+     * @psalm-suppress TaintedInput
      */
+    #[Override]
     public function execute()
     {
         $success = false;
@@ -177,7 +188,7 @@ class Phar extends Plugin
             }
 
             $success = true;
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             $this->builder->logFailure('Phar Plugin Internal Error. Exception: ' . $e->getMessage());
         }
 

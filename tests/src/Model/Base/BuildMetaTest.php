@@ -4,41 +4,50 @@ declare(strict_types=1);
 
 namespace Tests\PHPCensor\Model\Base;
 
+use Override;
+use PHPCensor\Common\Application\ConfigurationInterface;
 use PHPCensor\DatabaseManager;
 use PHPCensor\Model;
 use PHPCensor\Model\Base\BuildMeta;
 use PHPCensor\StoreRegistry;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
-use PHPCensor\Common\Application\ConfigurationInterface;
 
+/**
+ * @internal
+ */
+#[CoversNothing]
 class BuildMetaTest extends TestCase
 {
     private StoreRegistry $storeRegistry;
 
+    #[Override]
     protected function setUp(): void
     {
-        $configuration   = $this->createStub(ConfigurationInterface::class);
+        $configuration = $this->createStub(ConfigurationInterface::class);
         $databaseManager = $this
             ->getStubBuilder(DatabaseManager::class)
             ->setConstructorArgs([$configuration])
-            ->getStub();
+            ->getStub()
+        ;
         $this->storeRegistry = $this
             ->getStubBuilder(StoreRegistry::class)
             ->setConstructorArgs([$databaseManager])
-            ->getStub();
+            ->getStub()
+        ;
     }
 
     public function testConstruct(): void
     {
         $buildMeta = new BuildMeta($this->storeRegistry);
 
-        self::assertInstanceOf(Model::class, $buildMeta);
-        self::assertInstanceOf(BuildMeta::class, $buildMeta);
+        $this->assertInstanceOf(Model::class, $buildMeta);
+        $this->assertInstanceOf(BuildMeta::class, $buildMeta);
 
-        self::assertEquals([
-            'id'         => null,
-            'build_id'   => null,
-            'meta_key'   => null,
+        $this->assertSame([
+            'id' => null,
+            'build_id' => null,
+            'meta_key' => null,
             'meta_value' => null,
         ], $buildMeta->getDataArray());
     }
@@ -48,11 +57,11 @@ class BuildMetaTest extends TestCase
         $buildMeta = new BuildMeta($this->storeRegistry);
 
         $result = $buildMeta->setId(100);
-        self::assertEquals(true, $result);
-        self::assertEquals(100, $buildMeta->getId());
+        $this->assertTrue($result);
+        $this->assertSame(100, $buildMeta->getId());
 
         $result = $buildMeta->setId(100);
-        self::assertEquals(false, $result);
+        $this->assertFalse($result);
     }
 
     public function testBuildId(): void
@@ -60,11 +69,11 @@ class BuildMetaTest extends TestCase
         $buildMeta = new BuildMeta($this->storeRegistry);
 
         $result = $buildMeta->setBuildId(200);
-        self::assertEquals(true, $result);
-        self::assertEquals(200, $buildMeta->getBuildId());
+        $this->assertTrue($result);
+        $this->assertSame(200, $buildMeta->getBuildId());
 
         $result = $buildMeta->setBuildId(200);
-        self::assertEquals(false, $result);
+        $this->assertFalse($result);
     }
 
     public function testMetaKey(): void
@@ -72,11 +81,11 @@ class BuildMetaTest extends TestCase
         $buildMeta = new BuildMeta($this->storeRegistry);
 
         $result = $buildMeta->setMetaKey('key');
-        self::assertEquals(true, $result);
-        self::assertEquals('key', $buildMeta->getMetaKey());
+        $this->assertTrue($result);
+        $this->assertSame('key', $buildMeta->getMetaKey());
 
         $result = $buildMeta->setMetaKey('key');
-        self::assertEquals(false, $result);
+        $this->assertFalse($result);
     }
 
     public function testMetaValue(): void
@@ -84,10 +93,10 @@ class BuildMetaTest extends TestCase
         $buildMeta = new BuildMeta($this->storeRegistry);
 
         $result = $buildMeta->setMetaValue('value');
-        self::assertEquals(true, $result);
-        self::assertEquals('value', $buildMeta->getMetaValue());
+        $this->assertTrue($result);
+        $this->assertSame('value', $buildMeta->getMetaValue());
 
         $result = $buildMeta->setMetaValue('value');
-        self::assertEquals(false, $result);
+        $this->assertFalse($result);
     }
 }

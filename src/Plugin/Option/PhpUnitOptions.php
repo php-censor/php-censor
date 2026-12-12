@@ -1,14 +1,19 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PHPCensor\Plugin\Option;
 
 use PHPCensor\Common\Application\ConfigurationInterface;
 
+use function count;
+use function file_exists;
+use function is_array;
+use function is_string;
+use function preg_match_all;
+
 /**
- * Class PhpUnitOptions validates and parse the option for the PhpUnitV2 plugin
- *
- * @package    PHP Censor
- * @subpackage Application
+ * Class PhpUnitOptions validates and parse the option for the PhpUnitV2 plugin.
  *
  * @author Pablo Tejada <pablo@ptejada.com>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
@@ -20,13 +25,12 @@ class PhpUnitOptions
     public function __construct(
         protected ConfigurationInterface $configuration,
         protected array $options,
-        protected string $location
+        protected string $location,
     ) {
     }
 
     /**
-     * Remove a command argument
-     *
+     * Remove a command argument.
      *
      * @return $this
      */
@@ -38,7 +42,7 @@ class PhpUnitOptions
     }
 
     /**
-     * Combine all the argument into a string for the phpunit command
+     * Combine all the argument into a string for the phpunit command.
      *
      * @return string
      */
@@ -46,7 +50,7 @@ class PhpUnitOptions
     {
         $argumentString = '';
         foreach ($this->getCommandArguments() as $argumentName => $argumentValues) {
-            $prefix = $argumentName[0] === '-' ? '' : '--';
+            $prefix = '-' === $argumentName[0] ? '' : '--';
 
             $argumentValues = [$argumentValues];
 
@@ -63,7 +67,7 @@ class PhpUnitOptions
     }
 
     /**
-     * Get all the command arguments
+     * Get all the command arguments.
      *
      * @return string[]
      */
@@ -76,7 +80,7 @@ class PhpUnitOptions
     }
 
     /**
-     * Parse the arguments from the config options
+     * Parse the arguments from the config options.
      *
      * @return $this
      */
@@ -88,15 +92,15 @@ class PhpUnitOptions
              */
             if (isset($this->options['args'])) {
                 $rawArgs = $this->options['args'];
-                if (\is_array($rawArgs)) {
+                if (is_array($rawArgs)) {
                     $this->arguments = $rawArgs;
                 } else {
                     /*
                      * Try to parse old arguments in a single string
                      */
-                    \preg_match_all('@--([a-z\-]+)([\s=]+)?[\'"]?((?!--)[-\w/.,\\\]+)?[\'"]?@', (string)$rawArgs, $argsMatch);
+                    preg_match_all('@--([a-z\-]+)([\s=]+)?[\'"]?((?!--)[-\w/.,\\\]+)?[\'"]?@', (string) $rawArgs, $argsMatch);
 
-                    if (!empty($argsMatch) && \sizeof($argsMatch) > 2) {
+                    if (!empty($argsMatch) && count($argsMatch) > 2) {
                         foreach ($argsMatch[1] as $index => $argName) {
                             $this->addArgument($argName, $argsMatch[3][$index]);
                         }
@@ -108,7 +112,7 @@ class PhpUnitOptions
              * Handles command aliases outside of the args option
              */
             if (isset($this->options['coverage']) && $this->options['coverage']) {
-                $allowPublicArtifacts = (bool)$this->configuration->get(
+                $allowPublicArtifacts = (bool) $this->configuration->get(
                     'php-censor.build.allow_public_artifacts',
                     false
                 );
@@ -137,10 +141,10 @@ class PhpUnitOptions
      * @param string $argumentName
      * @param string $argumentValue
      */
-    public function addArgument($argumentName, $argumentValue = null)
+    public function addArgument($argumentName, $argumentValue = null): void
     {
         if (isset($this->arguments[$argumentName])) {
-            if (!\is_array($this->arguments[$argumentName])) {
+            if (!is_array($this->arguments[$argumentName])) {
                 // Convert existing argument values into an array
                 $this->arguments[$argumentName] = [$this->arguments[$argumentName]];
             }
@@ -154,7 +158,7 @@ class PhpUnitOptions
     }
 
     /**
-     * Get the list of directory to run phpunit in
+     * Get the list of directory to run phpunit in.
      *
      * @return string[] List of directories
      */
@@ -162,34 +166,27 @@ class PhpUnitOptions
     {
         $directories = $this->getOption('directories');
 
-        if (\is_string($directories)) {
+        if (is_string($directories)) {
             $directories = [$directories];
         } else {
-            if (\is_null($directories)) {
-                $directories = [];
-            }
+            $directories ??= [];
         }
 
-        return \is_array($directories) ? $directories : [$directories];
+        return is_array($directories) ? $directories : [$directories];
     }
 
     /**
-     * Get an option if defined
-     *
+     * Get an option if defined.
      *
      * @return string|string[]|null
      */
     public function getOption($optionName)
     {
-        if (isset($this->options[$optionName])) {
-            return $this->options[$optionName];
-        }
-
-        return null;
+        return $this->options[$optionName] ?? null;
     }
 
     /**
-     * Get the directory to execute the command from
+     * Get the directory to execute the command from.
      *
      * @return mixed|null
      */
@@ -199,7 +196,7 @@ class PhpUnitOptions
     }
 
     /**
-     * Ge the directory name where tests file reside
+     * Ge the directory name where tests file reside.
      *
      * @return string|null
      */
@@ -209,7 +206,7 @@ class PhpUnitOptions
     }
 
     /**
-     * Get the PHPUnit configuration from the options, or the optional path
+     * Get the PHPUnit configuration from the options, or the optional path.
      *
      * @param string $altPath
      *
@@ -229,8 +226,7 @@ class PhpUnitOptions
     }
 
     /**
-     * Get options for a given argument
-     *
+     * Get options for a given argument.
      *
      * @return string[] All the options for given argument
      */
@@ -239,7 +235,7 @@ class PhpUnitOptions
         $this->parseArguments();
 
         if (isset($this->arguments[$argumentName])) {
-            return \is_array(
+            return is_array(
                 $this->arguments[$argumentName]
             ) ? $this->arguments[$argumentName] : [$this->arguments[$argumentName]];
         }
@@ -248,7 +244,7 @@ class PhpUnitOptions
     }
 
     /**
-     * Find a PHPUnit configuration file in a directory
+     * Find a PHPUnit configuration file in a directory.
      *
      * @param string $buildPath The path to configuration file
      *
@@ -266,7 +262,7 @@ class PhpUnitOptions
         ];
 
         foreach ($files as $file) {
-            if (\file_exists($buildPath . $file)) {
+            if (file_exists($buildPath . $file)) {
                 return $file;
             }
         }

@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace PHPCensor\Form;
 
+use Override;
 use PHPCensor\View;
 
+use function array_merge;
+
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dan Cryer <dan@block8.co.uk>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
@@ -24,11 +24,11 @@ class FieldSet extends Element
     {
         $rtn = [];
         foreach ($this->children as $field) {
-            if ($field instanceof FieldSet) {
+            if ($field instanceof self) {
                 $fieldName = $field->getName();
 
                 if (empty($fieldName)) {
-                    $rtn = \array_merge($rtn, $field->getValues());
+                    $rtn = array_merge($rtn, $field->getValues());
                 } else {
                     $rtn[$fieldName] = $field->getValues();
                 }
@@ -45,7 +45,7 @@ class FieldSet extends Element
     public function setValues(array $values): self
     {
         foreach ($this->children as $field) {
-            if ($field instanceof FieldSet) {
+            if ($field instanceof self) {
                 $fieldName = $field->getName();
 
                 if (empty($fieldName) || !isset($values[$fieldName])) {
@@ -86,6 +86,7 @@ class FieldSet extends Element
         return $rtn;
     }
 
+    #[Override]
     protected function onPreRender(View &$view): void
     {
         $rendered = [];

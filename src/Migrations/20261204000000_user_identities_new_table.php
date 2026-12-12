@@ -6,7 +6,7 @@ use Phinx\Migration\AbstractMigration;
 
 final class UserIdentitiesNewTable extends AbstractMigration
 {
-    public function up()
+    public function up(): void
     {
         $identities = $this->table('user_identities');
 
@@ -34,7 +34,8 @@ final class UserIdentitiesNewTable extends AbstractMigration
             ->addIndex(['issuer', 'subject'], ['unique' => true])
             ->addIndex(['user_id'])
 
-            ->save();
+            ->save()
+        ;
 
         $identities
             ->addForeignKey(
@@ -43,15 +44,17 @@ final class UserIdentitiesNewTable extends AbstractMigration
                 'id',
                 ['delete' => 'CASCADE', 'update' => 'CASCADE']
             )
-            ->save();
+            ->save()
+        ;
     }
 
-    public function down()
+    public function down(): void
     {
         $identities = $this->table('user_identities');
 
         $identities
             ->drop()
-            ->save();
+            ->save()
+        ;
     }
 }

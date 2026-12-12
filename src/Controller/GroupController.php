@@ -5,20 +5,24 @@ declare(strict_types=1);
 namespace PHPCensor\Controller;
 
 use DateTime;
+use Override;
+use PHPCensor\Common\Exception\Exception;
+use PHPCensor\Common\Exception\InvalidArgumentException;
+use PHPCensor\Common\Exception\RuntimeException;
+use PHPCensor\Exception\HttpException;
 use PHPCensor\Form;
+use PHPCensor\Form\Element\Csrf;
 use PHPCensor\Helper\Lang;
-use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\RedirectResponse;
 use PHPCensor\Model\ProjectGroup;
 use PHPCensor\Model\User;
 use PHPCensor\Store\ProjectGroupStore;
 use PHPCensor\WebController;
-use PHPCensor\Form\Element\Csrf;
+use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\HttpFoundation\Response;
+
+use function array_merge;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dan Cryer <dan@block8.co.uk>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
@@ -28,6 +32,7 @@ class GroupController extends WebController
 
     protected ProjectGroupStore $groupStore;
 
+    #[Override]
     public function init(): void
     {
         parent::init();
@@ -42,24 +47,24 @@ class GroupController extends WebController
     {
         $this->requireAdmin();
 
-        $groups    = [];
+        $groups = [];
         $groupList = $this->groupStore->getWhere([], 100, 0, ['title' => 'ASC']);
 
         foreach ($groupList['items'] as $group) {
             $thisGroup = [
                 'title' => $group->getTitle(),
-                'id'    => $group->getId(),
+                'id' => $group->getId(),
             ];
-            $projectsActive   = $this->storeRegistry->get('Project')->getByGroupId($group->getId(), false);
+            $projectsActive = $this->storeRegistry->get('Project')->getByGroupId($group->getId(), false);
             $projectsArchived = $this->storeRegistry->get('Project')->getByGroupId($group->getId(), true);
 
-            $thisGroup['projects'] = \array_merge($projectsActive['items'], $projectsArchived['items']);
-            $groups[]              = $thisGroup;
+            $thisGroup['projects'] = array_merge($projectsActive['items'], $projectsArchived['items']);
+            $groups[] = $thisGroup;
         }
 
         $this->layout->title = Lang::get('group_projects');
-        $this->view->groups  = $groups;
-        $this->view->user    = $this->getUser();
+        $this->view->groups = $groups;
+        $this->view->user = $this->getUser();
     }
 
     /**
@@ -67,23 +72,23 @@ class GroupController extends WebController
      *
      * @return Response
      *
-     * @throws \PHPCensor\Common\Exception\InvalidArgumentException
-     * @throws \PHPCensor\Common\Exception\RuntimeException
-     * @throws \PHPCensor\Exception\HttpException
+     * @throws InvalidArgumentException
+     * @throws RuntimeException
+     * @throws HttpException
      */
     public function edit(?int $groupId = null)
     {
         $this->requireAdmin();
 
-        if (!\is_null($groupId)) {
+        if (null !== $groupId) {
             $group = $this->groupStore->getById($groupId);
         } else {
             $group = new ProjectGroup($this->storeRegistry);
         }
 
-        if ($this->request->getMethod() === 'POST') {
+        if ('POST' === $this->request->getMethod()) {
             $group->setTitle($this->getParam('title'));
-            if (\is_null($groupId)) {
+            if (null === $groupId) {
                 /** @var User $user */
                 $user = $this->getUser();
 
@@ -99,7 +104,7 @@ class GroupController extends WebController
         $form = new Form();
 
         $form->setMethod('POST');
-        $form->setAction(APP_URL . 'group/edit' . (!\is_null($groupId) ? '/' . $groupId : ''));
+        $form->setAction(APP_URL . 'group/edit' . (null !== $groupId ? '/' . $groupId : ''));
 
         $form->addField(new Csrf($this->session, 'group_form'));
 
@@ -122,9 +127,9 @@ class GroupController extends WebController
     /**
      * Delete a project group.
      *
-     * @throws \PHPCensor\Common\Exception\Exception
-     * @throws \PHPCensor\Common\Exception\InvalidArgumentException
-     * @throws \PHPCensor\Exception\HttpException
+     * @throws Exception
+     * @throws InvalidArgumentException
+     * @throws HttpException
      */
     public function delete(int $groupId): Response
     {

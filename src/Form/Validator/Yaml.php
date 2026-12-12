@@ -4,20 +4,19 @@ declare(strict_types=1);
 
 namespace PHPCensor\Form\Validator;
 
+use Override;
 use PHPCensor\Common\Exception\RuntimeException;
 use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Parser;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
 class Yaml implements ValidatorInterface
 {
     protected ?Parser $parser = null;
 
+    #[Override]
     public function __invoke($value): bool
     {
         try {

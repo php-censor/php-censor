@@ -1,45 +1,53 @@
 <?php
 
+declare(strict_types=1);
+
 use PhpCsFixer\Config;
+use PhpCsFixer\Finder;
 
-$finder = PhpCsFixer\Finder::create()
-    ->name('*.php')
-    ->ignoreDotFiles(true)
-    ->ignoreVCS(true)
-    ->exclude(['vendor'])
-    ->in(__DIR__)
-;
-
-$config = new Config();
-
-return $config
+return (new Config())
+    ->setRiskyAllowed(true)
     ->setRules([
-        '@PSR1'                        => true,
-        '@PSR12'                       => true,
-        'strict_param'                 => true,
-        'strict_comparison'            => true,
-        //'declare_strict_types'         => true,
-        'fully_qualified_strict_types' => true,
-        'native_function_invocation'   => ['include' => ['@internal'], 'scope' => 'all', 'strict' => true],
-        'array_syntax'                 => ['syntax' => 'short'],
-        'blank_line_before_statement'  => ['statements' => ['return', 'throw', 'break', 'continue']],
-        'general_phpdoc_tag_rename'    => ['replacements' => [
-            'inheritDocs' => 'inheritDoc',
-            'inheritdocs' => 'inheritDoc',
-            'inheritdoc'  => 'inheritDoc',
-        ]],
-        'no_superfluous_phpdoc_tags' => [
-            'allow_mixed'         => true,
-            'allow_unused_params' => true,
+        '@auto' => true,
+        '@auto:risky' => true,
+        '@PhpCsFixer' => true,
+        '@PhpCsFixer:risky' => true,
+        '@Symfony' => true,
+        '@Symfony:risky' => true,
+        '@autoPHPUnitMigration:risky' => true,
+        'php_unit_test_case_static_method_calls' => ['call_type' => 'this'],
+        'php_unit_attributes' => true,
+        'concat_space' => [
+            'spacing' => 'one',
         ],
-/*        'no_unneeded_braces' => [
-            'namespaces' => true,
-        ],*/
-        'phpdoc_types_order' => [
-            'null_adjustment' => 'always_last',
+        'declare_strict_types' => true,
+        'native_function_invocation' => false,
+        'global_namespace_import' => [
+            'import_classes' => true,
+            'import_constants' => false,
+            'import_functions' => true,
+        ],
+        'ordered_imports' => [
+            'imports_order' => ['class', 'function', 'const'],
+            'sort_algorithm' => 'alpha',
+        ],
+        'fully_qualified_strict_types' => [
+            'import_symbols' => true,
+        ],
+        'final_class' => false,
+        'final_internal_class' => false,
+        'final_public_method_for_abstract_class' => false,
+        'phpdoc_to_comment' => [
+            'ignored_tags' => [
+                'psalm-suppress',
+            ],
         ],
     ])
-    ->setIndent('    ')
-    ->setLineEnding("\n")
-    ->setFinder($finder)
-    ;
+    // 💡 by default, Fixer looks for `*.php` files excluding `./vendor/` - here, you can groom this config
+    ->setFinder(
+        (new Finder())
+            // 💡 root folder to check
+            ->in(__DIR__)
+
+    )
+;

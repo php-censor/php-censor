@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace PHPCensor\Controller;
 
 use JasonGrimes\Paginator;
+use Override;
 use PHPCensor\BuildFactory;
+use PHPCensor\Common\Exception\InvalidArgumentException;
+use PHPCensor\Common\Exception\RuntimeException;
+use PHPCensor\Exception\HttpException;
 use PHPCensor\Exception\HttpException\NotFoundException;
 use PHPCensor\Helper\Lang;
-use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\HttpFoundation\RedirectResponse;
 use PHPCensor\Model\Build;
 use PHPCensor\Model\User;
 use PHPCensor\Service\BuildService;
@@ -20,11 +21,22 @@ use PHPCensor\Store\ProjectStore;
 use PHPCensor\View;
 use PHPCensor\WebController;
 use SensioLabs\AnsiConverter\AnsiToHtmlConverter;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\HttpFoundation\Response;
+
+use function array_merge;
+use function ceil;
+use function http_build_query;
+use function ksort;
+use function opendir;
+use function readdir;
+use function str_ends_with;
+use function str_replace;
+use function str_starts_with;
+use function urldecode;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dan Cryer <dan@block8.co.uk>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
@@ -40,11 +52,12 @@ class BuildController extends WebController
 
     protected BuildFactory $buildFactory;
 
+    #[Override]
     public function init(): void
     {
         parent::init();
 
-        $this->buildStore   = $this->storeRegistry->get('Build');
+        $this->buildStore = $this->storeRegistry->get('Build');
         $this->projectStore = $this->storeRegistry->get('Project');
 
         $this->buildFactory = new BuildFactory(
@@ -65,18 +78,18 @@ class BuildController extends WebController
      * View a specific build.
      *
      * @throws NotFoundException
-     * @throws \PHPCensor\Common\Exception\RuntimeException
-     * @throws \PHPCensor\Exception\HttpException
+     * @throws RuntimeException
+     * @throws HttpException
      */
     public function view(int $buildId): void
     {
-        $page   = (int)$this->getParam('page', 1);
+        $page = (int) $this->getParam('page', 1);
         $plugin = $this->getParam('plugin', '');
-        $isNew  = $this->getParam('is_new', '');
+        $isNew = $this->getParam('is_new', '');
 
         $severity = $this->getParam('severity');
         if (null !== $severity && '' !== $severity) {
-            $severity = (int)$severity;
+            $severity = (int) $severity;
         } else {
             $severity = null;
         }
@@ -88,12 +101,12 @@ class BuildController extends WebController
         }
 
         /** @var User $user */
-        $user    = $this->getUser();
+        $user = $this->getUser();
         $perPage = $user->getFinalPerPage($this->configuration);
-        $data    = $this->getBuildData($build, $plugin, $severity, $isNew, (($page - 1) * $perPage), $perPage);
-        $pages   = ($data['errors'] === 0)
+        $data = $this->getBuildData($build, $plugin, $severity, $isNew, ($page - 1) * $perPage, $perPage);
+        $pages = (0 === $data['errors'])
             ? 1
-            : (int)\ceil($data['errors'] / $perPage);
+            : (int) ceil($data['errors'] / $perPage);
 
         if ($page > $pages) {
             $page = $pages;
@@ -102,20 +115,23 @@ class BuildController extends WebController
         /** @var BuildErrorStore $errorStore */
         $errorStore = $this->storeRegistry->get('BuildError');
 
-        $this->view->uiPlugins   = $this->getUiPlugins();
-        $this->view->build       = $build;
-        $this->view->data        = $data;
-        $this->view->environment = $this->storeRegistry->get('Environment')->getById((int)$build->getEnvironmentId());
+        $this->view->uiPlugins = $this->getUiPlugins();
+        $this->view->build = $build;
+        // `data` is a view variable (used as $data in the template) assigned through View::__set();
+        // Psalm sees the protected View::$data property and cannot infer the magic setter call.
+        /** @psalm-suppress InaccessibleProperty */
+        $this->view->data = $data;
+        $this->view->environment = $this->storeRegistry->get('Environment')->getById((int) $build->getEnvironmentId());
 
-        $this->view->plugin     = \urldecode((string) $plugin);
-        $this->view->plugins    = $errorStore->getKnownPlugins($buildId, $severity, $isNew);
-        $this->view->severity   = \urldecode(null !== $severity ? (string)$severity : '');
+        $this->view->plugin = urldecode((string) $plugin);
+        $this->view->plugins = $errorStore->getKnownPlugins($buildId, $severity, $isNew);
+        $this->view->severity = urldecode(null !== $severity ? (string) $severity : '');
         $this->view->severities = $errorStore->getKnownSeverities($buildId, $plugin, $isNew);
-        $this->view->isNew      = \urldecode((string) $isNew);
-        $this->view->isNews     = ['only_new', 'only_old'];
+        $this->view->isNew = urldecode((string) $isNew);
+        $this->view->isNews = ['only_new', 'only_old'];
 
-        $this->view->page      = $page;
-        $this->view->perPage   = $perPage;
+        $this->view->page = $page;
+        $this->view->perPage = $perPage;
         $this->view->paginator = $this->getPaginatorHtml(
             $buildId,
             $plugin,
@@ -151,15 +167,15 @@ class BuildController extends WebController
                 break;
         }
 
-        $rebuild     = Lang::get('rebuild_now');
+        $rebuild = Lang::get('rebuild_now');
         $rebuildLink = APP_URL . 'build/rebuild/' . $build->getId();
 
         $rebuildDebug = Lang::get('rebuild_now_debug');
 
-        $delete     = Lang::get('delete_build');
+        $delete = Lang::get('delete_build');
         $deleteLink = APP_URL . 'build/delete/' . $build->getId();
 
-        $project = $this->storeRegistry->get('Project')->getById((int)$build->getProjectId());
+        $project = $this->storeRegistry->get('Project')->getById((int) $build->getProjectId());
 
         $actions = '';
         if (!$project->getArchived()) {
@@ -181,12 +197,12 @@ class BuildController extends WebController
      */
     protected function getUiPlugins(): array
     {
-        $rtn  = [];
+        $rtn = [];
         $path = PUBLIC_DIR . 'assets/js/build-plugins/';
-        $dir  = \opendir($path);
+        $dir = opendir($path);
 
-        while ($item = \readdir($dir)) {
-            if (\str_starts_with($item, '.') || !\str_ends_with($item, '.js')) {
+        while ($item = readdir($dir)) {
+            if (str_starts_with($item, '.') || !str_ends_with($item, '.js')) {
                 continue;
             }
 
@@ -199,9 +215,9 @@ class BuildController extends WebController
     /**
      * Get build data from database and json encode it.
      *
-     * @throws \PHPCensor\Common\Exception\InvalidArgumentException
-     * @throws \PHPCensor\Common\Exception\RuntimeException
-     * @throws \PHPCensor\Exception\HttpException
+     * @throws InvalidArgumentException
+     * @throws RuntimeException
+     * @throws HttpException
      */
     protected function getBuildData(
         Build $build,
@@ -209,21 +225,21 @@ class BuildController extends WebController
         ?int $severity,
         string $isNew,
         int $start = 0,
-        int $perPage = 10
+        int $perPage = 10,
     ): array {
-        $data                = [];
-        $data['status']      = (int)$build->getStatus();
-        $data['log']         = $this->cleanLog((string)$build->getLog());
+        $data = [];
+        $data['status'] = (int) $build->getStatus();
+        $data['log'] = $this->cleanLog((string) $build->getLog());
 
-        $data['create_date'] = !\is_null($build->getCreateDate())
+        $data['create_date'] = null !== $build->getCreateDate()
             ? $build->getCreateDate()->format('Y-m-d H:i:s')
             : null;
 
-        $data['start_date'] = !\is_null($build->getStartDate())
+        $data['start_date'] = null !== $build->getStartDate()
             ? $build->getStartDate()->format('Y-m-d H:i:s')
             : null;
 
-        $data['finish_date'] = !\is_null($build->getFinishDate())
+        $data['finish_date'] = null !== $build->getFinishDate()
             ? $build->getFinishDate()->format('Y-m-d H:i:s')
             : null;
 
@@ -231,15 +247,15 @@ class BuildController extends WebController
 
         /** @var BuildErrorStore $errorStore */
         $errorStore = $this->storeRegistry->get('BuildError');
-        $errors     = $errorStore->getByBuildId($build->getId(), $perPage, $start, $plugin, $severity, $isNew);
+        $errors = $errorStore->getByBuildId($build->getId(), $perPage, $start, $plugin, $severity, $isNew);
 
-        $errorView         = new View('Build/errors');
-        $errorView->build  = $build;
+        $errorView = new View('Build/errors');
+        $errorView->build = $build;
         $errorView->errors = $errors['items'];
 
-        $data['errors']       = $build->getTotalErrorsCount($plugin, $severity, $isNew);
-        $data['errors_total'] = (int)$build->getErrorsTotal();
-        $data['error_html']   = $errorView->render();
+        $data['errors'] = $build->getTotalErrorsCount($plugin, $severity, $isNew);
+        $data['errors_total'] = (int) $build->getErrorsTotal();
+        $data['error_html'] = $errorView->render();
 
         return $data;
     }
@@ -251,12 +267,12 @@ class BuildController extends WebController
         string $isNew,
         int $total,
         int $perPage,
-        int $page
+        int $page,
     ): string {
         $view = new View('pagination');
 
         $urlPattern = APP_URL . 'build/view/' . $buildId;
-        $params     = [];
+        $params = [];
         if (!empty($plugin)) {
             $params['plugin'] = $plugin;
         }
@@ -269,10 +285,10 @@ class BuildController extends WebController
             $params['is_new'] = $isNew;
         }
 
-        $urlPattern = $urlPattern . '?' . \str_replace(
+        $urlPattern = $urlPattern . '?' . str_replace(
             '%28%3Anum%29',
             '(:num)',
-            \http_build_query(\array_merge($params, ['page' => '(:num)']))
+            http_build_query(array_merge($params, ['page' => '(:num)']))
         ) . '#errors';
         $view->paginator = new Paginator($total, $perPage, $page, $urlPattern);
 
@@ -283,19 +299,19 @@ class BuildController extends WebController
      * Create a build using an existing build as a template:
      *
      * @throws NotFoundException
-     * @throws \PHPCensor\Common\Exception\RuntimeException
-     * @throws \PHPCensor\Exception\HttpException
+     * @throws RuntimeException
+     * @throws HttpException
      */
     public function rebuild(int $buildId): Response
     {
         $copy = $this->buildFactory->getBuildById($buildId);
-        $project = $this->storeRegistry->get('Project')->getById((int)$copy->getProjectId());
+        $project = $this->storeRegistry->get('Project')->getById((int) $copy->getProjectId());
 
         if (!$copy || $project->getArchived()) {
             throw new NotFoundException(Lang::get('build_x_not_found', $buildId));
         }
 
-        $debug = (bool)$this->getParam('debug', false);
+        $debug = (bool) $this->getParam('debug', false);
 
         if ($debug && $this->currentUserIsAdmin()) {
             $copy->addExtraValue('debug', true);
@@ -309,15 +325,15 @@ class BuildController extends WebController
             $this->session->set('global_error', Lang::get('add_to_queue_failed'));
         }
 
-        return new RedirectResponse(APP_URL.'build/view/' . $build->getId());
+        return new RedirectResponse(APP_URL . 'build/view/' . $build->getId());
     }
 
     /**
      * Delete a build.
      *
      * @throws NotFoundException
-     * @throws \PHPCensor\Common\Exception\RuntimeException
-     * @throws \PHPCensor\Exception\HttpException
+     * @throws RuntimeException
+     * @throws HttpException
      */
     public function delete(int $buildId): Response
     {
@@ -330,7 +346,7 @@ class BuildController extends WebController
 
         $this->buildService->deleteBuild($build);
 
-        return new RedirectResponse(APP_URL.'project/view/' . $build->getProjectId());
+        return new RedirectResponse(APP_URL . 'project/view/' . $build->getProjectId());
     }
 
     /**
@@ -352,27 +368,27 @@ class BuildController extends WebController
 
         /** @var Build $build */
         foreach ($builds['items'] as $build) {
-            $header        = new View('Build/header-row');
+            $header = new View('Build/header-row');
             $header->build = $build;
 
             $rtn['items'][$build->getId()]['header_row'] = $header->render();
         }
 
-        \ksort($rtn['items']);
+        ksort($rtn['items']);
 
         return $rtn;
     }
 
     public function ajaxData(int $buildId): Response
     {
-        $page    = (int)$this->getParam('page', 1);
-        $perPage = (int)$this->getParam('per_page', 10);
-        $plugin  = $this->getParam('plugin');
-        $isNew   = $this->getParam('is_new');
+        $page = (int) $this->getParam('page', 1);
+        $perPage = (int) $this->getParam('per_page', 10);
+        $plugin = $this->getParam('plugin');
+        $isNew = $this->getParam('is_new');
 
         $severity = $this->getParam('severity');
         if (null !== $severity && '' !== $severity) {
-            $severity = (int)$severity;
+            $severity = (int) $severity;
         } else {
             $severity = null;
         }
@@ -392,7 +408,7 @@ class BuildController extends WebController
             $plugin,
             $severity,
             $isNew,
-            (($page - 1) * $perPage),
+            ($page - 1) * $perPage,
             $perPage
         );
 
@@ -413,10 +429,10 @@ class BuildController extends WebController
 
     public function ajaxMeta(int $buildId): Response
     {
-        $build     = $this->buildFactory->getBuildById($buildId);
-        $key       = $this->getParam('key');
-        $numBuilds = (int)$this->getParam('num_builds', 1);
-        $data      = [];
+        $build = $this->buildFactory->getBuildById($buildId);
+        $key = $this->getParam('key');
+        $numBuilds = (int) $this->getParam('num_builds', 1);
+        $data = [];
 
         if ($key && $build) {
             $data = $this->buildStore->getMeta($key, $build->getProjectId(), $buildId, $build->getBranch(), $numBuilds);

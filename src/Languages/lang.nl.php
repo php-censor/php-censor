@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'language_name' => 'Nederlands',
     'language' => 'Taal',
@@ -35,7 +37,6 @@ PHP Censor',
     'login' => 'Login / Email Address',
     'password' => 'Wachtwoord',
     'log_in' => 'Log in',
-
 
     // Top Nav
     'toggle_navigation' => 'Wissel Navigatie',
@@ -91,7 +92,7 @@ van je gekozen source code hosting platform',
     'gitlab' => 'GitLab',
     'git' => 'Git',
     'local' => 'Lokaal pad',
-    'hg'    => 'Mercurial',
+    'hg' => 'Mercurial',
 
     'where_hosted' => 'Waar wordt je project gehost?',
     'choose_github' => 'Selecteer een GitHub repository:',
@@ -149,7 +150,6 @@ Services</a> sectie van je Bitbucket repository toegevoegd worden.',
     'build_x_not_found' => 'Build met ID %d bestaat niet.',
     'build_n' => 'Build %d',
     'rebuild_now' => 'Rebuild nu',
-
 
     'committed_by_x' => 'Committed door %s',
     'commit_id_x' => 'Commit: %s',

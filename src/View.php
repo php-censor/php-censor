@@ -6,10 +6,13 @@ namespace PHPCensor;
 
 use PHPCensor\Common\Exception\RuntimeException;
 
+use function extract;
+use function file_exists;
+use function ob_end_clean;
+use function ob_get_contents;
+use function ob_start;
+
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dan Cryer <dan@block8.co.uk>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
@@ -35,14 +38,14 @@ class View
 
     protected static function getViewFile(string $file, ?string $path = null): string
     {
-        $viewPath = \is_null($path) ? (SRC_DIR . 'View/') : $path;
+        $viewPath = $path ?? (SRC_DIR . 'View/');
 
         return $viewPath . $file . '.' . static::$extension;
     }
 
     public static function exists(string $file, ?string $path = null): bool
     {
-        if (!\file_exists(self::getViewFile($file, $path))) {
+        if (!file_exists(self::getViewFile($file, $path))) {
             return false;
         }
 
@@ -54,9 +57,6 @@ class View
         return isset($this->data[$key]);
     }
 
-    /**
-     * @return mixed
-     */
     public function __get(string $key)
     {
         return $this->data[$key];
@@ -69,14 +69,16 @@ class View
 
     public function render(): string
     {
-        \extract($this->data);
+        // The view data is intentionally extracted into the template scope; this is the templating contract.
+        /** @psalm-suppress TaintedInput */
+        extract($this->data);
 
-        \ob_start();
+        ob_start();
 
-        require($this->viewFile);
+        require $this->viewFile;
 
-        $html = \ob_get_contents();
-        \ob_end_clean();
+        $html = ob_get_contents();
+        ob_end_clean();
 
         return $html;
     }

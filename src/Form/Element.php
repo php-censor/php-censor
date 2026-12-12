@@ -6,10 +6,12 @@ namespace PHPCensor\Form;
 
 use PHPCensor\View;
 
+use function end;
+use function explode;
+use function preg_replace;
+use function strtolower;
+
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dan Cryer <dan@block8.co.uk>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
@@ -29,7 +31,7 @@ abstract class Element
 
     public function __construct(?string $name = null)
     {
-        if (!\is_null($name)) {
+        if (null !== $name) {
             $this->setName($name);
         }
     }
@@ -41,7 +43,7 @@ abstract class Element
 
     public function setName(string $name): self
     {
-        $this->name = \strtolower(\preg_replace('/([^a-zA-Z0-9_\-%])/', '', $name));
+        $this->name = strtolower(preg_replace('/([^a-zA-Z0-9_\-%])/', '', $name));
 
         return $this;
     }
@@ -96,7 +98,7 @@ abstract class Element
         return $this;
     }
 
-    public function setParent(Element $parent): self
+    public function setParent(self $parent): self
     {
         $this->parent = $parent;
 
@@ -105,19 +107,19 @@ abstract class Element
 
     public function render(?string $viewFile = null): string
     {
-        if (\is_null($viewFile)) {
-            $class    = \explode('\\', \get_called_class());
-            $viewFile = \end($class);
+        if (null === $viewFile) {
+            $class = explode('\\', static::class);
+            $viewFile = end($class);
         }
 
         $view = new View('Form/' . $viewFile);
 
-        $view->name           = $this->getName();
-        $view->id             = $this->getId();
-        $view->label          = $this->getLabel();
-        $view->class          = $this->getClass();
+        $view->name = $this->getName();
+        $view->id = $this->getId();
+        $view->label = $this->getLabel();
+        $view->class = $this->getClass();
         $view->containerClass = $this->getContainerClass();
-        $view->parent         = $this->parent;
+        $view->parent = $this->parent;
 
         $this->onPreRender($view);
 

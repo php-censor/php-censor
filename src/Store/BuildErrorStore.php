@@ -8,13 +8,12 @@ use Exception;
 use PDO;
 use PHPCensor\Exception\HttpException;
 use PHPCensor\Model\BuildError;
-use PHPCensor\Model\BuildMeta;
 use PHPCensor\Store;
 
+use function array_map;
+use function count;
+
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dan Cryer <dan@block8.co.uk>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
@@ -31,7 +30,7 @@ class BuildErrorStore extends Store
      */
     public function getByBuildId(int $buildId, ?int $limit = null, int $offset = 0, ?string $plugin = null, ?int $severity = null, ?string $isNew = null): array
     {
-        if (\is_null($buildId)) {
+        if (null === $buildId) {
             throw new HttpException('Value passed to ' . __FUNCTION__ . ' cannot be null.');
         }
 
@@ -68,21 +67,21 @@ class BuildErrorStore extends Store
             $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
         }
         if ($offset) {
-            $stmt->bindValue(':offset', (int)$offset, PDO::PARAM_INT);
+            $stmt->bindValue(':offset', (int) $offset, PDO::PARAM_INT);
         }
 
         if ($stmt->execute()) {
             $res = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
             $map = fn ($item) => new BuildError($this->storeRegistry, $item);
-            $rtn = \array_map($map, $res);
+            $rtn = array_map($map, $res);
 
-            $count = \count($rtn);
+            $count = count($rtn);
 
             return ['items' => $rtn, 'count' => $count];
-        } else {
-            return ['items' => [], 'count' => 0];
         }
+
+        return ['items' => [], 'count' => 0];
     }
 
     /**
@@ -123,10 +122,10 @@ class BuildErrorStore extends Store
         if ($stmt->execute()) {
             $res = $stmt->fetch(PDO::FETCH_ASSOC);
 
-            return (int)$res['total'];
-        } else {
-            return 0;
+            return (int) $res['total'];
         }
+
+        return 0;
     }
 
     public function getKnownPlugins(int $buildId, ?int $severity = null, ?string $isNew = null): array
@@ -151,12 +150,12 @@ class BuildErrorStore extends Store
 
         if ($stmt->execute()) {
             $res = $stmt->fetchAll(PDO::FETCH_ASSOC);
-            $map = fn ($item) => $item['plugin'];
+            $map = static fn ($item) => $item['plugin'];
 
-            return \array_map($map, $res);
-        } else {
-            return [];
+            return array_map($map, $res);
         }
+
+        return [];
     }
 
     public function getKnownSeverities(int $buildId, ?string $plugin = null, ?string $isNew = null): array
@@ -181,12 +180,12 @@ class BuildErrorStore extends Store
 
         if ($stmt->execute()) {
             $res = $stmt->fetchAll(PDO::FETCH_ASSOC);
-            $map = fn ($item) => (int)$item['severity'];
+            $map = static fn ($item) => (int) $item['severity'];
 
-            return \array_map($map, $res);
-        } else {
-            return [];
+            return array_map($map, $res);
         }
+
+        return [];
     }
 
     /**
@@ -201,7 +200,6 @@ class BuildErrorStore extends Store
                 LEFT JOIN {{builds}} AS b ON be.build_id = b.id
                 WHERE be.hash = :hash AND b.project_id = :project';
 
-
         $stmt = $this->databaseManager->getConnection('read')->prepare($query);
 
         $stmt->bindValue(':project', $projectId);
@@ -210,7 +208,7 @@ class BuildErrorStore extends Store
         if ($stmt->execute()) {
             $res = $stmt->fetch(PDO::FETCH_ASSOC);
 
-            return (0 === (int)$res['total']);
+            return 0 === (int) $res['total'];
         }
 
         return true;

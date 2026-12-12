@@ -1,75 +1,86 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PHPCensor\Model\Build;
 
-use Exception;
+use Override;
 use PHPCensor\Builder;
 use PHPCensor\Common\Exception\RuntimeException;
 use PHPCensor\Model\Build;
+use Throwable;
+
+use function chmod;
+use function dirname;
+use function escapeshellarg;
+use function file_put_contents;
+use function in_array;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
 class BitbucketServerBuild extends GitBuild
 {
     public static array $pullrequestTriggersToSources = [
-        'pr:opened'   => Build::SOURCE_WEBHOOK_PULL_REQUEST_CREATED,
-        'pr:updated'  => Build::SOURCE_WEBHOOK_PULL_REQUEST_UPDATED,
+        'pr:opened' => Build::SOURCE_WEBHOOK_PULL_REQUEST_CREATED,
+        'pr:updated' => Build::SOURCE_WEBHOOK_PULL_REQUEST_UPDATED,
         'pr:approved' => Build::SOURCE_WEBHOOK_PULL_REQUEST_APPROVED,
-        'pr:merged'   => Build::SOURCE_WEBHOOK_PULL_REQUEST_MERGED,
+        'pr:merged' => Build::SOURCE_WEBHOOK_PULL_REQUEST_MERGED,
     ];
 
     /**
-     * Get link to commit from another source (i.e. BitBucket)
+     * Get link to commit from another source (i.e. BitBucket).
      *
      * @return string
      */
+    #[Override]
     public function getCommitLink()
     {
         return $this->getProject()->getReference() . '/commits/' . $this->getCommitId();
     }
 
     /**
-     * Get link to branch from another source (i.e. BitBucket)
+     * Get link to branch from another source (i.e. BitBucket).
      *
      * @return string
      */
+    #[Override]
     public function getBranchLink()
     {
         return $this->getProject()->getReference() . '/src/?at=' . $this->getBranch();
     }
 
     /**
-     * Get link to remote branch (from pull request) from another source (i.e. BitBucket)
+     * Get link to remote branch (from pull request) from another source (i.e. BitBucket).
      *
      * @return string
      */
+    #[Override]
     public function getRemoteBranchLink()
     {
-        $remoteBranch    = $this->getExtra('remote_branch');
+        $remoteBranch = $this->getExtra('remote_branch');
         $remoteReference = $this->getExtra('remote_reference');
 
         return $this->getProject()->getReference() . $remoteReference . '/src/?at=' . $remoteBranch;
     }
 
     /**
-     * Get link to tag from another source (i.e. BitBucket)
+     * Get link to tag from another source (i.e. BitBucket).
      *
      * @return string
      */
+    #[Override]
     public function getTagLink()
     {
         return $this->getProject()->getReference() . '/src/?at=' . $this->getTag();
     }
 
     /**
-     * Send status updates to any relevant third parties (i.e. Bitbucket)
+     * Send status updates to any relevant third parties (i.e. Bitbucket).
      *
-     * @return boolean
+     * @return bool
      */
+    #[Override]
     public function sendStatusPostback()
     {
         // Just do success.  Will have to build a webhook in
@@ -82,6 +93,7 @@ class BitbucketServerBuild extends GitBuild
      *
      * @return string
      */
+    #[Override]
     protected function getCloneUrl()
     {
         return $this->getProject()->getReference() . '.git';
@@ -92,11 +104,12 @@ class BitbucketServerBuild extends GitBuild
      *
      * @return string|null
      */
+    #[Override]
     public function getFileLinkTemplate()
     {
         $reference = $this->getProject()->getReference();
 
-        if (\in_array($this->getSource(), Build::$pullRequestSources, true)) {
+        if (in_array($this->getSource(), Build::$pullRequestSources, true)) {
             $reference = $this->getExtra('remote_reference');
         }
 
@@ -107,32 +120,30 @@ class BitbucketServerBuild extends GitBuild
         return $link . '#{BASEFILE}-{LINE}';
     }
 
-    /**
-     * @inheritDoc
-     */
+    #[Override]
     protected function postCloneSetup(Builder $builder, $cloneTo, ?array $extra = null)
     {
-        $success             = true;
+        $success = true;
         $skipGitFinalization = false;
 
         try {
-            if (\in_array($this->getSource(), Build::$pullRequestSources, true)) {
+            if (in_array($this->getSource(), Build::$pullRequestSources, true)) {
                 $diff = $this->getPullRequestDiff($builder, $cloneTo, $extra['remote_branch']);
 
                 $diffFile = $this->writeDiff($builder->buildPath, $diff);
 
                 $cmd = 'cd %s && git checkout -b php-censor/' . $this->getId();
 
-                $success = $builder->executeCommand($cmd, \escapeshellarg($cloneTo));
+                $success = $builder->executeCommand($cmd, escapeshellarg($cloneTo));
 
                 if ($success) {
                     $applyCmd = 'git apply %s';
-                    $success  = $builder->executeCommand($applyCmd, \escapeshellarg($diffFile));
+                    $success = $builder->executeCommand($applyCmd, escapeshellarg($diffFile));
                 }
 
                 $skipGitFinalization = true;
             }
-        } catch (\Throwable) {
+        } catch (Throwable) {
             $success = false;
         }
 
@@ -144,18 +155,18 @@ class BitbucketServerBuild extends GitBuild
     }
 
     /**
-     * Create request patch with diff
+     * Create request patch with diff.
      *
      * @param string $cloneTo
      * @param string $targetBranch
      */
     protected function getPullRequestDiff(Builder $builder, $cloneTo, $targetBranch)
     {
-        $cmd     = 'cd %s && git diff %s';
+        $cmd = 'cd %s && git diff %s';
         $success = $builder->executeCommand(
             $cmd,
-            \escapeshellarg($cloneTo),
-            \escapeshellarg($targetBranch)
+            escapeshellarg($cloneTo),
+            escapeshellarg($targetBranch)
         );
 
         if ($success) {
@@ -175,11 +186,11 @@ class BitbucketServerBuild extends GitBuild
      */
     protected function writeDiff($cloneTo, $diff)
     {
-        $filePath = \dirname($cloneTo . '/temp');
+        $filePath = dirname($cloneTo . '/temp');
         $diffFile = $filePath . '.patch';
 
-        \file_put_contents($diffFile, $diff);
-        \chmod($diffFile, 0600);
+        file_put_contents($diffFile, $diff);
+        chmod($diffFile, 0o600);
 
         return $diffFile;
     }

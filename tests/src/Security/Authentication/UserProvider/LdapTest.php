@@ -4,32 +4,39 @@ declare(strict_types=1);
 
 namespace Tests\PHPCensor\Security\Authentication\UserProvider;
 
+use Override;
 use PHPCensor\Common\Application\ConfigurationInterface;
 use PHPCensor\DatabaseManager;
 use PHPCensor\Model\User;
 use PHPCensor\Security\Authentication\UserProvider\Ldap;
 use PHPCensor\StoreRegistry;
+use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
+use TypeError;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
+ * @internal
  */
+#[CoversNothing]
 class LdapTest extends TestCase
 {
     private StoreRegistry $storeRegistry;
 
+    #[Override]
     protected function setUp(): void
     {
-        $configuration   = $this->createStub(ConfigurationInterface::class);
+        $configuration = $this->createStub(ConfigurationInterface::class);
         $databaseManager = $this
             ->getStubBuilder(DatabaseManager::class)
             ->setConstructorArgs([$configuration])
-            ->getStub();
+            ->getStub()
+        ;
         $this->storeRegistry = $this
             ->getStubBuilder(StoreRegistry::class)
             ->setConstructorArgs([$databaseManager])
-            ->getStub();
+            ->getStub()
+        ;
     }
 
     /**
@@ -55,13 +62,13 @@ class LdapTest extends TestCase
     public function testEmptyPasswordIsRefusedBeforeAnyLdapCall(): void
     {
         // An empty password is an unauthenticated LDAP bind, which most servers accept.
-        self::assertFalse($this->provider()->verifyPassword($this->user(), ''));
+        $this->assertFalse($this->provider()->verifyPassword($this->user(), ''));
     }
 
-    #[\PHPUnit\Framework\Attributes\RequiresPhpExtension('ldap')]
+    #[RequiresPhpExtension('ldap')]
     public function testNonEmptyPasswordReachesLdap(): void
     {
-        $this->expectException(\TypeError::class);
+        $this->expectException(TypeError::class);
 
         $this->provider()->verifyPassword($this->user(), 'secret');
     }

@@ -1,19 +1,25 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PHPCensor\Plugin;
 
+use Override;
+use PHPCensor\Common\Exception\RuntimeException;
 use PHPCensor\Exception\HttpException;
 use PHPCensor\Helper\Email as EmailHelper;
 use PHPCensor\Plugin;
 use PHPCensor\View;
 use Psr\Log\LogLevel;
-use PHPCensor\Common\Exception\RuntimeException;
+
+use function array_unique;
+use function count;
+use function implode;
+use function is_array;
+use function sprintf;
 
 /**
  * Email Plugin - Provides simple email capability.
- *
- * @package    PHP Censor
- * @subpackage Application
  *
  * @author Steve Brazier <meadsteve@gmail.com>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
@@ -23,6 +29,7 @@ class EmailNotify extends Plugin
     /**
      * @return string
      */
+    #[Override]
     public static function pluginName()
     {
         return 'email_notify';
@@ -35,56 +42,57 @@ class EmailNotify extends Plugin
      *
      * @throws HttpException
      */
+    #[Override]
     public function execute()
     {
         $addresses = $this->getEmailAddresses();
 
         // Without some email addresses in the yml file then we
         // can't do anything.
-        if (\count($addresses) === 0) {
+        if (0 === count($addresses)) {
             return false;
         }
 
-        $buildStatus  = $this->build->isSuccessful() ? "Passing Build" : "Failing Build";
-        $projectName  = $this->build->getProject()->getTitle();
+        $buildStatus = $this->build->isSuccessful() ? 'Passing Build' : 'Failing Build';
+        $projectName = $this->build->getProject()->getTitle();
 
         try {
             $view = $this->getMailTemplate();
         } catch (RuntimeException) {
             $this->builder->log(
-                \sprintf('Unknown mail template "%s", falling back to default.', $this->options['template']),
+                sprintf('Unknown mail template "%s", falling back to default.', $this->options['template']),
                 LogLevel::WARNING
             );
             $view = $this->getDefaultMailTemplate();
         }
 
-        $view->build   = $this->build;
+        $view->build = $this->build;
         $view->project = $this->build->getProject();
 
-        $layout          = new View('Email/layout');
-        $layout->build   = $this->build;
+        $layout = new View('Email/layout');
+        $layout->build = $this->build;
         $layout->project = $this->build->getProject();
         $layout->content = $view->render();
-        $body            = $layout->render();
+        $body = $layout->render();
 
         $sendFailures = $this->sendSeparateEmails(
             $addresses,
-            \sprintf("PHP Censor - %s - %s", $projectName, $buildStatus),
+            sprintf('PHP Censor - %s - %s', $projectName, $buildStatus),
             $body
         );
 
         // This is a success if we've not failed to send anything.
-        $this->builder->log(\sprintf('%d emails sent.', (\count($addresses) - $sendFailures)));
-        $this->builder->log(\sprintf('%d emails failed to send.', $sendFailures));
+        $this->builder->log(sprintf('%d emails sent.', count($addresses) - $sendFailures));
+        $this->builder->log(sprintf('%d emails failed to send.', $sendFailures));
 
-        return ($sendFailures === 0);
+        return 0 === $sendFailures;
     }
 
     /**
-     * @param string $toAddress Single address to send to
+     * @param string   $toAddress Single address to send to
      * @param string[] $ccList
-     * @param string $subject Email subject
-     * @param string $body Email body
+     * @param string   $subject   Email subject
+     * @param string   $body      Email body
      *
      * @return int
      */
@@ -97,7 +105,7 @@ class EmailNotify extends Plugin
         $email->setBody($this->builder->interpolate($body));
         $email->setHtml(true);
 
-        if (\is_array($ccList) && \count($ccList)) {
+        if (is_array($ccList) && count($ccList)) {
             foreach ($ccList as $address) {
                 $email->addCc($this->builder->interpolate($address), $this->builder->interpolate($address));
             }
@@ -109,23 +117,23 @@ class EmailNotify extends Plugin
     /**
      * Send an email to a list of specified subjects.
      *
-     * @param array $toAddresses
-     *   List of destination addresses for message.
+     * @param array  $toAddresses
+     *                            List of destination addresses for message
      * @param string $subject
-     *   Mail subject
+     *                            Mail subject
      * @param string $body
-     *   Mail body
+     *                            Mail body
      *
      * @return int number of failed messages
      */
     public function sendSeparateEmails(array $toAddresses, $subject, $body)
     {
         $failures = 0;
-        $ccList   = $this->getCcAddresses();
+        $ccList = $this->getCcAddresses();
 
         foreach ($toAddresses as $address) {
             if (!$this->sendEmail($address, $ccList, $subject, $body)) {
-                $failures++;
+                ++$failures;
             }
         }
 
@@ -134,6 +142,7 @@ class EmailNotify extends Plugin
 
     /**
      * Get the list of email addresses to send to.
+     *
      * @return array
      */
     protected function getEmailAddresses()
@@ -141,8 +150,8 @@ class EmailNotify extends Plugin
         $addresses = [];
         $committer = $this->build->getCommitterEmail();
 
-        $this->builder->logDebug(\sprintf("Committer email: '%s'", $committer));
-        $this->builder->logDebug(\sprintf(
+        $this->builder->logDebug(sprintf("Committer email: '%s'", $committer));
+        $this->builder->logDebug(sprintf(
             "Committer option: '%s'",
             (!empty($this->options['committer']) && $this->options['committer']) ? 'true' : 'false'
         ));
@@ -153,18 +162,18 @@ class EmailNotify extends Plugin
             }
         }
 
-        $this->builder->logDebug(\sprintf(
+        $this->builder->logDebug(sprintf(
             "Addresses option: '%s'",
-            (!empty($this->options['addresses']) && \is_array($this->options['addresses'])) ? \implode(', ', $this->options['addresses']) : 'false'
+            (!empty($this->options['addresses']) && is_array($this->options['addresses'])) ? implode(', ', $this->options['addresses']) : 'false'
         ));
 
-        if (!empty($this->options['addresses']) && \is_array($this->options['addresses'])) {
+        if (!empty($this->options['addresses']) && is_array($this->options['addresses'])) {
             foreach ($this->options['addresses'] as $address) {
                 $addresses[] = $address;
             }
         }
 
-        $this->builder->logDebug(\sprintf(
+        $this->builder->logDebug(sprintf(
             "Default mailTo option: '%s'",
             !empty($this->options['default_mailto_address']) ? $this->options['default_mailto_address'] : 'false'
         ));
@@ -173,7 +182,7 @@ class EmailNotify extends Plugin
             $addresses[] = $this->options['default_mailto_address'];
         }
 
-        return \array_unique($addresses);
+        return array_unique($addresses);
     }
 
     /**

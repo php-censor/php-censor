@@ -4,16 +4,14 @@ declare(strict_types=1);
 
 namespace PHPCensor\Controller;
 
+use Override;
 use PHPCensor\BuildFactory;
-use Symfony\Component\HttpFoundation\Response;
 use PHPCensor\Store\BuildStore;
 use PHPCensor\View;
 use PHPCensor\WebController;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
 class WidgetLastBuildsController extends WebController
@@ -25,6 +23,7 @@ class WidgetLastBuildsController extends WebController
     /**
      * Initialise the controller, set up stores and services.
      */
+    #[Override]
     public function init(): void
     {
         parent::init();
@@ -38,8 +37,8 @@ class WidgetLastBuildsController extends WebController
     }
 
     /**
-    * Display dashboard.
-    */
+     * Display dashboard.
+     */
     public function index(): Response
     {
         $builds = $this->buildStore->getLatestBuilds(null, 10);
@@ -50,7 +49,7 @@ class WidgetLastBuildsController extends WebController
 
         $view = new View('WidgetLastBuilds/update');
 
-        $view->builds         = $builds;
+        $view->builds = $builds;
         $view->environmentStore = $this->storeRegistry->get('Environment');
         $this->view->timeline = $view->render();
 
@@ -68,7 +67,7 @@ class WidgetLastBuildsController extends WebController
             $build = $this->buildFactory->getBuild($build);
         }
 
-        $this->view->builds           = $builds;
+        $this->view->builds = $builds;
         $this->view->environmentStore = $this->storeRegistry->get('Environment');
 
         $response = new Response();

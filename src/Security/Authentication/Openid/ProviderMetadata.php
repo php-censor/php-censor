@@ -4,16 +4,19 @@ declare(strict_types=1);
 
 namespace PHPCensor\Security\Authentication\Openid;
 
-/**
- * @package    PHP Censor
- * @subpackage Application
- */
+use function in_array;
+use function is_array;
+use function is_string;
+use function parse_url;
+use function sprintf;
+use function strtolower;
+
 final readonly class ProviderMetadata
 {
     /**
      * Hosts for which plain http is tolerated (local development IdP).
      */
-    public const LOCAL_HOSTS = ['localhost', '127.0.0.1'];
+    public const array LOCAL_HOSTS = ['localhost', '127.0.0.1'];
 
     /**
      * @param string[] $tokenEndpointAuthMethods
@@ -33,18 +36,18 @@ final readonly class ProviderMetadata
      */
     public static function isSecureUrl(string $url): bool
     {
-        $parts = \parse_url($url);
-        if (!\is_array($parts)) {
+        $parts = parse_url($url);
+        if (!is_array($parts)) {
             return false;
         }
 
-        $scheme = \strtolower($parts['scheme'] ?? '');
-        $host   = \strtolower($parts['host'] ?? '');
+        $scheme = strtolower($parts['scheme'] ?? '');
+        $host = strtolower($parts['host'] ?? '');
         if ('' === $host) {
             return false;
         }
 
-        return 'https' === $scheme || ('http' === $scheme && \in_array($host, self::LOCAL_HOSTS, true));
+        return 'https' === $scheme || ('http' === $scheme && in_array($host, self::LOCAL_HOSTS, true));
     }
 
     /**
@@ -54,7 +57,7 @@ final readonly class ProviderMetadata
      */
     public static function fromArray(array $doc): self
     {
-        if (!isset($doc['issuer']) || !\is_string($doc['issuer']) || '' === $doc['issuer']) {
+        if (!isset($doc['issuer']) || !is_string($doc['issuer']) || '' === $doc['issuer']) {
             throw new OpenidException('Discovery document: "issuer" is missing or invalid.');
         }
 
@@ -66,9 +69,9 @@ final readonly class ProviderMetadata
 
         $methods = [];
         $advertised = $doc['token_endpoint_auth_methods_supported'] ?? [];
-        if (\is_array($advertised)) {
+        if (is_array($advertised)) {
             foreach ($advertised as $method) {
-                if (\is_string($method)) {
+                if (is_string($method)) {
                     $methods[] = $method;
                 }
             }
@@ -88,32 +91,26 @@ final readonly class ProviderMetadata
      * @param array<array-key, mixed> $doc
      *
      * @throws OpenidException
+     *
+     * Only absolute https URLs (or http on localhost) are returned: the discovery document is served by the
+     * configured issuer and trusted, so the value is safe both as a redirect target (authorization endpoint,
+     * whose path and query belong to the IdP) and as an HTTP request target
+     *
+     * @psalm-taint-escape redirect
+     * @psalm-taint-escape url_path
+     * @psalm-taint-escape url_component
+     * @psalm-taint-escape ssrf
      */
     private static function endpoint(array $doc, string $field): string
     {
         $url = $doc[$field] ?? null;
-        if (!\is_string($url) || '' === $url) {
-            throw new OpenidException(\sprintf('Discovery document: "%s" is missing or invalid.', $field));
+        if (!is_string($url) || '' === $url) {
+            throw new OpenidException(sprintf('Discovery document: "%s" is missing or invalid.', $field));
         }
         if (!self::isSecureUrl($url)) {
-            throw new OpenidException(\sprintf(
-                'Discovery document: "%s" must be an absolute https URL (http is only allowed for localhost).',
-                $field
-            ));
+            throw new OpenidException(sprintf('Discovery document: "%s" must be an absolute https URL (http is only allowed for localhost).', $field));
         }
 
-        /**
-         * Only absolute https URLs (or http on localhost) reach this point, served by the configured issuer whose
-         * discovery document is trusted: safe as a redirect target (authorization endpoint, whose path and query
-         * belong to the IdP) and as an HTTP request target.
-         *
-         * @psalm-taint-escape redirect
-         * @psalm-taint-escape url_path
-         * @psalm-taint-escape url_component
-         * @psalm-taint-escape ssrf
-         */
-        $safeUrl = $url;
-
-        return $safeUrl;
+        return $url;
     }
 }

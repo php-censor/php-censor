@@ -8,8 +8,13 @@ use PHPCensor\Common\Exception\RuntimeException;
 use PHPCensor\DatabaseManager;
 use PHPCensor\Store\BuildStore;
 use PHPCensor\StoreRegistry;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * @internal
+ */
+#[CoversNothing]
 class StoreRegistryTest extends TestCase
 {
     public function testConstructor(): void
@@ -19,7 +24,7 @@ class StoreRegistryTest extends TestCase
 
         $storeRegistry = new StoreRegistry($databaseManager);
 
-        self::assertInstanceOf(StoreRegistry::class, $storeRegistry);
+        $this->assertInstanceOf(StoreRegistry::class, $storeRegistry);
     }
 
     public function testGetSuccess(): void
@@ -28,9 +33,9 @@ class StoreRegistryTest extends TestCase
         $databaseManager = $this->createStub(DatabaseManager::class);
 
         $storeRegistry = new StoreRegistry($databaseManager);
-        $buildStore    = $storeRegistry->get('Build');
+        $buildStore = $storeRegistry->get('Build');
 
-        self::assertInstanceOf(BuildStore::class, $buildStore);
+        $this->assertInstanceOf(BuildStore::class, $buildStore);
     }
 
     public function testGetSuccessFromCache(): void
@@ -39,11 +44,11 @@ class StoreRegistryTest extends TestCase
         $databaseManager = $this->createStub(DatabaseManager::class);
 
         $storeRegistry = new StoreRegistry($databaseManager);
-        $buildStore    = $storeRegistry->get('Build');
-        $buildStore2   = $storeRegistry->get('Build');
+        $buildStore = $storeRegistry->get('Build');
+        $buildStore2 = $storeRegistry->get('Build');
 
-        self::assertInstanceOf(BuildStore::class, $buildStore2);
-        self::assertSame($buildStore, $buildStore2);
+        $this->assertInstanceOf(BuildStore::class, $buildStore2);
+        $this->assertSame($buildStore, $buildStore2);
     }
 
     public function testGetNotFound(): void
@@ -54,6 +59,6 @@ class StoreRegistryTest extends TestCase
         $databaseManager = $this->createStub(DatabaseManager::class);
 
         $storeRegistry = new StoreRegistry($databaseManager);
-        $buildStore    = $storeRegistry->get('NotExists');
+        $buildStore = $storeRegistry->get('NotExists');
     }
 }

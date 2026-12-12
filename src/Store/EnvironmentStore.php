@@ -7,14 +7,13 @@ namespace PHPCensor\Store;
 use Exception;
 use PDO;
 use PHPCensor\Exception\HttpException;
-use PHPCensor\Model\Build;
 use PHPCensor\Model\Environment;
 use PHPCensor\Store;
 
+use function array_map;
+use function count;
+
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
 class EnvironmentStore extends Store
@@ -30,12 +29,12 @@ class EnvironmentStore extends Store
      */
     public function getByNameAndProjectId(string $name, int $projectId, string $useConnection = 'read'): ?Environment
     {
-        if (\is_null($name)) {
+        if (null === $name) {
             throw new HttpException('Value passed to ' . __FUNCTION__ . ' cannot be null.');
         }
 
         $query = 'SELECT * FROM {{' . $this->tableName . '}} WHERE {{name}} = :name AND {{project_id}} = :project_id LIMIT 1';
-        $stmt  = $this->databaseManager->getConnection($useConnection)->prepare($query);
+        $stmt = $this->databaseManager->getConnection($useConnection)->prepare($query);
         $stmt->bindValue(':name', $name);
         $stmt->bindValue(':project_id', $projectId);
 
@@ -55,12 +54,12 @@ class EnvironmentStore extends Store
      */
     public function getByProjectId(int $projectId, string $useConnection = 'read'): array
     {
-        if (\is_null($projectId)) {
+        if (null === $projectId) {
             throw new HttpException('Value passed to ' . __FUNCTION__ . ' cannot be null.');
         }
 
         $query = 'SELECT * FROM {{' . $this->tableName . '}} WHERE {{project_id}} = :project_id';
-        $stmt  = $this->databaseManager->getConnection($useConnection)->prepare($query);
+        $stmt = $this->databaseManager->getConnection($useConnection)->prepare($query);
 
         $stmt->bindValue(':project_id', $projectId);
 
@@ -68,13 +67,13 @@ class EnvironmentStore extends Store
             $res = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
             $map = fn ($item) => new Environment($this->storeRegistry, $item);
-            $rtn = \array_map($map, $res);
+            $rtn = array_map($map, $res);
 
-            $count = \count($rtn);
+            $count = count($rtn);
 
             return ['items' => $rtn, 'count' => $count];
-        } else {
-            return ['items' => [], 'count' => 0];
         }
+
+        return ['items' => [], 'count' => 0];
     }
 }

@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace PHPCensor\Security\Authentication\UserProvider;
 
+use Closure;
 use GuzzleHttp\Client as HttpClient;
 use Monolog\Handler\ErrorLogHandler;
 use Monolog\Logger;
+use Override;
 use PHPCensor\Model\User;
 use PHPCensor\Security\Authentication\Openid\AccessDeniedException;
 use PHPCensor\Security\Authentication\Openid\AccountResolver;
@@ -21,34 +23,45 @@ use PHPCensor\Store\UserStore;
 use PHPCensor\StoreRegistry;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
+use SensitiveParameter;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
+use Throwable;
+
+use function array_all;
+use function array_key_exists;
+use function array_values;
+use function hash_equals;
+use function is_array;
+use function is_bool;
+use function is_int;
+use function is_string;
+use function mb_substr;
+use function preg_match;
+use function preg_replace;
+use function sprintf;
+use function trim;
 
 /**
  * OpenID Connect provider (Authorization Code flow with PKCE, state and nonce).
- *
- * @package    PHP Censor
- * @subpackage Application
  */
 class Openid extends AbstractProvider implements RedirectProviderInterface
 {
     public const SESSION_PREFIX = 'php-censor-openid.';
     public const STATE_LIFETIME = 600;
 
-    private const KEY_PATTERN     = '/\A[a-z][a-z0-9_-]*\z/';
-    private const DEFAULT_SCOPES  = ['openid', 'email', 'profile'];
-    private const DEFAULT_GROUPS  = 'groups';
-    private const HTTP_TIMEOUT    = 10;
-    private const RESERVED_KEY    = 'internal';
-
-    private ?LoggerInterface $logger;
-    private ClockInterface $clock;
+    private const string KEY_PATTERN = '/\A[a-z][a-z0-9_-]*\z/';
+    private const array DEFAULT_SCOPES = ['openid', 'email', 'profile'];
+    private const string DEFAULT_GROUPS = 'groups';
+    private const int HTTP_TIMEOUT = 10;
+    private const string RESERVED_KEY = 'internal';
+    private readonly ClockInterface $clock;
 
     /**
-     * @var \Closure(?string): bool
+     * @var Closure(?string): bool
      */
-    private \Closure $isPasswordProviderKey;
+    private Closure $isPasswordProviderKey;
 
     /**
      * Never throws: the configuration is validated by checkRequirements().
@@ -56,34 +69,33 @@ class Openid extends AbstractProvider implements RedirectProviderInterface
     public function __construct(
         StoreRegistry $storeRegistry,
         string $key,
-        #[\SensitiveParameter]
+        #[SensitiveParameter]
         array $config,
         private ?Client $client = null,
         private ?AccountResolver $resolver = null,
-        ?LoggerInterface $logger = null,
+        private ?LoggerInterface $logger = null,
         ?ClockInterface $clock = null,
     ) {
         parent::__construct($storeRegistry, $key, $config);
-
-        $this->logger = $logger;
-        $this->clock  = $clock ?? new SystemClock();
+        $this->clock = $clock ?? new SystemClock();
         // Fail closed until Service injects the real checker: no account is ever linkable.
         $this->isPasswordProviderKey = static fn (?string $providerKey): bool => false;
     }
 
     /**
-     * @param \Closure(?string): bool $isPasswordProviderKey
+     * @param Closure(?string): bool $isPasswordProviderKey
      */
-    public function setPasswordProviderKeyChecker(\Closure $isPasswordProviderKey): void
+    public function setPasswordProviderKeyChecker(Closure $isPasswordProviderKey): void
     {
         $this->isPasswordProviderKey = $isPasswordProviderKey;
     }
 
+    #[Override]
     public function getLabel(): string
     {
         $label = $this->config['label'] ?? null;
 
-        return \is_string($label) && '' !== \trim($label) ? $label : $this->key;
+        return is_string($label) && '' !== trim($label) ? $label : $this->key;
     }
 
     /**
@@ -91,21 +103,22 @@ class Openid extends AbstractProvider implements RedirectProviderInterface
      *
      * @throws OpenidException
      */
+    #[Override]
     public function checkRequirements(): void
     {
-        $fail = fn (string $reason): OpenidException => new OpenidException(\sprintf('OpenID Connect provider "%s": %s', $this->safeKey(), $reason));
+        $fail = fn (string $reason): OpenidException => new OpenidException(sprintf('OpenID Connect provider "%s": %s', $this->safeKey(), $reason));
 
-        if (1 !== \preg_match(self::KEY_PATTERN, $this->key)) {
+        if (1 !== preg_match(self::KEY_PATTERN, $this->key)) {
             throw $fail('the provider key must match ^[a-z][a-z0-9_-]*$.');
         }
         if (self::RESERVED_KEY === $this->key) {
             // Users of the "internal" provider would all be considered OpenID Connect accounts and lose password login.
-            throw $fail(\sprintf('the provider key "%s" is reserved.', self::RESERVED_KEY));
+            throw $fail(sprintf('the provider key "%s" is reserved.', self::RESERVED_KEY));
         }
 
         foreach (['issuer', 'client_id', 'client_secret'] as $option) {
-            if (!\is_string($this->config[$option] ?? null) || '' === $this->config[$option]) {
-                throw $fail(\sprintf('"%s" is required.', $option));
+            if (!is_string($this->config[$option] ?? null) || '' === $this->config[$option]) {
+                throw $fail(sprintf('"%s" is required.', $option));
             }
         }
 
@@ -114,20 +127,20 @@ class Openid extends AbstractProvider implements RedirectProviderInterface
         }
 
         foreach (['scopes', 'allowed_groups', 'allowed_domains', 'admin_groups'] as $option) {
-            if (\array_key_exists($option, $this->config) && null === self::stringList($this->config[$option])) {
-                throw $fail(\sprintf('"%s" must be a list of non-empty strings.', $option));
+            if (array_key_exists($option, $this->config) && null === self::stringList($this->config[$option])) {
+                throw $fail(sprintf('"%s" must be a list of non-empty strings.', $option));
             }
         }
 
-        if (\array_key_exists('groups_claim', $this->config)
-            && (!\is_string($this->config['groups_claim']) || '' === $this->config['groups_claim'])
+        if (array_key_exists('groups_claim', $this->config)
+            && (!is_string($this->config['groups_claim']) || '' === $this->config['groups_claim'])
         ) {
             throw $fail('"groups_claim" must be a non-empty string.');
         }
 
         foreach (['allow_any_user', 'link_existing_users', 'trust_email'] as $option) {
-            if (\array_key_exists($option, $this->config) && !\is_bool($this->config[$option])) {
-                throw $fail(\sprintf('"%s" must be a boolean.', $option));
+            if (array_key_exists($option, $this->config) && !is_bool($this->config[$option])) {
+                throw $fail(sprintf('"%s" must be a boolean.', $option));
             }
         }
 
@@ -139,15 +152,17 @@ class Openid extends AbstractProvider implements RedirectProviderInterface
         }
     }
 
+    #[Override]
     public function provisionUser(?string $identifier): ?User
     {
         return null;
     }
 
+    #[Override]
     public function getAuthorizationUrl(string $redirectUri, SessionInterface $session): string
     {
-        $state        = Client::generateRandomToken();
-        $nonce        = Client::generateRandomToken();
+        $state = Client::generateRandomToken();
+        $nonce = Client::generateRandomToken();
         $codeVerifier = Client::generateRandomToken();
 
         $url = $this->client()->buildAuthorizationUrl(
@@ -159,15 +174,16 @@ class Openid extends AbstractProvider implements RedirectProviderInterface
         );
 
         $session->set($this->sessionKey(), [
-            'state'         => $state,
-            'nonce'         => $nonce,
+            'state' => $state,
+            'nonce' => $nonce,
             'code_verifier' => $codeVerifier,
-            'created_at'    => $this->clock->now()->getTimestamp(),
+            'created_at' => $this->clock->now()->getTimestamp(),
         ]);
 
         return $url;
     }
 
+    #[Override]
     public function handleCallback(Request $request, string $redirectUri, SessionInterface $session): User
     {
         // Single use: the flow state is consumed before anything else, whatever happens next.
@@ -177,16 +193,16 @@ class Openid extends AbstractProvider implements RedirectProviderInterface
         try {
             return $this->completeFlow($flow, $request->query->all(), $redirectUri);
         } catch (AccessDeniedException $e) {
-            $this->logger()->warning(\sprintf('OpenID Connect login refused: %s', $e->getMessage()));
+            $this->logger()->warning(sprintf('OpenID Connect login refused: %s', $e->getMessage()));
 
             throw $e;
         } catch (OpenidException $e) {
-            $this->logger()->error(\sprintf('OpenID Connect login failed: provider=%s reason=%s', $this->key, $e->getMessage()));
+            $this->logger()->error(sprintf('OpenID Connect login failed: provider=%s reason=%s', $this->key, $e->getMessage()));
 
             throw $e;
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             // Unknown exception types may carry anything (SQL values, emails): only the class is logged.
-            $this->logger()->error(\sprintf('OpenID Connect login failed: provider=%s reason=%s', $this->key, $e::class));
+            $this->logger()->error(sprintf('OpenID Connect login failed: provider=%s reason=%s', $this->key, $e::class));
 
             throw $e;
         }
@@ -198,36 +214,33 @@ class Openid extends AbstractProvider implements RedirectProviderInterface
      * @throws OpenidException
      */
     private function completeFlow(
-        #[\SensitiveParameter]
+        #[SensitiveParameter]
         mixed $flow,
-        #[\SensitiveParameter]
+        #[SensitiveParameter]
         array $query,
         string $redirectUri,
     ): User {
-        if (\array_key_exists('error', $query)) {
+        if (array_key_exists('error', $query)) {
             $error = $query['error'];
 
-            throw new OpenidException(\sprintf(
-                'the provider returned an error (%s).',
-                \is_string($error) && 1 === \preg_match('/\A[A-Za-z0-9_.-]{1,64}\z/', $error) ? $error : 'unprintable'
-            ));
+            throw new OpenidException(sprintf('the provider returned an error (%s).', is_string($error) && 1 === preg_match('/\A[A-Za-z0-9_.-]{1,64}\z/', $error) ? $error : 'unprintable'));
         }
 
-        if (!\is_array($flow)
+        if (!is_array($flow)
             || !self::nonEmptyString($flow['state'] ?? null)
             || !self::nonEmptyString($flow['nonce'] ?? null)
             || !self::nonEmptyString($flow['code_verifier'] ?? null)
-            || !\is_int($flow['created_at'] ?? null)
+            || !is_int($flow['created_at'] ?? null)
         ) {
             throw new OpenidException('no valid flow state in session (expired session or replayed callback).');
         }
 
         $state = $query['state'] ?? null;
-        $code  = $query['code'] ?? null;
+        $code = $query['code'] ?? null;
         if (!self::nonEmptyString($state) || !self::nonEmptyString($code)) {
             throw new OpenidException('"state" and "code" must be strings.');
         }
-        if (!\hash_equals($flow['state'], $state)) {
+        if (!hash_equals($flow['state'], $state)) {
             throw new OpenidException('state mismatch.');
         }
         $age = $this->clock->now()->getTimestamp() - $flow['created_at'];
@@ -235,17 +248,17 @@ class Openid extends AbstractProvider implements RedirectProviderInterface
             throw new OpenidException('flow state expired or created in the future.');
         }
 
-        $issuer = (string)$this->config['issuer'];
-        if (\array_key_exists('iss', $query)
-            && (!\is_string($query['iss']) || !\hash_equals($issuer, $query['iss']))
+        $issuer = (string) $this->config['issuer'];
+        if (array_key_exists('iss', $query)
+            && (!is_string($query['iss']) || !hash_equals($issuer, $query['iss']))
         ) {
             throw new OpenidException('"iss" callback parameter does not match the issuer (RFC 9207).');
         }
 
         $client = $this->client();
         $tokens = $client->exchangeCode($code, $redirectUri, $flow['code_verifier']);
-        $claims = $client->validateIdToken((string)$tokens['id_token'], $flow['nonce']);
-        $claims = $this->mergeUserInfo($client, $claims, (string)$tokens['access_token']);
+        $claims = $client->validateIdToken((string) $tokens['id_token'], $flow['nonce']);
+        $claims = $this->mergeUserInfo($client, $claims, (string) $tokens['access_token']);
 
         return $this->resolver()->resolve($claims, $issuer);
     }
@@ -262,16 +275,16 @@ class Openid extends AbstractProvider implements RedirectProviderInterface
      */
     private function mergeUserInfo(
         Client $client,
-        #[\SensitiveParameter]
+        #[SensitiveParameter]
         array $claims,
-        #[\SensitiveParameter]
+        #[SensitiveParameter]
         string $accessToken,
     ): array {
         $idTokenHasEmail = self::nonEmptyString($claims['email'] ?? null);
-        $groupsClaim     = \is_string($this->config['groups_claim'] ?? null) && '' !== $this->config['groups_claim']
+        $groupsClaim = is_string($this->config['groups_claim'] ?? null) && '' !== $this->config['groups_claim']
             ? $this->config['groups_claim']
             : self::DEFAULT_GROUPS;
-        $groupsUsed   = [] !== $this->listOption('allowed_groups') || [] !== $this->listOption('admin_groups');
+        $groupsUsed = [] !== $this->listOption('allowed_groups') || [] !== $this->listOption('admin_groups');
         $groupsNeeded = $groupsUsed && !self::isGroupsValue($claims[$groupsClaim] ?? null);
 
         if ($idTokenHasEmail && !$groupsNeeded) {
@@ -284,13 +297,13 @@ class Openid extends AbstractProvider implements RedirectProviderInterface
                 throw new OpenidException('the groups claim is missing from the ID token and the provider has no userinfo endpoint.');
             }
 
-            $this->logger()->notice(\sprintf('OpenID Connect provider=%s: claims missing from the ID token and no userinfo endpoint.', $this->key));
+            $this->logger()->notice(sprintf('OpenID Connect provider=%s: claims missing from the ID token and no userinfo endpoint.', $this->key));
 
             return $claims;
         }
 
         $userInfo = $client->fetchUserInfo($accessToken);
-        if (!\is_string($userInfo['sub'] ?? null) || !\hash_equals((string)$claims['sub'], $userInfo['sub'])) {
+        if (!is_string($userInfo['sub'] ?? null) || !hash_equals((string) $claims['sub'], $userInfo['sub'])) {
             throw new OpenidException('userinfo "sub" does not match the ID token.');
         }
 
@@ -303,7 +316,7 @@ class Openid extends AbstractProvider implements RedirectProviderInterface
         $emailSource = $idTokenHasEmail ? $claims : $userInfo;
         unset($merged['email'], $merged['email_verified']);
         foreach (['email', 'email_verified'] as $field) {
-            if (\array_key_exists($field, $emailSource)) {
+            if (array_key_exists($field, $emailSource)) {
                 $merged[$field] = $emailSource[$field];
             }
         }
@@ -322,21 +335,15 @@ class Openid extends AbstractProvider implements RedirectProviderInterface
      */
     private static function isGroupsValue(mixed $value): bool
     {
-        if (\is_string($value)) {
+        if (is_string($value)) {
             return true;
         }
 
-        if (!\is_array($value)) {
+        if (!is_array($value)) {
             return false;
         }
 
-        foreach ($value as $entry) {
-            if (!\is_string($entry)) {
-                return false;
-            }
-        }
-
-        return true;
+        return array_all($value, static fn ($entry) => is_string($entry));
     }
 
     private function client(): Client
@@ -345,9 +352,9 @@ class Openid extends AbstractProvider implements RedirectProviderInterface
             $this->checkRequirements();
 
             $this->client = new Client(
-                (string)$this->config['issuer'],
-                (string)$this->config['client_id'],
-                (string)$this->config['client_secret'],
+                (string) $this->config['issuer'],
+                (string) $this->config['client_id'],
+                (string) $this->config['client_secret'],
                 new HttpClient(['timeout' => self::HTTP_TIMEOUT]),
                 new FilesystemAdapter('openid', Client::CACHE_TTL, RUNTIME_DIR . 'cache'),
                 $this->clock,
@@ -393,7 +400,7 @@ class Openid extends AbstractProvider implements RedirectProviderInterface
      */
     private function safeKey(): string
     {
-        return (string)\preg_replace('/[^A-Za-z0-9_ -]/', '?', \mb_substr($this->key, 0, 64));
+        return (string) preg_replace('/[^A-Za-z0-9_ -]/', '?', mb_substr($this->key, 0, 64));
     }
 
     /**
@@ -409,7 +416,7 @@ class Openid extends AbstractProvider implements RedirectProviderInterface
      */
     private static function stringList(mixed $value): ?array
     {
-        if (!\is_array($value)) {
+        if (!is_array($value)) {
             return null;
         }
 
@@ -419,7 +426,7 @@ class Openid extends AbstractProvider implements RedirectProviderInterface
             }
         }
 
-        return \array_values($value);
+        return array_values($value);
     }
 
     /**
@@ -427,6 +434,6 @@ class Openid extends AbstractProvider implements RedirectProviderInterface
      */
     private static function nonEmptyString(mixed $value): bool
     {
-        return \is_string($value) && '' !== $value;
+        return is_string($value) && '' !== $value;
     }
 }

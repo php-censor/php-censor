@@ -5,26 +5,30 @@ declare(strict_types=1);
 namespace PHPCensor\Logging;
 
 use ErrorException;
-use Exception;
 use Psr\Log\LoggerInterface;
+use Throwable;
+
+use function error_get_last;
+use function error_reporting;
+use function register_shutdown_function;
+use function set_error_handler;
+use function set_exception_handler;
+use function sprintf;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
 class Handler
 {
     protected array $levels = [
-        E_WARNING           => 'Warning',
-        E_NOTICE            => 'Notice',
-        E_USER_ERROR        => 'User Error',
-        E_USER_WARNING      => 'User Warning',
-        E_USER_NOTICE       => 'User Notice',
-        E_RECOVERABLE_ERROR => 'Catchable Fatal Error',
-        E_DEPRECATED        => 'Deprecated',
-        E_USER_DEPRECATED   => 'User Deprecated',
+        \E_WARNING => 'Warning',
+        \E_NOTICE => 'Notice',
+        \E_USER_ERROR => 'User Error',
+        \E_USER_WARNING => 'User Warning',
+        \E_USER_NOTICE => 'User Notice',
+        \E_RECOVERABLE_ERROR => 'Catchable Fatal Error',
+        \E_DEPRECATED => 'Deprecated',
+        \E_USER_DEPRECATED => 'User Deprecated',
     ];
 
     public function __construct(protected ?LoggerInterface $logger = null)
@@ -35,10 +39,10 @@ class Handler
     {
         $handler = new static($logger);
 
-        \set_error_handler($handler->handleError(...));
-        \register_shutdown_function([$handler, 'handleFatalError']);
+        set_error_handler($handler->handleError(...));
+        register_shutdown_function([$handler, 'handleFatalError']);
 
-        \set_exception_handler($handler->handleException(...));
+        set_exception_handler($handler->handleException(...));
     }
 
     /**
@@ -46,27 +50,21 @@ class Handler
      */
     public function handleError(int $level, string $message, string $file, int $line): void
     {
-        if (\error_reporting() & $level) {
+        if (error_reporting() & $level) {
             $exceptionLevel = $this->levels[$level] ?? $level;
 
-            throw new ErrorException(
-                \sprintf('%s: %s in %s line %d', $exceptionLevel, $message, $file, $line),
-                0,
-                $level,
-                $file,
-                $line
-            );
+            throw new ErrorException(sprintf('%s: %s in %s line %d', $exceptionLevel, $message, $file, $line), 0, $level, $file, $line);
         }
     }
 
     public function handleFatalError(): void
     {
-        $fatalError = \error_get_last();
+        $fatalError = error_get_last();
 
         try {
-            if (\error_get_last() !== null) {
+            if (null !== error_get_last()) {
                 $error = new ErrorException(
-                    \sprintf(
+                    sprintf(
                         '%s: %s in %s line %d',
                         $fatalError['type'],
                         $fatalError['message'],
@@ -80,9 +78,9 @@ class Handler
                 );
                 $this->log($error);
             }
-        } catch (\Throwable) {
+        } catch (Throwable) {
             $error = new ErrorException(
-                \sprintf(
+                sprintf(
                     '%s: %s in %s line %d',
                     $fatalError['type'],
                     $fatalError['message'],
@@ -98,15 +96,15 @@ class Handler
         }
     }
 
-    public function handleException(\Throwable $exception): void
+    public function handleException(Throwable $exception): void
     {
         $this->log($exception);
     }
 
-    protected function log(\Throwable $exception): void
+    protected function log(Throwable $exception): void
     {
         if (null !== $this->logger) {
-            $message = \sprintf(
+            $message = sprintf(
                 '%s: %s (uncaught exception) at %s line %s',
                 $exception::class,
                 $exception->getMessage(),

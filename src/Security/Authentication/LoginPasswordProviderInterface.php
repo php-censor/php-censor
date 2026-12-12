@@ -9,9 +9,6 @@ use PHPCensor\Model\User;
 /**
  * User provider which authentication using a password.
  *
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Adirelle <adirelle@gmail.com>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */

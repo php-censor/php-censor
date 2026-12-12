@@ -10,10 +10,15 @@ use PHPCensor\Store\ProjectGroupStore;
 use Symfony\Component\Yaml\Dumper as YamlDumper;
 use Symfony\Component\Yaml\Parser as YamlParser;
 
+use function array_keys;
+use function array_search;
+use function array_shift;
+use function count;
+use function in_array;
+use function is_array;
+use function trim;
+
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dan Cryer <dan@block8.co.uk>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
@@ -56,19 +61,19 @@ class Project extends BaseProject
     public function getLatestBuild($branch, $status = null)
     {
         $criteria = [
-            'branch'     => $branch,
-            'project_id' => $this->getId()
+            'branch' => $branch,
+            'project_id' => $this->getId(),
         ];
 
         if (isset($status)) {
             $criteria['status'] = $status;
         }
 
-        $order  = ['id' => 'DESC'];
+        $order = ['id' => 'DESC'];
         $builds = $this->storeRegistry->get('Build')->getWhere($criteria, 1, 0, $order);
 
-        if (\is_array($builds['items']) && \count($builds['items'])) {
-            $latest = \array_shift($builds['items']);
+        if (is_array($builds['items']) && count($builds['items'])) {
+            $latest = array_shift($builds['items']);
 
             if (isset($latest) && $latest instanceof Build) {
                 return $latest;
@@ -88,14 +93,14 @@ class Project extends BaseProject
     public function getPreviousBuild($branch)
     {
         $criteria = [
-            'branch'     => $branch,
+            'branch' => $branch,
             'project_id' => $this->getId(),
         ];
-        $order  = ['id' => 'DESC'];
+        $order = ['id' => 'DESC'];
         $builds = $this->storeRegistry->get('Build')->getWhere($criteria, 1, 1, $order);
 
-        if (\is_array($builds['items']) && \count($builds['items'])) {
-            $previous = \array_shift($builds['items']);
+        if (is_array($builds['items']) && count($builds['items'])) {
+            $previous = array_shift($builds['items']);
 
             if (isset($previous) && $previous instanceof Build) {
                 return $previous;
@@ -113,23 +118,23 @@ class Project extends BaseProject
     public function getIcon()
     {
         switch ($this->getType()) {
-            case Project::TYPE_GITHUB:
+            case self::TYPE_GITHUB:
                 $icon = 'github';
 
                 break;
 
-            case Project::TYPE_BITBUCKET:
-            case Project::TYPE_BITBUCKET_HG:
-            case Project::TYPE_BITBUCKET_SERVER:
+            case self::TYPE_BITBUCKET:
+            case self::TYPE_BITBUCKET_HG:
+            case self::TYPE_BITBUCKET_SERVER:
                 $icon = 'bitbucket';
 
                 break;
 
-            case Project::TYPE_GIT:
-            case Project::TYPE_GITLAB:
-            case Project::TYPE_GOGS:
-            case Project::TYPE_HG:
-            case Project::TYPE_SVN:
+            case self::TYPE_GIT:
+            case self::TYPE_GITLAB:
+            case self::TYPE_GOGS:
+            case self::TYPE_HG:
+            case self::TYPE_SVN:
             default:
                 $icon = 'code-fork';
 
@@ -148,7 +153,7 @@ class Project extends BaseProject
     }
 
     /**
-     * Get Environments
+     * Get Environments.
      *
      * @return array contain items with \PHPCensor\Model\Environment
      */
@@ -163,17 +168,17 @@ class Project extends BaseProject
     }
 
     /**
-     * Get Environments
+     * Get Environments.
      *
      * @return string[]
      */
     public function getEnvironmentsNames()
     {
-        $environments      = $this->getEnvironmentsObjects();
+        $environments = $this->getEnvironmentsObjects();
         $environmentsNames = [];
         if ($environments) {
             foreach ($environments['items'] as $environment) {
-                /** @var Environment $environment */
+                /* @var Environment $environment */
                 $environmentsNames[] = $environment->getName();
             }
         }
@@ -182,17 +187,17 @@ class Project extends BaseProject
     }
 
     /**
-     * Get Environments
+     * Get Environments.
      *
      * @return string yaml
      */
     public function getEnvironments()
     {
-        $environments       = $this->getEnvironmentsObjects();
+        $environments = $this->getEnvironmentsObjects();
         $environmentsConfig = [];
         if ($environments) {
             foreach ($environments['items'] as $environment) {
-                /** @var Environment $environment */
+                /* @var Environment $environment */
                 $environmentsConfig[$environment->getName()] = $environment->getBranches();
             }
         }
@@ -203,22 +208,22 @@ class Project extends BaseProject
     }
 
     /**
-     * Set Environments
+     * Set Environments.
      *
      * @param string $value yaml
      */
-    public function setEnvironments($value)
+    public function setEnvironments($value): void
     {
-        $yamlParser          = new YamlParser();
-        $environmentsConfig  = $yamlParser->parse($value);
-        $environmentsNames   = (!empty($environmentsConfig) && \is_array($environmentsConfig)) ? \array_keys($environmentsConfig) : [];
+        $yamlParser = new YamlParser();
+        $environmentsConfig = $yamlParser->parse($value);
+        $environmentsNames = (!empty($environmentsConfig) && is_array($environmentsConfig)) ? array_keys($environmentsConfig) : [];
         $currentEnvironments = $this->getEnvironmentsObjects();
-        $store               = $this->getEnvironmentStore();
+        $store = $this->getEnvironmentStore();
         if (!empty($currentEnvironments['items'])) {
             foreach ($currentEnvironments['items'] as $environment) {
                 /** @var Environment $environment */
-                $key = \array_search($environment->getName(), $environmentsNames, true);
-                if ($key !== false) {
+                $key = array_search($environment->getName(), $environmentsNames, true);
+                if (false !== $key) {
                     // already exist
                     unset($environmentsNames[$key]);
                     $branches = !empty($environmentsConfig[$environment->getName()])
@@ -251,11 +256,11 @@ class Project extends BaseProject
     public function getEnvironmentsNamesByBranch($branch)
     {
         $environmentsIds = [];
-        $environments      = $this->getEnvironmentsObjects();
-        $defaultBranch     = ($branch === $this->getDefaultBranch());
+        $environments = $this->getEnvironmentsObjects();
+        $defaultBranch = ($branch === $this->getDefaultBranch());
         foreach ($environments['items'] as $environment) {
             /** @var Environment $environment */
-            if ($defaultBranch || \in_array($branch, $environment->getBranches(), true)) {
+            if ($defaultBranch || in_array($branch, $environment->getBranches(), true)) {
                 $environmentsIds[] = $environment->getId();
             }
         }
@@ -270,7 +275,7 @@ class Project extends BaseProject
      */
     public function getBranchesByEnvironment($environmentId)
     {
-        $branches     = [];
+        $branches = [];
         $environments = $this->getEnvironmentsObjects();
         foreach ($environments['items'] as $environment) {
             /** @var Environment $environment */
@@ -294,16 +299,16 @@ class Project extends BaseProject
         }
 
         $yamlParser = new YamlParser();
-        $parsed     = $yamlParser->parse($config);
+        $parsed = $yamlParser->parse($config);
 
         if (
-            !isset($parsed['build_settings']['build_priority']) ||
-            !(int)$parsed['build_settings']['build_priority']
+            !isset($parsed['build_settings']['build_priority'])
+            || !(int) $parsed['build_settings']['build_priority']
         ) {
             return self::DEFAULT_BUILD_PRIORITY;
         }
 
-        $priority = (int)$parsed['build_settings']['build_priority'];
+        $priority = (int) $parsed['build_settings']['build_priority'];
 
         if ($priority > self::MAX_BUILD_PRIORITY) {
             return self::MAX_BUILD_PRIORITY;
@@ -321,6 +326,6 @@ class Project extends BaseProject
      */
     public function hasSshPrivateKey(): bool
     {
-        return '' !== \trim((string)$this->getSshPrivateKey());
+        return '' !== trim((string) $this->getSshPrivateKey());
     }
 }

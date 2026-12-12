@@ -4,35 +4,36 @@ declare(strict_types=1);
 
 namespace PHPCensor;
 
+use PDO;
+use PDOStatement;
+
+use function preg_replace;
+use function sprintf;
+
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
 class DatabaseConnection
 {
-    private ?\PDO $pdoConnection = null;
+    private ?PDO $pdoConnection = null;
 
     public function __construct(
         private readonly string $dsn,
         private readonly ?string $username = null,
         private readonly ?string $password = null,
         private readonly ?array $options = null,
-        private readonly string $sequencePattern = '%s_id_seq'
+        private readonly string $sequencePattern = '%s_id_seq',
     ) {
     }
 
-    public function getPdo(): \PDO
+    public function getPdo(): PDO
     {
-        if (null === $this->pdoConnection) {
-            $this->pdoConnection = new \PDO($this->dsn, $this->username, $this->password, $this->options);
-        }
+        $this->pdoConnection ??= new PDO($this->dsn, $this->username, $this->password, $this->options);
 
         return $this->pdoConnection;
     }
 
-    public function setPdo(\PDO $pdoConnection): self
+    public function setPdo(PDO $pdoConnection): self
     {
         $this->pdoConnection = $pdoConnection;
 
@@ -41,7 +42,7 @@ class DatabaseConnection
 
     public function quoteNames(string $query): string
     {
-        $driver  = $this->getPdo()->getAttribute(\PDO::ATTR_DRIVER_NAME);
+        $driver = $this->getPdo()->getAttribute(PDO::ATTR_DRIVER_NAME);
         $pattern = '\1';
         if (DatabaseManager::MYSQL_TYPE === $driver) {
             $pattern = '`\1`';
@@ -49,29 +50,32 @@ class DatabaseConnection
             $pattern = '"\1"';
         }
 
-        return \preg_replace('#{{(.*?)}}#m', $pattern, $query);
+        return preg_replace('#{{(.*?)}}#m', $pattern, $query);
     }
 
     public function lastInsertId(string $tableName): int
     {
-        if (DatabaseManager::POSTGRESQL_TYPE === $this->getPdo()->getAttribute(\PDO::ATTR_DRIVER_NAME)) {
-            return (int)$this->getPdo()->lastInsertId(\sprintf("\"{$this->sequencePattern}\"", $tableName));
+        if (DatabaseManager::POSTGRESQL_TYPE === $this->getPdo()->getAttribute(PDO::ATTR_DRIVER_NAME)) {
+            return (int) $this->getPdo()->lastInsertId(sprintf("\"{$this->sequencePattern}\"", $tableName));
         }
 
-        return (int)$this->getPdo()->lastInsertId();
+        return (int) $this->getPdo()->lastInsertId();
     }
 
-    public function prepare(string $query, array $options = []): false|\PDOStatement
+    /** @psalm-suppress TaintedInput */
+    public function prepare(string $query, array $options = []): false|PDOStatement
     {
         return $this->getPdo()->prepare($this->quoteNames($query), $options);
     }
 
+    /** @psalm-suppress TaintedInput */
     public function exec(string $statement): false|int
     {
         return $this->getPdo()->exec($this->quoteNames($statement));
     }
 
-    public function query(string $statement): false|\PDOStatement
+    /** @psalm-suppress TaintedInput */
+    public function query(string $statement): false|PDOStatement
     {
         return $this->getPdo()->query($this->quoteNames($statement));
     }

@@ -8,9 +8,6 @@ use PHPCensor\Model\WebhookRequest;
 use PHPCensor\Store;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
 class WebhookRequestStore extends Store

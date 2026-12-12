@@ -8,33 +8,30 @@ use PHPCensor\Model;
 use PHPCensor\Traits\Model\HasCreateDateTrait;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
 class WebhookRequest extends Model
 {
     use HasCreateDateTrait;
 
-    final public const WEBHOOK_TYPE_GIT = 'git';
-    final public const WEBHOOK_TYPE_GITHUB = 'github';
-    final public const WEBHOOK_TYPE_BITBUCKET = 'bitbucket';
-    final public const WEBHOOK_TYPE_GITLAB = 'gitlab';
-    final public const WEBHOOK_TYPE_GOGS = 'gogs';
-    final public const WEBHOOK_TYPE_HG = 'hg';
-    final public const WEBHOOK_TYPE_SVN = 'svn';
+    final public const string WEBHOOK_TYPE_GIT = 'git';
+    final public const string WEBHOOK_TYPE_GITHUB = 'github';
+    final public const string WEBHOOK_TYPE_BITBUCKET = 'bitbucket';
+    final public const string WEBHOOK_TYPE_GITLAB = 'gitlab';
+    final public const string WEBHOOK_TYPE_GOGS = 'gogs';
+    final public const string WEBHOOK_TYPE_HG = 'hg';
+    final public const string WEBHOOK_TYPE_SVN = 'svn';
 
     protected array $data = [
-        'id'           => null,
-        'project_id'   => null,
+        'id' => null,
+        'project_id' => null,
         'webhook_type' => null,
-        'payload'      => null,
-        'create_date'  => null,
+        'payload' => null,
+        'create_date' => null,
     ];
 
     protected array $dataTypes = [
-        'project_id'  => 'integer',
+        'project_id' => 'integer',
         'create_date' => 'datetime',
     ];
 

@@ -1,18 +1,21 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PHPCensor\Model\Build;
 
 use Exception;
+use Override;
 use PHPCensor\Builder;
 use PHPCensor\Common\Application\ConfigurationInterface;
 use PHPCensor\Model\Build;
 use PHPCensor\StoreRegistry;
 
+use function escapeshellarg;
+use function trim;
+
 /**
- * Mercurial Build Model
- *
- * @package    PHP Censor
- * @subpackage Application
+ * Mercurial Build Model.
  *
  * @author Pavel Gopanenko <pavelgopanenko@gmail.com>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
@@ -22,7 +25,7 @@ class HgBuild extends Build
     public function __construct(
         protected ConfigurationInterface $configuration,
         StoreRegistry $storeRegistry,
-        array $initialData = []
+        array $initialData = [],
     ) {
         parent::__construct($storeRegistry, $initialData);
     }
@@ -46,9 +49,10 @@ class HgBuild extends Build
      *
      * @throws Exception
      */
+    #[Override]
     public function createWorkingCopy(Builder $builder, $buildPath)
     {
-        $key = \trim($this->getProject()->getSshPrivateKey());
+        $key = trim($this->getProject()->getSshPrivateKey());
 
         if (!empty($key)) {
             $success = $this->cloneBySsh($builder, $buildPath);
@@ -76,9 +80,9 @@ class HgBuild extends Build
     {
         return $builder->executeCommand(
             'hg clone %s %s -r %s',
-            \escapeshellarg($this->getCloneUrl()),
-            \escapeshellarg($cloneTo),
-            \escapeshellarg($this->getBranch())
+            escapeshellarg($this->getCloneUrl()),
+            escapeshellarg($cloneTo),
+            escapeshellarg($this->getBranch())
         );
     }
 
@@ -97,10 +101,10 @@ class HgBuild extends Build
             // Not the git/svn wrapper: its StrictHostKeyChecking=no would drop the host key checking hg relies on.
             $success = $builder->executeCommand(
                 'hg clone --ssh %s %s %s -r %s',
-                \escapeshellarg('ssh -i ' . \escapeshellarg($keyFile)),
-                \escapeshellarg($this->getCloneUrl()),
-                \escapeshellarg($cloneTo),
-                \escapeshellarg($this->getBranch())
+                escapeshellarg('ssh -i ' . escapeshellarg($keyFile)),
+                escapeshellarg($this->getCloneUrl()),
+                escapeshellarg($cloneTo),
+                escapeshellarg($this->getBranch())
             );
 
             if ($success) {
@@ -115,7 +119,7 @@ class HgBuild extends Build
     }
 
     /**
-     * Handle post-clone tasks (switching branch, etc.)
+     * Handle post-clone tasks (switching branch, etc.).
      *
      * @param string $cloneTo
      *
@@ -123,16 +127,16 @@ class HgBuild extends Build
      */
     protected function postCloneSetup(Builder $builder, $cloneTo, ?array $extra = null)
     {
-        $success  = true;
+        $success = true;
         $commitId = $this->getCommitId();
 
         // Allow switching to a specific branch:
         if (!empty($commitId)) {
-            $cmd     = 'cd %s && hg checkout %s';
+            $cmd = 'cd %s && hg checkout %s';
             $success = $builder->executeCommand(
                 $cmd,
-                \escapeshellarg($cloneTo),
-                \escapeshellarg($this->getBranch())
+                escapeshellarg($cloneTo),
+                escapeshellarg($this->getBranch())
             );
         }
 

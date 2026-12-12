@@ -7,9 +7,6 @@ namespace PHPCensor\Exception;
 use PHPCensor\Common\Exception\Exception;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
 class HttpException extends Exception

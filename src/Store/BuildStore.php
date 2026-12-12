@@ -11,11 +11,15 @@ use PHPCensor\Model\Build;
 use PHPCensor\Model\BuildMeta;
 use PHPCensor\Model\Project;
 use PHPCensor\Store;
+use Throwable;
+
+use function array_filter;
+use function array_map;
+use function array_reverse;
+use function count;
+use function json_decode;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dan Cryer <dan@block8.co.uk>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
@@ -32,12 +36,12 @@ class BuildStore extends Store
      */
     public function getByProjectId(int $projectId, int $limit = 1000, string $useConnection = 'read'): array
     {
-        if (\is_null($projectId)) {
+        if (null === $projectId) {
             throw new HttpException('Value passed to ' . __FUNCTION__ . ' cannot be null.');
         }
 
         $query = 'SELECT * FROM {{' . $this->tableName . '}} WHERE {{project_id}} = :project_id LIMIT :limit';
-        $stmt  = $this->databaseManager->getConnection($useConnection)->prepare($query);
+        $stmt = $this->databaseManager->getConnection($useConnection)->prepare($query);
         $stmt->bindValue(':project_id', $projectId);
         $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
 
@@ -45,14 +49,14 @@ class BuildStore extends Store
             $res = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
             $map = fn ($item) => new Build($this->storeRegistry, $item);
-            $rtn = \array_map($map, $res);
+            $rtn = array_map($map, $res);
 
-            $count = \count($rtn);
+            $count = count($rtn);
 
             return ['items' => $rtn, 'count' => $count];
-        } else {
-            return ['items' => [], 'count' => 0];
         }
+
+        return ['items' => [], 'count' => 0];
     }
 
     /**
@@ -62,12 +66,12 @@ class BuildStore extends Store
      */
     public function getByStatus(int $status, int $limit = 1000, string $useConnection = 'read'): array
     {
-        if (\is_null($status)) {
+        if (null === $status) {
             throw new HttpException('Value passed to ' . __FUNCTION__ . ' cannot be null.');
         }
 
         $query = 'SELECT * FROM {{' . $this->tableName . '}} WHERE {{status}} = :status ORDER BY {{create_date}} ASC LIMIT :limit';
-        $stmt  = $this->databaseManager->getConnection($useConnection)->prepare($query);
+        $stmt = $this->databaseManager->getConnection($useConnection)->prepare($query);
         $stmt->bindValue(':status', $status);
         $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
 
@@ -75,20 +79,20 @@ class BuildStore extends Store
             $res = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
             $map = fn ($item) => new Build($this->storeRegistry, $item);
-            $rtn = \array_map($map, $res);
+            $rtn = array_map($map, $res);
 
-            $count = \count($rtn);
+            $count = count($rtn);
 
             return ['items' => $rtn, 'count' => $count];
-        } else {
-            return ['items' => [], 'count' => 0];
         }
+
+        return ['items' => [], 'count' => 0];
     }
 
     public function getBuilds(int $limit = 5, int $offset = 0): array
     {
         $query = 'SELECT * FROM {{' . $this->tableName . '}} ORDER BY {{id}} DESC LIMIT :limit OFFSET :offset';
-        $stmt  = $this->databaseManager->getConnection('read')->prepare($query);
+        $stmt = $this->databaseManager->getConnection('read')->prepare($query);
 
         $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
         $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
@@ -97,10 +101,10 @@ class BuildStore extends Store
             $res = $stmt->fetchAll(PDO::FETCH_ASSOC);
             $map = fn ($item) => new Build($this->storeRegistry, $item);
 
-            return \array_map($map, $res);
-        } else {
-            return [];
+            return array_map($map, $res);
         }
+
+        return [];
     }
 
     /**
@@ -109,7 +113,7 @@ class BuildStore extends Store
     public function getLatestBuildByProjectAndBranch(int $projectId, string $branch): ?Build
     {
         $query = 'SELECT * FROM {{' . $this->tableName . '}} WHERE {{project_id}} = :project_id AND {{branch}} = :branch ORDER BY {{id}} DESC';
-        $stmt  = $this->databaseManager->getConnection('read')->prepare($query);
+        $stmt = $this->databaseManager->getConnection('read')->prepare($query);
 
         $stmt->bindValue(':project_id', $projectId);
         $stmt->bindValue(':branch', $branch);
@@ -128,7 +132,7 @@ class BuildStore extends Store
      */
     public function getLatestBuilds(?int $projectId = null, int $limit = 5): array
     {
-        if (!\is_null($projectId)) {
+        if (null !== $projectId) {
             $query = 'SELECT * FROM {{' . $this->tableName . '}} WHERE {{project_id}} = :pid ORDER BY {{id}} DESC LIMIT :limit';
         } else {
             $query = 'SELECT * FROM {{' . $this->tableName . '}} ORDER BY {{id}} DESC LIMIT :limit';
@@ -136,7 +140,7 @@ class BuildStore extends Store
 
         $stmt = $this->databaseManager->getConnection('read')->prepare($query);
 
-        if (!\is_null($projectId)) {
+        if (null !== $projectId) {
             $stmt->bindValue(':pid', $projectId);
         }
 
@@ -146,10 +150,10 @@ class BuildStore extends Store
             $res = $stmt->fetchAll(PDO::FETCH_ASSOC);
             $map = fn ($item) => new Build($this->storeRegistry, $item);
 
-            return \array_map($map, $res);
-        } else {
-            return [];
+            return array_map($map, $res);
         }
+
+        return [];
     }
 
     /**
@@ -158,7 +162,7 @@ class BuildStore extends Store
     public function getLastBuildByStatus(?int $projectId = null, int $status = Build::STATUS_SUCCESS): ?Build
     {
         $query = 'SELECT * FROM {{' . $this->tableName . '}} WHERE {{project_id}} = :pid AND {{status}} = :status ORDER BY {{id}} DESC LIMIT 1';
-        $stmt  = $this->databaseManager->getConnection('read')->prepare($query);
+        $stmt = $this->databaseManager->getConnection('read')->prepare($query);
         $stmt->bindValue(':pid', $projectId);
         $stmt->bindValue(':status', $status);
 
@@ -203,7 +207,7 @@ class BuildStore extends Store
             $res = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
             $projects = [];
-            $latest   = [];
+            $latest = [];
             foreach ($res as $item) {
                 $projectId = $item['project_id'];
                 $environment = $item['environment_id'];
@@ -218,40 +222,34 @@ class BuildStore extends Store
                     ];
                 }
                 $build = null;
-                if (\count($projects[$projectId][$environment]['latest']) < $limitByProject) {
+                if (count($projects[$projectId][$environment]['latest']) < $limitByProject) {
                     $build = new Build($this->storeRegistry, $item);
                     $projects[$projectId][$environment]['latest'][] = $build;
                 }
-                if (\count($latest) < $limitAll) {
-                    if (\is_null($build)) {
-                        $build = new Build($this->storeRegistry, $item);
-                    }
+                if (count($latest) < $limitAll) {
+                    $build ??= new Build($this->storeRegistry, $item);
                     $latest[] = $build;
                 }
                 if (empty($projects[$projectId][$environment]['success']) && Build::STATUS_SUCCESS === $item['status']) {
-                    if (\is_null($build)) {
-                        $build = new Build($this->storeRegistry, $item);
-                    }
+                    $build ??= new Build($this->storeRegistry, $item);
                     $projects[$projectId][$environment]['success'] = $build;
                 }
                 if (empty($projects[$projectId][$environment]['failed']) && Build::STATUS_FAILED === $item['status']) {
-                    if (\is_null($build)) {
-                        $build = new Build($this->storeRegistry, $item);
-                    }
+                    $build ??= new Build($this->storeRegistry, $item);
                     $projects[$projectId][$environment]['failed'] = $build;
                 }
             }
 
             foreach ($projects as $idx => $project) {
-                $projects[$idx] = \array_filter($project, fn ($val) => $val['latest'][0]->getStatus() !== Build::STATUS_SUCCESS);
+                $projects[$idx] = array_filter($project, static fn ($val) => Build::STATUS_SUCCESS !== $val['latest'][0]->getStatus());
             }
 
-            $projects = \array_filter($projects);
+            $projects = array_filter($projects);
 
             return ['projects' => $projects, 'latest' => $latest];
-        } else {
-            return [];
         }
+
+        return [];
     }
 
     /**
@@ -260,7 +258,7 @@ class BuildStore extends Store
     public function getByProjectAndCommit(int $projectId, string $commitId): array
     {
         $query = 'SELECT * FROM {{' . $this->tableName . '}} WHERE {{project_id}} = :project_id AND {{commit_id}} = :commit_id';
-        $stmt  = $this->databaseManager->getConnection('read')->prepare($query);
+        $stmt = $this->databaseManager->getConnection('read')->prepare($query);
 
         $stmt->bindValue(':project_id', $projectId);
         $stmt->bindValue(':commit_id', $commitId);
@@ -269,30 +267,30 @@ class BuildStore extends Store
             $res = $stmt->fetchAll(PDO::FETCH_ASSOC);
             $map = fn ($item) => new Build($this->storeRegistry, $item);
 
-            $rtn = \array_map($map, $res);
+            $rtn = array_map($map, $res);
 
-            return ['items' => $rtn, 'count' => \count($rtn)];
-        } else {
-            return ['items' => [], 'count' => 0];
+            return ['items' => $rtn, 'count' => count($rtn)];
         }
+
+        return ['items' => [], 'count' => 0];
     }
 
     /**
-     * Returns all registered branches for project
+     * Returns all registered branches for project.
      *
      * @throws Exception
      */
     public function getBuildBranches(int $projectId): array
     {
         $query = 'SELECT DISTINCT {{branch}} FROM {{' . $this->tableName . '}} WHERE {{project_id}} = :project_id';
-        $stmt  = $this->databaseManager->getConnection('read')->prepare($query);
+        $stmt = $this->databaseManager->getConnection('read')->prepare($query);
         $stmt->bindValue(':project_id', $projectId);
 
         if ($stmt->execute()) {
             return $stmt->fetchAll(PDO::FETCH_COLUMN);
-        } else {
-            return [];
         }
+
+        return [];
     }
 
     /**
@@ -314,7 +312,7 @@ class BuildStore extends Store
         }
 
         // Include specific branch information if required:
-        if (!\is_null($branch)) {
+        if (null !== $branch) {
             $query .= ' AND b.branch = :branch ';
         }
 
@@ -326,7 +324,7 @@ class BuildStore extends Store
         $stmt->bindValue(':buildId', $buildId, PDO::PARAM_INT);
         $stmt->bindValue(':numResults', $numResults, PDO::PARAM_INT);
 
-        if (!\is_null($branch)) {
+        if (null !== $branch) {
             $stmt->bindValue(':branch', $branch, PDO::PARAM_STR);
         }
 
@@ -336,9 +334,9 @@ class BuildStore extends Store
             /** @var BuildErrorStore $errorStore */
             $errorStore = $this->storeRegistry->get('BuildError');
 
-            $rtn = \array_reverse($rtn);
-            $rtn = \array_map(function ($item) use ($key, $errorStore, $buildId) {
-                $item['meta_value'] = \json_decode((string) $item['meta_value'], true);
+            $rtn = array_reverse($rtn);
+            $rtn = array_map(static function ($item) use ($key, $errorStore, $buildId) {
+                $item['meta_value'] = json_decode((string) $item['meta_value'], true);
                 if ('plugin-summary' === $key) {
                     foreach ($item['meta_value'] as $stage => $stageData) {
                         foreach ($stageData as $plugin => $pluginData) {
@@ -353,14 +351,14 @@ class BuildStore extends Store
                 return $item;
             }, $rtn);
 
-            if (!\count($rtn)) {
+            if (!count($rtn)) {
                 return null;
-            } else {
-                return $rtn;
             }
-        } else {
-            return null;
+
+            return $rtn;
         }
+
+        return null;
     }
 
     /**
@@ -370,8 +368,8 @@ class BuildStore extends Store
     {
         /** @var BuildMetaStore $store */
         $store = $this->storeRegistry->get('BuildMeta');
-        $meta  = $store->getByKey($buildId, $key);
-        if (\is_null($meta)) {
+        $meta = $store->getByKey($buildId, $key);
+        if (null === $meta) {
             $meta = new BuildMeta($this->storeRegistry);
             $meta->setBuildId($buildId);
             $meta->setMetaKey($key);
@@ -386,7 +384,8 @@ class BuildStore extends Store
         $q = $this->databaseManager->getConnection('write')
             ->prepare(
                 'DELETE FROM {{' . $this->tableName . '}} WHERE {{project_id}} = :project_id'
-            );
+            )
+        ;
         $q->bindValue(':project_id', $projectId);
         $q->execute();
 
@@ -398,21 +397,21 @@ class BuildStore extends Store
      */
     public function getOldByProject(int $projectId, int $keep = 100): array
     {
-        if (\is_null($projectId)) {
+        if (null === $projectId) {
             throw new HttpException('Value passed to ' . __FUNCTION__ . ' cannot be null.');
         }
 
         $query = 'SELECT * FROM {{' . $this->tableName . '}} WHERE {{project_id}} = :project_id ORDER BY {{create_date}} DESC LIMIT 1000000 OFFSET :keep';
-        $stmt  = $this->databaseManager->getConnection('read')->prepare($query);
+        $stmt = $this->databaseManager->getConnection('read')->prepare($query);
         $stmt->bindValue(':project_id', $projectId);
         $stmt->bindValue(':keep', $keep, PDO::PARAM_INT);
 
         if ($stmt->execute()) {
             $res = $stmt->fetchAll(PDO::FETCH_ASSOC);
             $map = fn ($item) => new Build($this->storeRegistry, $item);
-            $rtn = \array_map($map, $res);
+            $rtn = array_map($map, $res);
 
-            $count = \count($rtn);
+            $count = count($rtn);
 
             return ['items' => $rtn, 'count' => $count];
         }
@@ -434,7 +433,7 @@ class BuildStore extends Store
         if ($stmt->execute()) {
             $res = $stmt->fetch(PDO::FETCH_ASSOC);
 
-            return (int)$res['total'];
+            return (int) $res['total'];
         }
 
         return 0;
@@ -455,7 +454,7 @@ class BuildStore extends Store
             if ($stmt->execute()) {
                 $res = $stmt->fetch(PDO::FETCH_ASSOC);
 
-                return (int)$res['total'];
+                return (int) $res['total'];
             }
         }
 
@@ -485,7 +484,7 @@ class BuildStore extends Store
                     $coverage = $coverageMeta[0]['meta_value'][$type];
                 }
             }
-        } catch (\Throwable) {
+        } catch (Throwable) {
         }
 
         return $coverage;

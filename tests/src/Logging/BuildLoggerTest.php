@@ -5,14 +5,20 @@ declare(strict_types=1);
 namespace Tests\PHPCensor\Logging;
 
 use Exception;
+use Override;
 use PHPCensor\Logging\BuildLogger;
 use PHPCensor\Model\Build;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
 use Psr\Log\LoggerInterface;
 use Psr\Log\LogLevel;
 
+/**
+ * @internal
+ */
+#[CoversNothing]
 class BuildLoggerTest extends TestCase
 {
     use ProphecyTrait;
@@ -21,6 +27,7 @@ class BuildLoggerTest extends TestCase
     private $logger;
     private $build;
 
+    #[Override]
     protected function setUp(): void
     {
         parent::setUp();
@@ -34,46 +41,49 @@ class BuildLoggerTest extends TestCase
         );
     }
 
-    public function testLog_CallsWrappedLogger(): void
+    public function testLogCallsWrappedLogger(): void
     {
         $level = LogLevel::NOTICE;
-        $message   = "Testing";
+        $message = 'Testing';
         $contextIn = [];
 
         $this->logger
             ->log($level, $message, Argument::type('array'))
-            ->shouldBeCalledTimes(1);
+            ->shouldBeCalledTimes(1)
+        ;
 
         $this->testedBuildLogger->log($message, $level, $contextIn);
     }
 
-    public function testLog_CallsWrappedLoggerForEachMessage(): void
+    public function testLogCallsWrappedLoggerForEachMessage(): void
     {
-        $level     = LogLevel::NOTICE;
-        $message   = ["One", "Two", "Three"];
+        $level = LogLevel::NOTICE;
+        $message = ['One', 'Two', 'Three'];
         $contextIn = [];
 
         $this->logger
-            ->log($level, "One", Argument::type('array'))
-            ->shouldBeCalledTimes(1);
+            ->log($level, 'One', Argument::type('array'))
+            ->shouldBeCalledTimes(1)
+        ;
 
         $this->logger
-            ->log($level, "Two", Argument::type('array'))
-            ->shouldBeCalledTimes(1);
+            ->log($level, 'Two', Argument::type('array'))
+            ->shouldBeCalledTimes(1)
+        ;
 
         $this->logger
-            ->log($level, "Three", Argument::type('array'))
-            ->shouldBeCalledTimes(1);
+            ->log($level, 'Three', Argument::type('array'))
+            ->shouldBeCalledTimes(1)
+        ;
 
         $this->testedBuildLogger->log($message, $level, $contextIn);
     }
 
-    public function testLogFailure_AddsExceptionContext(): void
+    public function testLogFailureAddsExceptionContext(): void
     {
-        $message = "Testing";
+        $message = 'Testing';
 
-        $exception = new Exception("Expected Exception");
-
+        $exception = new Exception('Expected Exception');
 
         $this->logger
             ->log(
@@ -81,7 +91,8 @@ class BuildLoggerTest extends TestCase
                 Argument::type('string'),
                 Argument::withEntry('exception', $exception)
             )
-            ->shouldBeCalledTimes(1);
+            ->shouldBeCalledTimes(1)
+        ;
 
         $this->testedBuildLogger->logFailure($message, $exception);
     }

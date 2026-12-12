@@ -9,16 +9,13 @@ use PHPCensor\Model\Build;
 use PHPCensor\Plugin;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
 class Factory
 {
     public function __construct(
         private readonly Builder $builder,
-        private readonly Build $build
+        private readonly Build $build,
     ) {
     }
 

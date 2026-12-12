@@ -6,6 +6,8 @@ namespace PHPCensor\Controller;
 
 use Monolog\Handler\ErrorLogHandler;
 use Monolog\Logger;
+use Override;
+use PHPCensor\Common\Exception\InvalidArgumentException;
 use PHPCensor\Exception\HttpException;
 use PHPCensor\Form;
 use PHPCensor\Form\Element\Checkbox;
@@ -24,11 +26,16 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Throwable;
+
+use function date;
+use function md5;
+use function password_hash;
+use function random_bytes;
+use function sprintf;
+use function time;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dan Cryer <dan@block8.co.uk>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
@@ -45,11 +52,12 @@ class SessionController extends WebController
     /**
      * Initialise the controller, set up stores and services.
      */
+    #[Override]
     public function init(): void
     {
         parent::init();
 
-        $this->userStore      = $this->storeRegistry->get('User');
+        $this->userStore = $this->storeRegistry->get('User');
         $this->authentication = new Service($this->configuration, $this->storeRegistry);
     }
 
@@ -92,11 +100,10 @@ class SessionController extends WebController
     }
 
     /**
-     * Handles user login (form and processing)
-     *
+     * Handles user login (form and processing).
      *
      * @throws HttpException
-     * @throws \PHPCensor\Common\Exception\InvalidArgumentException
+     * @throws InvalidArgumentException
      */
     public function login(): Response|string
     {
@@ -116,7 +123,7 @@ class SessionController extends WebController
 
         $method = $this->request->getMethod();
 
-        if ($method === 'POST') {
+        if ('POST' === $method) {
             $values = $this->request->request->all();
         } else {
             $values = [];
@@ -126,16 +133,16 @@ class SessionController extends WebController
 
         $isLoginFailure = false;
 
-        if ($this->request->getMethod() === 'POST') {
+        if ('POST' === $this->request->getMethod()) {
             if (!$form->getChild('login_form')->validate()) {
                 $isLoginFailure = true;
             } else {
-                $email          = $this->getParam('email');
-                $password       = $this->getParam('password', '');
-                $rememberMe     = (bool)$this->getParam('remember_me', 0);
+                $email = $this->getParam('email');
+                $password = $this->getParam('password', '');
+                $rememberMe = (bool) $this->getParam('remember_me', 0);
                 $isLoginFailure = true;
 
-                $user      = $this->userStore->getByEmailOrName($email);
+                $user = $this->userStore->getByEmailOrName($email);
                 $providers = $this->authentication->getLoginPasswordProviders();
 
                 if (null !== $user) {
@@ -164,7 +171,7 @@ class SessionController extends WebController
 
                     $response = new RedirectResponse($this->getLoginRedirect());
                     if ($rememberMe) {
-                        $rememberKey = \md5(\random_bytes(64));
+                        $rememberKey = md5(random_bytes(64));
 
                         $user->setRememberKey($rememberKey);
                         $this->userStore->save($user);
@@ -172,7 +179,7 @@ class SessionController extends WebController
                         $response->headers->setCookie(new Cookie(
                             'remember_key',
                             $rememberKey,
-                            (\time() + 60 * 60 * 24 * 30),
+                            time() + 60 * 60 * 24 * 30,
                             '/',
                             null,
                             false,
@@ -185,7 +192,7 @@ class SessionController extends WebController
             }
         }
 
-        $this->view->form   = $form->render();
+        $this->view->form = $form->render();
         $this->view->failed = $isLoginFailure;
 
         $this->view->loginError = $loginError;
@@ -205,7 +212,7 @@ class SessionController extends WebController
     public function openidLogin(string|int $providerKey = ''): Response
     {
         // The router casts numeric path segments to int: such a key is simply not a configured provider.
-        $providerKey = (string)$providerKey;
+        $providerKey = (string) $providerKey;
         $provider = $this->authentication->getRedirectProviders()[$providerKey] ?? null;
         if (null === $provider) {
             return $this->redirectToLogin();
@@ -215,9 +222,9 @@ class SessionController extends WebController
             $url = $provider->getAuthorizationUrl($this->getOpenidRedirectUri($providerKey), $this->session);
 
             return new RedirectResponse($url);
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             // The provider does not log these failures (e.g. discovery down); no tokens, codes, secrets or emails are logged.
-            $this->logger()->error(\sprintf(
+            $this->logger()->error(sprintf(
                 'OpenID Connect provider "%s": unable to start sign-in (%s).',
                 $providerKey,
                 $e instanceof OpenidException ? $e->getMessage() : $e::class
@@ -233,7 +240,7 @@ class SessionController extends WebController
     public function openidCallback(string|int $providerKey = ''): Response
     {
         // The router casts numeric path segments to int: such a key is simply not a configured provider.
-        $providerKey = (string)$providerKey;
+        $providerKey = (string) $providerKey;
         $provider = $this->authentication->getRedirectProviders()[$providerKey] ?? null;
         if (null === $provider) {
             return $this->redirectToLogin();
@@ -252,7 +259,7 @@ class SessionController extends WebController
             return new RedirectResponse($this->getLoginRedirect());
         } catch (AccessDeniedException $e) {
             return $this->redirectToLogin(Lang::get($e->getLangKey()));
-        } catch (\Throwable) {
+        } catch (Throwable) {
             return $this->redirectToLogin(Lang::get('openid_error_generic', $provider->getLabel()));
         }
     }
@@ -288,7 +295,7 @@ class SessionController extends WebController
         $response->headers->setCookie(new Cookie(
             'remember_key',
             '',
-            (\time() - 1),
+            time() - 1,
             null,
             null,
             false,
@@ -305,9 +312,9 @@ class SessionController extends WebController
      */
     public function forgotPassword(): string
     {
-        if ($this->request->getMethod() === 'POST') {
+        if ('POST' === $this->request->getMethod()) {
             $email = $this->getParam('email', null);
-            $user  = $this->userStore->getByEmail($email);
+            $user = $this->userStore->getByEmail($email);
 
             if (empty($user)) {
                 $this->view->error = Lang::get('reset_no_user_exists');
@@ -321,7 +328,7 @@ class SessionController extends WebController
                 return $this->view->render();
             }
 
-            $key     = \md5(\date('Y-m-d') . $user->getHash());
+            $key = md5(date('Y-m-d') . $user->getHash());
             $message = Lang::get('reset_email_body', $user->getName(), APP_URL, $user->getId(), $key);
 
             $email = new Email($this->configuration);
@@ -339,26 +346,25 @@ class SessionController extends WebController
     /**
      * Allows the user to change their password after a password reset email.
      *
-     *
      * @throws HttpException
-     * @throws \PHPCensor\Common\Exception\InvalidArgumentException
+     * @throws InvalidArgumentException
      */
     public function resetPassword(int $userId, string $key): Response|string
     {
         $user = $this->userStore->getById($userId);
 
         if (
-            empty($user) ||
-            $this->authentication->isPasswordLocked($user) ||
-            $key !== \md5(\date('Y-m-d') . $user->getHash())
+            empty($user)
+            || $this->authentication->isPasswordLocked($user)
+            || $key !== md5(date('Y-m-d') . $user->getHash())
         ) {
             $this->view->error = Lang::get('reset_invalid');
 
             return $this->view->render();
         }
 
-        if ($this->request->getMethod() === 'POST') {
-            $hash = \password_hash((string) $this->getParam('password'), PASSWORD_DEFAULT);
+        if ('POST' === $this->request->getMethod()) {
+            $hash = password_hash((string) $this->getParam('password'), \PASSWORD_DEFAULT);
             $user->setHash($hash);
 
             $this->userStore->save($user);

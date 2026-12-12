@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'language_name' => 'Deutsch',
     'language' => 'Sprache',
@@ -35,7 +37,6 @@ PHP Censor',
     'login' => 'Login / Emailadresse',
     'password' => 'Passwort',
     'log_in' => 'Einloggen',
-
 
     // Top Nav
     'toggle_navigation' => 'Navigation umschalten',
@@ -95,8 +96,8 @@ generiert. Um es zu verwenden, fügen Sie einfach den folgenden Public Key im Ab
     'gitlab' => 'GitLab',
     'git' => 'Git',
     'local' => 'Lokaler Pfad',
-    'hg'    => 'Mercurial',
-    'svn'   => 'Subversion',
+    'hg' => 'Mercurial',
+    'svn' => 'Subversion',
 
     'where_hosted' => 'Wo wird Ihr Projekt gehostet?',
     'choose_github' => 'Wählen Sie ein GitHub Repository:',
@@ -136,23 +137,23 @@ generiert. Um es zu verwenden, fügen Sie einfach den folgenden Public Key im Ab
     'delete_build' => 'Build löschen',
     'build_source' => 'Build quelle',
 
-    'all_errors'   => 'Alle Fehler',
-    'only_new'     => 'Nur neue Fehler',
-    'only_old'     => 'Nur alte Fehler',
-    'new_errors'   => 'Neue Fehler',
+    'all_errors' => 'Alle Fehler',
+    'only_new' => 'Nur neue Fehler',
+    'only_old' => 'Nur alte Fehler',
+    'new_errors' => 'Neue Fehler',
     'total_errors' => 'Fehler',
 
-    'source_unknown'                       => 'Unbekannt',
-    'source_manual_web'                    => 'Manuell (WebUI)',
-    'source_manual_console'                => 'Manuell (CLI)',
-    'source_manual_rebuild_web'            => 'Rebuild von %s (WebUI)',
-    'source_manual_rebuild_console'        => 'Rebuild von %s (CLI)',
-    'source_periodical'                    => 'Periodical',
-    'source_webhook_push'                  => 'Webhook (Push)',
-    'source_webhook_pull_request_created'  => 'Webhook (Created pull request)',
-    'source_webhook_pull_request_updated'  => 'Webhook (Updated pull request)',
+    'source_unknown' => 'Unbekannt',
+    'source_manual_web' => 'Manuell (WebUI)',
+    'source_manual_console' => 'Manuell (CLI)',
+    'source_manual_rebuild_web' => 'Rebuild von %s (WebUI)',
+    'source_manual_rebuild_console' => 'Rebuild von %s (CLI)',
+    'source_periodical' => 'Periodical',
+    'source_webhook_push' => 'Webhook (Push)',
+    'source_webhook_pull_request_created' => 'Webhook (Created pull request)',
+    'source_webhook_pull_request_updated' => 'Webhook (Updated pull request)',
     'source_webhook_pull_request_approved' => 'Webhook (Approved pull request)',
-    'source_webhook_pull_request_merged'   => 'Webhook (Merged pull request)',
+    'source_webhook_pull_request_merged' => 'Webhook (Merged pull request)',
 
     'webhooks' => 'Webhooks',
     'webhooks_help_github' => 'Um für dieses Projekt automatisch einen Build zu starten, wenn neue Commits gepushed
@@ -173,7 +174,6 @@ generiert. Um es zu verwenden, fügen Sie einfach den folgenden Public Key im Ab
     'build_x_not_found' => 'Build mit ID %d existiert nicht.',
     'build_n' => 'Build %d',
     'rebuild_now' => 'Build neu starten',
-
 
     'committed_by_x' => 'Committed von %s',
     'commit_id_x' => 'Commit: %s',
@@ -301,25 +301,25 @@ generiert. Um es zu verwenden, fügen Sie einfach den folgenden Public Key im Ab
     'search' => 'Suchen &raquo;',
 
     // Summary plugin
-    'build-summary'  => 'Zusammenfassung',
-    'stage'          => 'Abschnitt',
-    'duration'       => 'Dauer',
-    'plugin'         => 'Plugin',
-    'stage_setup'    => 'Vorbereitung',
-    'stage_test'     => 'Test',
+    'build-summary' => 'Zusammenfassung',
+    'stage' => 'Abschnitt',
+    'duration' => 'Dauer',
+    'plugin' => 'Plugin',
+    'stage_setup' => 'Vorbereitung',
+    'stage_test' => 'Test',
     'stage_complete' => 'Vollständig',
-    'stage_success'  => 'Erfolg',
-    'stage_failure'  => 'Fehlschlag',
-    'stage_broken'   => 'Defekt',
-    'stage_fixed'    => 'Behoben',
-    'seconds'        => 's',
-    'stage_deploy'   => 'Deploy',
-    'severity'       => 'Severity',
+    'stage_success' => 'Erfolg',
+    'stage_failure' => 'Fehlschlag',
+    'stage_broken' => 'Defekt',
+    'stage_fixed' => 'Behoben',
+    'seconds' => 's',
+    'stage_deploy' => 'Deploy',
+    'severity' => 'Severity',
 
     // Update
-    'update_app'      => 'Datenbank wird aktualisiert, um den Änderungen der Models zu entsprechen.',
-    'updating_app'    => 'Aktualisiere PHP Censor-Datenbank:',
-    'not_installed'   => 'PHP Censor scheint nicht installiert zu sein.',
+    'update_app' => 'Datenbank wird aktualisiert, um den Änderungen der Models zu entsprechen.',
+    'updating_app' => 'Aktualisiere PHP Censor-Datenbank:',
+    'not_installed' => 'PHP Censor scheint nicht installiert zu sein.',
     'install_instead' => 'Bitte installieren Sie PHP Censor stattdessen via php-censor:install.',
 
     // Build Plugins:

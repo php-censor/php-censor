@@ -7,31 +7,28 @@ namespace PHPCensor\Model\Base;
 use PHPCensor\Model;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dan Cryer <dan@block8.co.uk>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
 class User extends Model
 {
     protected array $data = [
-        'id'            => null,
-        'email'         => null,
-        'hash'          => null,
-        'is_admin'      => 0,
-        'name'          => null,
-        'language'      => null,
-        'per_page'      => null,
-        'provider_key'  => 'internal',
+        'id' => null,
+        'email' => null,
+        'hash' => null,
+        'is_admin' => 0,
+        'name' => null,
+        'language' => null,
+        'per_page' => null,
+        'provider_key' => 'internal',
         'provider_data' => null,
-        'remember_key'  => null,
+        'remember_key' => null,
     ];
 
     protected array $dataTypes = [
-        'is_admin'      => 'boolean',
-        'per_page'      => 'integer',
-        'provider_data' => 'array'
+        'is_admin' => 'boolean',
+        'per_page' => 'integer',
+        'provider_data' => 'array',
     ];
 
     public function getEmail(): ?string
@@ -104,13 +101,10 @@ class User extends Model
         return $this->setDataItem('provider_key', $value);
     }
 
-    /**
-     * @return mixed
-     */
     public function getProviderData(?string $key = null)
     {
         $data = $this->getDataItem('provider_data');
-        if ($key === null) {
+        if (null === $key) {
             return $data;
         }
 

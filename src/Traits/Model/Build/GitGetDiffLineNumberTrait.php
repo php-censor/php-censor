@@ -7,11 +7,16 @@ namespace PHPCensor\Traits\Model\Build;
 use PHPCensor\Builder;
 use PHPCensor\Model\Build\GitBuild;
 
+use function array_shift;
+use function array_unshift;
+use function count;
+use function escapeshellarg;
+use function explode;
+use function preg_match;
+use function str_starts_with;
+
 /**
  * Provides some basic diff processing functionality.
- *
- * @package    PHP Censor
- * @subpackage Application
  *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  *
@@ -32,9 +37,9 @@ trait GitGetDiffLineNumberTrait
         if (!empty($prNumber)) {
             $builder->executeCommand(
                 'cd %s && git diff %s %s',
-                \escapeshellarg($path),
-                \escapeshellarg('origin/' . $this->getBranch()),
-                \escapeshellarg($file)
+                escapeshellarg($path),
+                escapeshellarg('origin/' . $this->getBranch()),
+                escapeshellarg($file)
             );
         } else {
             $commitId = $this->getCommitId();
@@ -42,9 +47,9 @@ trait GitGetDiffLineNumberTrait
 
             $builder->executeCommand(
                 'cd %s && git diff %s %s',
-                \escapeshellarg($path),
-                \escapeshellarg($compare . '^^'),
-                \escapeshellarg($file)
+                escapeshellarg($path),
+                escapeshellarg($compare . '^^'),
+                escapeshellarg($file)
             );
         }
 
@@ -54,11 +59,11 @@ trait GitGetDiffLineNumberTrait
 
         $lines = $this->getLinePositions($diff);
 
-        return $lines[(int)$line] ?? null;
+        return $lines[(int) $line] ?? null;
     }
 
     /**
-     * Take a diff
+     * Take a diff.
      */
     private function getLinePositions(string $diff): ?array
     {
@@ -68,13 +73,13 @@ trait GitGetDiffLineNumberTrait
 
         $rtn = [];
 
-        $diffLines = \explode(PHP_EOL, $diff);
+        $diffLines = explode(\PHP_EOL, $diff);
 
-        while (\count($diffLines)) {
-            $line = \array_shift($diffLines);
+        while (count($diffLines)) {
+            $line = array_shift($diffLines);
 
-            if (\str_starts_with($line, '@@')) {
-                \array_unshift($diffLines, $line);
+            if (str_starts_with($line, '@@')) {
+                array_unshift($diffLines, $line);
 
                 break;
             }
@@ -84,14 +89,14 @@ trait GitGetDiffLineNumberTrait
         $position = 0;
 
         foreach ($diffLines as $diffLine) {
-            if (\preg_match('/@@\s+\-[0-9]+\,[0-9]+\s+\+([0-9]+)\,([0-9]+)/', $diffLine, $matches)) {
-                $lineNumber = (int)$matches[1] - 1;
+            if (preg_match('/@@\s+\-[0-9]+\,[0-9]+\s+\+([0-9]+)\,([0-9]+)/', $diffLine, $matches)) {
+                $lineNumber = (int) $matches[1] - 1;
             }
 
             $rtn[$lineNumber] = $position;
 
-            $lineNumber++;
-            $position++;
+            ++$lineNumber;
+            ++$position;
         }
 
         return $rtn;

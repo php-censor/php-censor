@@ -13,11 +13,11 @@ use Symfony\Component\Console\Helper\QuestionHelper;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Question\Question;
+use Throwable;
+
+use function filter_var;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
 class CreateAdmin
@@ -27,7 +27,7 @@ class CreateAdmin
         private readonly InputInterface $input,
         private readonly OutputInterface $output,
         private readonly StoreRegistry $storeRegistry,
-        private readonly UserStore $userStore
+        private readonly UserStore $userStore,
     ) {
     }
 
@@ -37,8 +37,8 @@ class CreateAdmin
     public function process(): array
     {
         $result = [];
-        $mailValidator = function ($answer) {
-            if (!\filter_var($answer, FILTER_VALIDATE_EMAIL)) {
+        $mailValidator = static function ($answer) {
+            if (!filter_var($answer, \FILTER_VALIDATE_EMAIL)) {
                 throw new InvalidArgumentException('Must be a valid email address.');
             }
 
@@ -49,12 +49,12 @@ class CreateAdmin
             $adminEmail = $mailValidator($adminEmail);
         } else {
             $questionEmail = new Question('Admin email: ');
-            $adminEmail    = $this->questionHelper->ask($this->input, $this->output, $questionEmail);
+            $adminEmail = $this->questionHelper->ask($this->input, $this->output, $questionEmail);
         }
 
         if (!$adminName = $this->input->getOption('admin-name')) {
             $questionName = new Question('Admin name: ');
-            $adminName    = $this->questionHelper->ask($this->input, $this->output, $questionName);
+            $adminName = $this->questionHelper->ask($this->input, $this->output, $questionName);
         }
 
         if (!$adminPassword = $this->input->getOption('admin-password')) {
@@ -64,8 +64,8 @@ class CreateAdmin
             $adminPassword = $this->questionHelper->ask($this->input, $this->output, $questionPassword);
         }
 
-        $result['email']    = $adminEmail;
-        $result['name']     = $adminName;
+        $result['email'] = $adminEmail;
+        $result['name'] = $adminName;
         $result['password'] = $adminPassword;
 
         return $result;
@@ -91,7 +91,7 @@ class CreateAdmin
             );
 
             $this->output->writeln('<info>User account created!</info>');
-        } catch (\Throwable $ex) {
+        } catch (Throwable $ex) {
             $this->output->writeln('<error>PHP Censor failed to create your admin account!</error>');
             $this->output->writeln('<error>' . $ex->getMessage() . '</error>');
 

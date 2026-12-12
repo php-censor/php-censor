@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace PHPCensor\Command;
 
+use DateTime;
+use Override;
 use PHPCensor\Common\Application\ConfigurationInterface;
 use PHPCensor\DatabaseManager;
 use PHPCensor\Model\Secret;
@@ -15,10 +17,10 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
+use function preg_match;
+use function sprintf;
+
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
 class AddSecretCommand extends Command
@@ -29,7 +31,7 @@ class AddSecretCommand extends Command
         StoreRegistry $storeRegistry,
         LoggerInterface $logger,
         private readonly SecretStore $secretStore,
-        ?string $name = null
+        ?string $name = null,
     ) {
         parent::__construct($configuration, $databaseManager, $storeRegistry, $logger, $name);
     }
@@ -37,6 +39,7 @@ class AddSecretCommand extends Command
     /**
      * Configure.
      */
+    #[Override]
     protected function configure(): void
     {
         $this
@@ -47,34 +50,36 @@ class AddSecretCommand extends Command
 
             ->addOption('force', 'f', InputOption::VALUE_NONE, 'Force to update existing values')
 
-            ->setDescription('Update secret');
+            ->setDescription('Update secret')
+        ;
     }
 
+    #[Override]
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $secretName  = (string)$input->getArgument('secret-name');
-        $secretValue = (string)$input->getArgument('secret-value');
-        $force       = (bool)$input->getOption('force');
+        $secretName = (string) $input->getArgument('secret-name');
+        $secretValue = (string) $input->getArgument('secret-value');
+        $force = (bool) $input->getOption('force');
 
         $secrets = $this->secretStore->getByNames([$secretName]);
         if ($secrets && !$force) {
             $output->writeln(
-                \sprintf('<error>Secret with name "%s" already exists! Use flag "-f|--force" if you want update secret.</error>', $secretName)
+                sprintf('<error>Secret with name "%s" already exists! Use flag "-f|--force" if you want update secret.</error>', $secretName)
             );
 
             return 1;
         }
 
-        if (!\preg_match(\sprintf('#%s#', Secret::SECRET_NAME_PATTERN), $secretName)) {
+        if (!preg_match(sprintf('#%s#', Secret::SECRET_NAME_PATTERN), $secretName)) {
             $output->writeln(
-                \sprintf('<error>Secret name "%s" is invalid! Use only letters, numbers and "-" or "_".</error>', $secretName)
+                sprintf('<error>Secret name "%s" is invalid! Use only letters, numbers and "-" or "_".</error>', $secretName)
             );
 
             return 2;
         }
 
         $secret = new Secret($this->storeRegistry);
-        $secret->setCreateDate(new \DateTime());
+        $secret->setCreateDate(new DateTime());
         $secret->setUserId(null);
         $secret->setName($secretName);
 

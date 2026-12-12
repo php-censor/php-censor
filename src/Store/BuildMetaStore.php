@@ -6,15 +6,13 @@ namespace PHPCensor\Store;
 
 use PDO;
 use PHPCensor\Exception\HttpException;
-use PHPCensor\Model\Build;
-use PHPCensor\Model\BuildError;
 use PHPCensor\Model\BuildMeta;
 use PHPCensor\Store;
 
+use function array_map;
+use function count;
+
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dan Cryer <dan@block8.co.uk>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
@@ -29,7 +27,7 @@ class BuildMetaStore extends Store
      */
     public function getByKey(int $buildId, string $key): ?BuildMeta
     {
-        if (\is_null($buildId)) {
+        if (null === $buildId) {
             throw new HttpException('buildId passed to ' . __FUNCTION__ . ' cannot be null.');
         }
 
@@ -38,7 +36,7 @@ class BuildMetaStore extends Store
         }
 
         $query = 'SELECT * FROM {{' . $this->tableName . '}} WHERE {{build_id}} = :build_id AND {{meta_key}} = :meta_key LIMIT 1';
-        $stmt  = $this->databaseManager->getConnection('read')->prepare($query);
+        $stmt = $this->databaseManager->getConnection('read')->prepare($query);
         $stmt->bindValue(':build_id', $buildId);
         $stmt->bindValue(':meta_key', $key);
 
@@ -58,7 +56,7 @@ class BuildMetaStore extends Store
      */
     public function getByBuildId(int $buildId, int $limit = 1000, string $useConnection = 'read'): array
     {
-        if (\is_null($buildId)) {
+        if (null === $buildId) {
             throw new HttpException('Value passed to ' . __FUNCTION__ . ' cannot be null.');
         }
 
@@ -71,18 +69,18 @@ class BuildMetaStore extends Store
             $res = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
             $map = fn ($item) => new BuildMeta($this->storeRegistry, $item);
-            $rtn = \array_map($map, $res);
+            $rtn = array_map($map, $res);
 
-            $count = \count($rtn);
+            $count = count($rtn);
 
             return ['items' => $rtn, 'count' => $count];
-        } else {
-            return ['items' => [], 'count' => 0];
         }
+
+        return ['items' => [], 'count' => 0];
     }
 
     /**
-     * Only used by an upgrade migration to move errors from build_meta to build_error
+     * Only used by an upgrade migration to move errors from build_meta to build_error.
      */
     public function getErrorsForUpgrade(int $limit): array
     {
@@ -98,9 +96,9 @@ class BuildMetaStore extends Store
             $res = $stmt->fetchAll(PDO::FETCH_ASSOC);
             $map = fn ($item) => new BuildMeta($this->storeRegistry, $item);
 
-            return \array_map($map, $res);
-        } else {
-            return [];
+            return array_map($map, $res);
         }
+
+        return [];
     }
 }

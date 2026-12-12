@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\PHPCensor\Security\Authentication\Openid;
 
+use DateTimeImmutable;
 use GuzzleHttp\Client as HttpClient;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Handler\MockHandler;
@@ -13,19 +14,34 @@ use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use PHPCensor\Security\Authentication\Openid\Client;
 use PHPCensor\Security\Authentication\Openid\OpenidException;
+use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Psr\Http\Message\RequestInterface;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 
+use function array_filter;
+use function array_merge;
+use function base64_encode;
+use function count;
+use function get_object_vars;
+use function json_encode;
+use function parse_str;
+use function parse_url;
+use function rtrim;
+use function str_repeat;
+use function strtr;
+
 /**
- * @package    PHP Censor
- * @subpackage Application
+ * @internal
  */
+#[CoversNothing]
 class ClientTest extends TestCase
 {
-    private const ISSUER = 'https://idp.test/app/';
+    private const string ISSUER = 'https://idp.test/app/';
 
     /**
-     * @var array<int, array{request: \Psr\Http\Message\RequestInterface}>
+     * @var array<int, array{request: RequestInterface}>
      */
     private array $history = [];
 
@@ -35,7 +51,7 @@ class ClientTest extends TestCase
     private function createClient(array $responses, string $issuer = self::ISSUER): Client
     {
         $this->history = [];
-        $stack         = HandlerStack::create(new MockHandler($responses));
+        $stack = HandlerStack::create(new MockHandler($responses));
         $stack->push(Middleware::history($this->history));
 
         return new Client(
@@ -44,7 +60,7 @@ class ClientTest extends TestCase
             'client-secret',
             new HttpClient(['handler' => $stack]),
             new ArrayAdapter(),
-            new FrozenClock(new \DateTimeImmutable('2026-12-04T10:00:00Z')),
+            new FrozenClock(new DateTimeImmutable('2026-12-04T10:00:00Z')),
         );
     }
 
@@ -55,11 +71,11 @@ class ClientTest extends TestCase
      */
     private function discoveryDocument(array $override = []): array
     {
-        return \array_merge([
-            'issuer'                 => self::ISSUER,
+        return array_merge([
+            'issuer' => self::ISSUER,
             'authorization_endpoint' => 'https://idp.test/app/authorize',
-            'token_endpoint'         => 'https://idp.test/app/token',
-            'jwks_uri'               => 'https://idp.test/app/jwks',
+            'token_endpoint' => 'https://idp.test/app/token',
+            'jwks_uri' => 'https://idp.test/app/jwks',
         ], $override);
     }
 
@@ -68,34 +84,35 @@ class ClientTest extends TestCase
      */
     private function jsonResponse(array $doc): Response
     {
-        return new Response(200, ['Content-Type' => 'application/json'], \json_encode($doc, JSON_THROW_ON_ERROR));
+        return new Response(200, ['Content-Type' => 'application/json'], json_encode($doc, \JSON_THROW_ON_ERROR));
     }
 
     public function testDiscoveryFetchesWellKnownOnceAndCaches(): void
     {
         $client = $this->createClient([$this->jsonResponse($this->discoveryDocument())]);
 
-        $first  = $client->getMetadata();
+        $first = $client->getMetadata();
         $second = $client->getMetadata();
 
-        self::assertCount(1, $this->history);
-        self::assertSame(
+        $this->assertCount(1, $this->history);
+        $this->assertSame(
             'https://idp.test/app/.well-known/openid-configuration',
-            (string)$this->history[0]['request']->getUri()
+            (string) $this->history[0]['request']->getUri()
         );
-        self::assertSame(self::ISSUER, $first->issuer);
-        self::assertSame('https://idp.test/app/token', $first->tokenEndpoint);
-        self::assertSame('https://idp.test/app/jwks', $first->jwksUri);
-        self::assertNull($first->userinfoEndpoint);
-        self::assertSame([], $first->tokenEndpointAuthMethods);
-        self::assertEquals($first, $second);
+        $this->assertSame(self::ISSUER, $first->issuer);
+        $this->assertSame('https://idp.test/app/token', $first->tokenEndpoint);
+        $this->assertSame('https://idp.test/app/jwks', $first->jwksUri);
+        $this->assertNull($first->userinfoEndpoint);
+        $this->assertSame([], $first->tokenEndpointAuthMethods);
+        // The cache adapter may serialize values, so object identity is not guaranteed: compare the data instead.
+        $this->assertSame(get_object_vars($first), get_object_vars($second));
     }
 
     public function testDiscoveryKeepsTrailingSlashIssuer(): void
     {
         $client = $this->createClient([$this->jsonResponse($this->discoveryDocument())]);
 
-        self::assertSame('https://idp.test/app/', $client->getMetadata()->issuer);
+        $this->assertSame('https://idp.test/app/', $client->getMetadata()->issuer);
     }
 
     public function testDiscoveryWithoutTrailingSlashIssuer(): void
@@ -105,25 +122,14 @@ class ClientTest extends TestCase
             'https://idp.test/app',
         );
 
-        self::assertSame('https://idp.test/app', $client->getMetadata()->issuer);
-        self::assertSame(
+        $this->assertSame('https://idp.test/app', $client->getMetadata()->issuer);
+        $this->assertSame(
             'https://idp.test/app/.well-known/openid-configuration',
-            (string)$this->history[0]['request']->getUri()
+            (string) $this->history[0]['request']->getUri()
         );
     }
 
-    /**
-     * @return array<string, array{string}>
-     */
-    public static function mismatchedIssuers(): array
-    {
-        return [
-            'no trailing slash' => ['https://idp.test/app'],
-            'other host'        => ['https://evil.test/'],
-        ];
-    }
-
-    #[\PHPUnit\Framework\Attributes\DataProvider('mismatchedIssuers')]
+    #[DataProvider('provideDiscoveryRejectsIssuerMismatchCases')]
     public function testDiscoveryRejectsIssuerMismatch(string $discovered): void
     {
         $client = $this->createClient([$this->jsonResponse($this->discoveryDocument(['issuer' => $discovered]))]);
@@ -131,6 +137,17 @@ class ClientTest extends TestCase
         $this->expectException(OpenidException::class);
         $this->expectExceptionMessageMatches('/issuer does not match/');
         $client->getMetadata();
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function provideDiscoveryRejectsIssuerMismatchCases(): iterable
+    {
+        return [
+            'no trailing slash' => ['https://idp.test/app'],
+            'other host' => ['https://evil.test/'],
+        ];
     }
 
     public function testRejectedDiscoveryIsNotCached(): void
@@ -142,12 +159,12 @@ class ClientTest extends TestCase
 
         try {
             $client->getMetadata();
-            self::fail('Expected OpenidException');
+            $this->fail('Expected OpenidException');
         } catch (OpenidException) {
         }
 
-        self::assertSame(self::ISSUER, $client->getMetadata()->issuer);
-        self::assertCount(2, $this->history);
+        $this->assertSame(self::ISSUER, $client->getMetadata()->issuer);
+        $this->assertCount(2, $this->history);
     }
 
     public function testDiscoveryDisablesRedirects(): void
@@ -155,23 +172,10 @@ class ClientTest extends TestCase
         $client = $this->createClient([$this->jsonResponse($this->discoveryDocument())]);
         $client->getMetadata();
 
-        self::assertFalse($this->history[0]['options']['allow_redirects']);
+        $this->assertFalse($this->history[0]['options']['allow_redirects']);
     }
 
-    /**
-     * @return array<string, array{string}>
-     */
-    public static function requiredFields(): array
-    {
-        return [
-            'issuer'                 => ['issuer'],
-            'authorization_endpoint' => ['authorization_endpoint'],
-            'token_endpoint'         => ['token_endpoint'],
-            'jwks_uri'               => ['jwks_uri'],
-        ];
-    }
-
-    #[\PHPUnit\Framework\Attributes\DataProvider('requiredFields')]
+    #[DataProvider('provideDiscoveryRejectsMissingEndpointsCases')]
     public function testDiscoveryRejectsMissingEndpoints(string $field): void
     {
         $doc = $this->discoveryDocument();
@@ -182,6 +186,19 @@ class ClientTest extends TestCase
         $client->getMetadata();
     }
 
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function provideDiscoveryRejectsMissingEndpointsCases(): iterable
+    {
+        return [
+            'issuer' => ['issuer'],
+            'authorization_endpoint' => ['authorization_endpoint'],
+            'token_endpoint' => ['token_endpoint'],
+            'jwks_uri' => ['jwks_uri'],
+        ];
+    }
+
     public function testDiscoveryRejectsNonStringEndpoint(): void
     {
         $client = $this->createClient([$this->jsonResponse($this->discoveryDocument(['token_endpoint' => ['x']]))]);
@@ -190,18 +207,28 @@ class ClientTest extends TestCase
         $client->getMetadata();
     }
 
+    #[DataProvider('provideDiscoveryRejectsUnsafeEndpointCases')]
+    public function testDiscoveryRejectsUnsafeEndpoint(string $field, string $url): void
+    {
+        $client = $this->createClient([$this->jsonResponse($this->discoveryDocument([$field => $url]))]);
+
+        $this->expectException(OpenidException::class);
+        $this->expectExceptionMessageMatches('/' . $field . '/');
+        $client->getMetadata();
+    }
+
     /**
      * @return array<string, array{string, string}>
      */
-    public static function unsafeEndpoints(): array
+    public static function provideDiscoveryRejectsUnsafeEndpointCases(): iterable
     {
         $fields = ['authorization_endpoint', 'token_endpoint', 'jwks_uri', 'userinfo_endpoint'];
-        $urls   = [
-            'http'          => 'http://idp.test/app/x',
-            'relative'      => '/app/x',
-            'no scheme'     => 'idp.test/app/x',
-            'no host'       => 'https:///app/x',
-            'javascript'    => 'javascript:alert(1)',
+        $urls = [
+            'http' => 'http://idp.test/app/x',
+            'relative' => '/app/x',
+            'no scheme' => 'idp.test/app/x',
+            'no host' => 'https:///app/x',
+            'javascript' => 'javascript:alert(1)',
             'http lookalike' => 'http://localhost.evil.test/x',
         ];
 
@@ -215,32 +242,22 @@ class ClientTest extends TestCase
         return $cases;
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('unsafeEndpoints')]
-    public function testDiscoveryRejectsUnsafeEndpoint(string $field, string $url): void
-    {
-        $client = $this->createClient([$this->jsonResponse($this->discoveryDocument([$field => $url]))]);
-
-        $this->expectException(OpenidException::class);
-        $this->expectExceptionMessageMatches('/' . $field . '/');
-        $client->getMetadata();
-    }
-
     public function testDiscoveryAcceptsHttpEndpointsOnLocalhost(): void
     {
         $issuer = 'http://localhost:9000/realms/test';
         $client = $this->createClient([$this->jsonResponse([
-            'issuer'                 => $issuer,
+            'issuer' => $issuer,
             'authorization_endpoint' => 'http://localhost:9000/auth',
-            'token_endpoint'         => 'http://127.0.0.1:9000/token',
-            'jwks_uri'               => 'HTTP://LOCALHOST/jwks',
-            'userinfo_endpoint'      => 'http://localhost/userinfo',
+            'token_endpoint' => 'http://127.0.0.1:9000/token',
+            'jwks_uri' => 'HTTP://LOCALHOST/jwks',
+            'userinfo_endpoint' => 'http://localhost/userinfo',
         ])], $issuer);
 
         $metadata = $client->getMetadata();
 
-        self::assertSame('http://localhost:9000/auth', $metadata->authorizationEndpoint);
-        self::assertSame('http://127.0.0.1:9000/token', $metadata->tokenEndpoint);
-        self::assertSame('http://localhost/userinfo', $metadata->userinfoEndpoint);
+        $this->assertSame('http://localhost:9000/auth', $metadata->authorizationEndpoint);
+        $this->assertSame('http://127.0.0.1:9000/token', $metadata->tokenEndpoint);
+        $this->assertSame('http://localhost/userinfo', $metadata->userinfoEndpoint);
     }
 
     public function testDiscoveryNetworkErrorThrowsOpenidException(): void
@@ -270,40 +287,40 @@ class ClientTest extends TestCase
     public function testDiscoveryExposesOptionalFields(): void
     {
         $client = $this->createClient([$this->jsonResponse($this->discoveryDocument([
-            'userinfo_endpoint'                  => 'https://idp.test/app/userinfo',
+            'userinfo_endpoint' => 'https://idp.test/app/userinfo',
             'token_endpoint_auth_methods_supported' => ['client_secret_post'],
         ]))]);
 
         $metadata = $client->getMetadata();
-        self::assertSame('https://idp.test/app/userinfo', $metadata->userinfoEndpoint);
-        self::assertSame(['client_secret_post'], $metadata->tokenEndpointAuthMethods);
+        $this->assertSame('https://idp.test/app/userinfo', $metadata->userinfoEndpoint);
+        $this->assertSame(['client_secret_post'], $metadata->tokenEndpointAuthMethods);
     }
 
     public function testBuildAuthorizationUrlContainsPkceAndNonce(): void
     {
-        $client   = $this->createClient([$this->jsonResponse($this->discoveryDocument())]);
+        $client = $this->createClient([$this->jsonResponse($this->discoveryDocument())]);
         $verifier = Client::generateRandomToken();
 
-        $url   = $client->buildAuthorizationUrl(
+        $url = $client->buildAuthorizationUrl(
             'https://ci.test/session/openid-callback/idp',
             ['openid', 'email', 'profile'],
             'state-1',
             'nonce-1',
             $verifier,
         );
-        $parts = \parse_url($url);
-        \parse_str($parts['query'] ?? '', $query);
+        $parts = parse_url($url);
+        parse_str($parts['query'] ?? '', $query);
 
-        self::assertSame('https://idp.test/app/authorize', ($parts['scheme'] . '://' . $parts['host'] . $parts['path']));
-        self::assertSame('code', $query['response_type']);
-        self::assertSame('client-id', $query['client_id']);
-        self::assertSame('https://ci.test/session/openid-callback/idp', $query['redirect_uri']);
-        self::assertSame('openid email profile', $query['scope']);
-        self::assertSame('state-1', $query['state']);
-        self::assertSame('nonce-1', $query['nonce']);
-        self::assertSame('S256', $query['code_challenge_method']);
-        self::assertSame(Client::codeChallenge($verifier), $query['code_challenge']);
-        self::assertStringNotContainsString($verifier, $url);
+        $this->assertSame('https://idp.test/app/authorize', $parts['scheme'] . '://' . $parts['host'] . $parts['path']);
+        $this->assertSame('code', $query['response_type']);
+        $this->assertSame('client-id', $query['client_id']);
+        $this->assertSame('https://ci.test/session/openid-callback/idp', $query['redirect_uri']);
+        $this->assertSame('openid email profile', $query['scope']);
+        $this->assertSame('state-1', $query['state']);
+        $this->assertSame('nonce-1', $query['nonce']);
+        $this->assertSame('S256', $query['code_challenge_method']);
+        $this->assertSame(Client::codeChallenge($verifier), $query['code_challenge']);
+        $this->assertStringNotContainsString($verifier, $url);
     }
 
     public function testBuildAuthorizationUrlAddsOpenidScope(): void
@@ -311,9 +328,9 @@ class ClientTest extends TestCase
         $client = $this->createClient([$this->jsonResponse($this->discoveryDocument())]);
 
         $url = $client->buildAuthorizationUrl('https://ci.test/cb', ['email'], 's', 'n', 'v');
-        \parse_str((string)\parse_url($url, PHP_URL_QUERY), $query);
+        parse_str((string) parse_url($url, \PHP_URL_QUERY), $query);
 
-        self::assertSame('openid email', $query['scope']);
+        $this->assertSame('openid email', $query['scope']);
     }
 
     public function testBuildAuthorizationUrlKeepsExistingQuery(): void
@@ -323,16 +340,16 @@ class ClientTest extends TestCase
         ]))]);
 
         $url = $client->buildAuthorizationUrl('https://ci.test/cb', ['openid'], 's', 'n', 'v');
-        \parse_str((string)\parse_url($url, PHP_URL_QUERY), $query);
+        parse_str((string) parse_url($url, \PHP_URL_QUERY), $query);
 
-        self::assertSame('abc', $query['tenant']);
-        self::assertSame('code', $query['response_type']);
-        self::assertStringContainsString('authorize?tenant=abc&', $url);
+        $this->assertSame('abc', $query['tenant']);
+        $this->assertSame('code', $query['response_type']);
+        $this->assertStringContainsString('authorize?tenant=abc&', $url);
     }
 
     public function testCodeChallengeMatchesRfc7636Vector(): void
     {
-        self::assertSame(
+        $this->assertSame(
             'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
             Client::codeChallenge('dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk')
         );
@@ -342,11 +359,11 @@ class ClientTest extends TestCase
     {
         $token = Client::generateRandomToken();
 
-        self::assertMatchesRegularExpression('/^[A-Za-z0-9_-]{43}$/', $token);
-        self::assertNotSame($token, Client::generateRandomToken());
+        $this->assertMatchesRegularExpression('/^[A-Za-z0-9_-]{43}$/', $token);
+        $this->assertNotSame($token, Client::generateRandomToken());
     }
 
-    private const NOW = 1796378400; // 2026-12-04T10:00:00Z
+    private const int NOW = 1796378400; // 2026-12-04T10:00:00Z
 
     /**
      * @param array<string, mixed> $override
@@ -355,19 +372,16 @@ class ClientTest extends TestCase
      */
     private function claims(array $override = []): array
     {
-        return \array_merge([
-            'iss'   => self::ISSUER,
-            'sub'   => 'user-1',
-            'aud'   => 'client-id',
-            'exp'   => self::NOW + 300,
-            'iat'   => self::NOW - 10,
+        return array_merge([
+            'iss' => self::ISSUER,
+            'sub' => 'user-1',
+            'aud' => 'client-id',
+            'exp' => self::NOW + 300,
+            'iat' => self::NOW - 10,
             'nonce' => 'the-nonce',
         ], $override);
     }
 
-    /**
-     * @param array<string, mixed> $claims
-     */
     private function validate(string $token, array $jwks = []): array
     {
         $client = $this->createClient([
@@ -384,10 +398,10 @@ class ClientTest extends TestCase
     {
         try {
             $this->validate($token, $jwks ?? []);
-            self::fail('Expected OpenidException.');
+            $this->fail('Expected OpenidException.');
         } catch (OpenidException $e) {
-            self::assertStringNotContainsString($token, $e->getMessage());
-            self::assertStringNotContainsString('the-nonce', $e->getMessage());
+            $this->assertStringNotContainsString($token, $e->getMessage());
+            $this->assertStringNotContainsString('the-nonce', $e->getMessage());
         }
     }
 
@@ -402,22 +416,22 @@ class ClientTest extends TestCase
                 $this->jsonResponse(['id_token' => 'x.y.z', 'access_token' => 'at']),
             ]),
             new ArrayAdapter(),
-            new FrozenClock(new \DateTimeImmutable('2026-12-04T10:00:00Z')),
+            new FrozenClock(new DateTimeImmutable('2026-12-04T10:00:00Z')),
         );
 
         $result = $client->exchangeCode('the-code', 'https://ci.test/cb', 'the-verifier');
 
-        self::assertSame('at', $result['access_token']);
+        $this->assertSame('at', $result['access_token']);
         $request = $this->history[1]['request'];
-        self::assertSame('POST', $request->getMethod());
-        self::assertSame('https://idp.test/app/token', (string)$request->getUri());
-        self::assertSame('Basic ' . \base64_encode('client:a+b%3Ac'), $request->getHeaderLine('Authorization'));
-        \parse_str((string)$request->getBody(), $body);
-        self::assertSame('authorization_code', $body['grant_type']);
-        self::assertSame('the-code', $body['code']);
-        self::assertSame('https://ci.test/cb', $body['redirect_uri']);
-        self::assertSame('the-verifier', $body['code_verifier']);
-        self::assertArrayNotHasKey('client_secret', $body);
+        $this->assertSame('POST', $request->getMethod());
+        $this->assertSame('https://idp.test/app/token', (string) $request->getUri());
+        $this->assertSame('Basic ' . base64_encode('client:a+b%3Ac'), $request->getHeaderLine('Authorization'));
+        parse_str((string) $request->getBody(), $body);
+        $this->assertSame('authorization_code', $body['grant_type']);
+        $this->assertSame('the-code', $body['code']);
+        $this->assertSame('https://ci.test/cb', $body['redirect_uri']);
+        $this->assertSame('the-verifier', $body['code_verifier']);
+        $this->assertArrayNotHasKey('client_secret', $body);
     }
 
     public function testExchangeCodeUsesPostAuthWhenOnlyPostAdvertised(): void
@@ -432,10 +446,10 @@ class ClientTest extends TestCase
         $client->exchangeCode('the-code', 'https://ci.test/cb', 'the-verifier');
 
         $request = $this->history[1]['request'];
-        self::assertSame('', $request->getHeaderLine('Authorization'));
-        \parse_str((string)$request->getBody(), $body);
-        self::assertSame('client-id', $body['client_id']);
-        self::assertSame('client-secret', $body['client_secret']);
+        $this->assertSame('', $request->getHeaderLine('Authorization'));
+        parse_str((string) $request->getBody(), $body);
+        $this->assertSame('client-id', $body['client_id']);
+        $this->assertSame('client-secret', $body['client_secret']);
     }
 
     public function testExchangeCodeErrorResponseThrows(): void
@@ -447,12 +461,12 @@ class ClientTest extends TestCase
 
         try {
             $client->exchangeCode('the-code', 'https://ci.test/cb', 'the-verifier');
-            self::fail('Expected OpenidException.');
+            $this->fail('Expected OpenidException.');
         } catch (OpenidException $e) {
-            self::assertStringNotContainsString('the-code', $e->getMessage());
-            self::assertStringNotContainsString('the-verifier', $e->getMessage());
-            self::assertStringNotContainsString('invalid_grant', $e->getMessage());
-            self::assertStringNotContainsString('leaky-body-text', $e->getMessage());
+            $this->assertStringNotContainsString('the-code', $e->getMessage());
+            $this->assertStringNotContainsString('the-verifier', $e->getMessage());
+            $this->assertStringNotContainsString('invalid_grant', $e->getMessage());
+            $this->assertStringNotContainsString('leaky-body-text', $e->getMessage());
         }
     }
 
@@ -471,8 +485,8 @@ class ClientTest extends TestCase
     {
         $claims = $this->validate(TestKeys::sign($this->claims(['email' => 'a@b.c'])));
 
-        self::assertSame('user-1', $claims['sub']);
-        self::assertSame('a@b.c', $claims['email']);
+        $this->assertSame('user-1', $claims['sub']);
+        $this->assertSame('a@b.c', $claims['email']);
     }
 
     public function testValidEs256IdTokenReturnsClaims(): void
@@ -482,7 +496,7 @@ class ClientTest extends TestCase
             TestKeys::publicJwks(['ec1'])
         );
 
-        self::assertSame('user-1', $claims['sub']);
+        $this->assertSame('user-1', $claims['sub']);
     }
 
     public function testJwksKeyWithoutAlgAccepted(): void
@@ -492,7 +506,7 @@ class ClientTest extends TestCase
             TestKeys::publicJwks(['rsa1'], true)
         );
 
-        self::assertSame('user-1', $claims['sub']);
+        $this->assertSame('user-1', $claims['sub']);
     }
 
     public function testJwksKeyDeclaringAlgRejectsTokenWithDifferentAlg(): void
@@ -513,17 +527,17 @@ class ClientTest extends TestCase
     {
         try {
             $this->validate(TestKeys::sign($this->claims(['aud' => 'secret-other-audience'])));
-            self::fail('Expected OpenidException.');
+            $this->fail('Expected OpenidException.');
         } catch (OpenidException $e) {
-            self::assertStringContainsString('Bad audience', $e->getMessage());
-            self::assertStringNotContainsString('secret-other-audience', $e->getMessage());
+            $this->assertStringContainsString('Bad audience', $e->getMessage());
+            $this->assertStringNotContainsString('secret-other-audience', $e->getMessage());
         }
     }
 
     public function testKidMatchingOnlyKeyWithOtherIdIsNotUsed(): void
     {
         // Token says kid=rsa2 but the JWKS only has rsa1 (even though rsa1 could verify it).
-        $token  = TestKeys::sign($this->claims(), 'rsa1', 'RS256', ['kid' => 'rsa2']);
+        $token = TestKeys::sign($this->claims(), 'rsa1', 'RS256', ['kid' => 'rsa2']);
         $client = $this->createClient([
             $this->jsonResponse($this->discoveryDocument()),
             $this->jsonResponse(TestKeys::publicJwks()),
@@ -532,17 +546,17 @@ class ClientTest extends TestCase
 
         try {
             $client->validateIdToken($token, 'the-nonce');
-            self::fail('Expected OpenidException.');
+            $this->fail('Expected OpenidException.');
         } catch (OpenidException $e) {
-            self::assertStringContainsString('kid', $e->getMessage());
-            self::assertSame(2, $this->countJwksRequests());
+            $this->assertStringContainsString('kid', $e->getMessage());
+            $this->assertSame(2, $this->countJwksRequests());
         }
     }
 
     public function testTokenWithoutKidSignedByRotatedKeyRefreshesJwksOnce(): void
     {
         // Cached key set still holds rsa1 only; the IdP now signs with rsa2 and sends no kid.
-        $token  = TestKeys::sign($this->claims(), 'rsa2', 'RS256', ['kid' => null]);
+        $token = TestKeys::sign($this->claims(), 'rsa2', 'RS256', ['kid' => null]);
         $client = $this->createClient([
             $this->jsonResponse($this->discoveryDocument()),
             $this->jsonResponse(TestKeys::publicJwks(['rsa1'])),
@@ -551,13 +565,13 @@ class ClientTest extends TestCase
 
         $claims = $client->validateIdToken($token, 'the-nonce');
 
-        self::assertSame('user-1', $claims['sub']);
-        self::assertSame(2, $this->countJwksRequests());
+        $this->assertSame('user-1', $claims['sub']);
+        $this->assertSame(2, $this->countJwksRequests());
     }
 
     public function testBadClaimNeverRefreshesJwks(): void
     {
-        $token  = TestKeys::sign($this->claims(['aud' => 'someone-else']));
+        $token = TestKeys::sign($this->claims(['aud' => 'someone-else']));
         $client = $this->createClient([
             $this->jsonResponse($this->discoveryDocument()),
             $this->jsonResponse(TestKeys::publicJwks()),
@@ -566,17 +580,17 @@ class ClientTest extends TestCase
 
         try {
             $client->validateIdToken($token, 'the-nonce');
-            self::fail('Expected OpenidException.');
+            $this->fail('Expected OpenidException.');
         } catch (OpenidException $e) {
-            self::assertStringContainsString('Bad audience', $e->getMessage());
-            self::assertSame(1, $this->countJwksRequests());
+            $this->assertStringContainsString('Bad audience', $e->getMessage());
+            $this->assertSame(1, $this->countJwksRequests());
         }
     }
 
     public function testBadSignatureAfterRefreshFailsWithExactlyOneRefetch(): void
     {
         // Signed with rsa2, header claims rsa1: no key set can verify it.
-        $token  = TestKeys::sign($this->claims(), 'rsa2', 'RS256', ['kid' => 'rsa1']);
+        $token = TestKeys::sign($this->claims(), 'rsa2', 'RS256', ['kid' => 'rsa1']);
         $client = $this->createClient([
             $this->jsonResponse($this->discoveryDocument()),
             $this->jsonResponse(TestKeys::publicJwks()),
@@ -586,16 +600,16 @@ class ClientTest extends TestCase
 
         try {
             $client->validateIdToken($token, 'the-nonce');
-            self::fail('Expected OpenidException.');
-        } catch (OpenidException $e) {
-            self::assertSame(2, $this->countJwksRequests());
+            $this->fail('Expected OpenidException.');
+        } catch (OpenidException) {
+            $this->assertSame(2, $this->countJwksRequests());
         }
     }
 
     public function testBadSignatureAfterKidRefreshDoesNotRefetchAgain(): void
     {
         // Unknown kid forces the first refresh; the verification failure that follows must not fetch again.
-        $token  = TestKeys::sign($this->claims(), 'rsa1', 'RS256', ['kid' => 'rsa2']);
+        $token = TestKeys::sign($this->claims(), 'rsa1', 'RS256', ['kid' => 'rsa2']);
         $client = $this->createClient([
             $this->jsonResponse($this->discoveryDocument()),
             $this->jsonResponse(TestKeys::publicJwks(['rsa1'])),
@@ -605,9 +619,9 @@ class ClientTest extends TestCase
 
         try {
             $client->validateIdToken($token, 'the-nonce');
-            self::fail('Expected OpenidException.');
-        } catch (OpenidException $e) {
-            self::assertSame(2, $this->countJwksRequests());
+            $this->fail('Expected OpenidException.');
+        } catch (OpenidException) {
+            $this->assertSame(2, $this->countJwksRequests());
         }
     }
 
@@ -615,7 +629,7 @@ class ClientTest extends TestCase
     {
         $claims = $this->validate(TestKeys::sign($this->claims(['aud' => ['other', 'client-id'], 'azp' => 'client-id'])));
 
-        self::assertSame('user-1', $claims['sub']);
+        $this->assertSame('user-1', $claims['sub']);
     }
 
     public function testRejectsBadSignature(): void
@@ -637,10 +651,10 @@ class ClientTest extends TestCase
 
     public function testRejectsHs256(): void
     {
-        $secret = \str_repeat('s', 32);
+        $secret = str_repeat('s', 32);
         // The secret is published as an oct key: the token would verify if HS256 were ever allowed.
         $jwks = TestKeys::publicJwks();
-        $jwks['keys'][] = ['kty' => 'oct', 'k' => \rtrim(\strtr(\base64_encode($secret), '+/', '-_'), '=')];
+        $jwks['keys'][] = ['kty' => 'oct', 'k' => rtrim(strtr(base64_encode($secret), '+/', '-_'), '=')];
         $client = new Client(
             self::ISSUER,
             'client-id',
@@ -651,7 +665,7 @@ class ClientTest extends TestCase
                 $this->jsonResponse($jwks),
             ]),
             new ArrayAdapter(),
-            new FrozenClock(new \DateTimeImmutable('2026-12-04T10:00:00Z')),
+            new FrozenClock(new DateTimeImmutable('2026-12-04T10:00:00Z')),
         );
 
         $this->expectException(OpenidException::class);
@@ -687,7 +701,7 @@ class ClientTest extends TestCase
     {
         $claims = $this->validate(TestKeys::sign($this->claims(['exp' => self::NOW - 30])));
 
-        self::assertSame('user-1', $claims['sub']);
+        $this->assertSame('user-1', $claims['sub']);
     }
 
     public function testRejectsNotBeforeInTheFuture(): void
@@ -699,14 +713,14 @@ class ClientTest extends TestCase
     {
         $claims = $this->validate(TestKeys::sign($this->claims(['nbf' => self::NOW + 30])));
 
-        self::assertSame(self::NOW + 30, $claims['nbf']);
+        $this->assertSame(self::NOW + 30, $claims['nbf']);
     }
 
     public function testAcceptsMissingNotBefore(): void
     {
         $claims = $this->validate(TestKeys::sign($this->claims()));
 
-        self::assertArrayNotHasKey('nbf', $claims);
+        $this->assertArrayNotHasKey('nbf', $claims);
     }
 
     public function testJwksKeyForEncryptionIsNotUsedToVerify(): void
@@ -717,11 +731,11 @@ class ClientTest extends TestCase
 
         try {
             $this->validate(TestKeys::sign($this->claims()), $jwks);
-            self::fail('Expected OpenidException.');
+            $this->fail('Expected OpenidException.');
         } catch (OpenidException $e) {
             // Rejected by web-token's key usage check, not by some unrelated failure.
-            self::assertStringContainsString('Key cannot be used to sign or verify a signature', $e->getMessage());
-            self::assertStringNotContainsString('the-nonce', $e->getMessage());
+            $this->assertStringContainsString('Key cannot be used to sign or verify a signature', $e->getMessage());
+            $this->assertStringNotContainsString('the-nonce', $e->getMessage());
         }
     }
 
@@ -730,28 +744,28 @@ class ClientTest extends TestCase
         $this->assertRejected(TestKeys::sign($this->claims(['iat' => self::NOW + 61])));
     }
 
-    /**
-     * @return array<string, array{string}>
-     */
-    public static function mandatoryClaims(): array
-    {
-        return [
-            'exp'   => ['exp'],
-            'iat'   => ['iat'],
-            'nonce' => ['nonce'],
-            'sub'   => ['sub'],
-            'iss'   => ['iss'],
-            'aud'   => ['aud'],
-        ];
-    }
-
-    #[\PHPUnit\Framework\Attributes\DataProvider('mandatoryClaims')]
+    #[DataProvider('provideRejectsMissingMandatoryClaimCases')]
     public function testRejectsMissingMandatoryClaim(string $claim): void
     {
         $claims = $this->claims();
         unset($claims[$claim]);
 
         $this->assertRejected(TestKeys::sign($claims));
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function provideRejectsMissingMandatoryClaimCases(): iterable
+    {
+        return [
+            'exp' => ['exp'],
+            'iat' => ['iat'],
+            'nonce' => ['nonce'],
+            'sub' => ['sub'],
+            'iss' => ['iss'],
+            'aud' => ['aud'],
+        ];
     }
 
     public function testRejectsWrongNonce(): void
@@ -781,12 +795,12 @@ class ClientTest extends TestCase
         $client->validateIdToken(TestKeys::sign($this->claims()), 'the-nonce');
         $claims = $client->validateIdToken(TestKeys::sign($this->claims(), 'rsa2'), 'the-nonce');
 
-        self::assertSame('user-1', $claims['sub']);
-        self::assertSame(2, $this->countJwksRequests());
+        $this->assertSame('user-1', $claims['sub']);
+        $this->assertSame(2, $this->countJwksRequests());
 
         // The fresh set was stored: no further request.
         $client->validateIdToken(TestKeys::sign($this->claims(), 'rsa2'), 'the-nonce');
-        self::assertSame(2, $this->countJwksRequests());
+        $this->assertSame(2, $this->countJwksRequests());
     }
 
     public function testUnknownKidAfterRefreshFails(): void
@@ -801,9 +815,9 @@ class ClientTest extends TestCase
 
         try {
             $client->validateIdToken(TestKeys::sign($this->claims(), 'rsa2'), 'the-nonce');
-            self::fail('Expected OpenidException.');
+            $this->fail('Expected OpenidException.');
         } catch (OpenidException) {
-            self::assertSame(2, $this->countJwksRequests());
+            $this->assertSame(2, $this->countJwksRequests());
         }
     }
 
@@ -817,12 +831,12 @@ class ClientTest extends TestCase
 
         try {
             $client->validateIdToken(TestKeys::sign($this->claims()), 'the-nonce');
-            self::fail('Expected OpenidException.');
+            $this->fail('Expected OpenidException.');
         } catch (OpenidException) {
         }
 
         $claims = $client->validateIdToken(TestKeys::sign($this->claims()), 'the-nonce');
-        self::assertSame('user-1', $claims['sub']);
+        $this->assertSame('user-1', $claims['sub']);
     }
 
     public function testFetchUserInfoSendsBearer(): void
@@ -834,11 +848,11 @@ class ClientTest extends TestCase
 
         $info = $client->fetchUserInfo('the-access-token');
 
-        self::assertSame('a@b.c', $info['email']);
+        $this->assertSame('a@b.c', $info['email']);
         $request = $this->history[1]['request'];
-        self::assertSame('GET', $request->getMethod());
-        self::assertSame('https://idp.test/app/userinfo', (string)$request->getUri());
-        self::assertSame('Bearer the-access-token', $request->getHeaderLine('Authorization'));
+        $this->assertSame('GET', $request->getMethod());
+        $this->assertSame('https://idp.test/app/userinfo', (string) $request->getUri());
+        $this->assertSame('Bearer the-access-token', $request->getHeaderLine('Authorization'));
     }
 
     public function testFetchUserInfoWithoutEndpointThrows(): void
@@ -851,9 +865,9 @@ class ClientTest extends TestCase
 
     private function countJwksRequests(): int
     {
-        return \count(\array_filter(
+        return count(array_filter(
             $this->history,
-            static fn (array $entry): bool => 'https://idp.test/app/jwks' === (string)$entry['request']->getUri()
+            static fn (array $entry): bool => 'https://idp.test/app/jwks' === (string) $entry['request']->getUri()
         ));
     }
 
@@ -863,7 +877,7 @@ class ClientTest extends TestCase
     private function createHttp(array $responses): HttpClient
     {
         $this->history = [];
-        $stack         = HandlerStack::create(new MockHandler($responses));
+        $stack = HandlerStack::create(new MockHandler($responses));
         $stack->push(Middleware::history($this->history));
 
         return new HttpClient(['handler' => $stack]);

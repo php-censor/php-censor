@@ -1,40 +1,42 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PHPCensor\Plugin\Util;
 
 use Exception;
 
+use function array_fill_keys;
+
 /**
- * Class PhpUnitResult parses the results for the PhpUnitV2 plugin
- *
- * @package    PHP Censor
- * @subpackage Application
+ * Class PhpUnitResult parses the results for the PhpUnitV2 plugin.
  *
  * @author Pablo Tejada <pablo@ptejada.com>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
 abstract class PhpUnitResult
 {
-    final public const SEVERITY_PASS    = 'success';
-    final public const SEVERITY_FAIL    = 'fail';
-    final public const SEVERITY_ERROR   = 'error';
+    final public const SEVERITY_PASS = 'success';
+    final public const SEVERITY_FAIL = 'fail';
+    final public const SEVERITY_ERROR = 'error';
     final public const SEVERITY_SKIPPED = 'skipped';
-    final public const SEVERITY_WARN    = self::SEVERITY_PASS;
-    final public const SEVERITY_RISKY   = self::SEVERITY_PASS;
+    final public const SEVERITY_WARN = self::SEVERITY_PASS;
+    final public const SEVERITY_RISKY = self::SEVERITY_PASS;
     protected $results;
     protected $failures = 0;
     protected $errors = [];
 
     public function __construct(
         protected $outputFile,
-        protected $buildPath = ''
+        protected $buildPath = '',
     ) {
     }
 
     /**
-     * Parse the results
+     * Parse the results.
      *
      * @return $this
+     *
      * @throws Exception If fails to parse the output
      */
     abstract public function parse();
@@ -52,26 +54,26 @@ abstract class PhpUnitResult
         return $testCase['output'];
     }
 
-    protected function parseTestcase($testcase)
+    protected function parseTestcase($testcase): void
     {
         $severity = $this->getSeverity($testcase);
-        $pass = isset(\array_fill_keys([self::SEVERITY_PASS, self::SEVERITY_SKIPPED], true)[$severity]);
+        $pass = isset(array_fill_keys([self::SEVERITY_PASS, self::SEVERITY_SKIPPED], true)[$severity]);
         $data = [
-            'pass'     => $pass,
+            'pass' => $pass,
             'severity' => $severity,
-            'message'  => $this->buildMessage($testcase),
-            'trace'    => $pass ? [] : $this->buildTrace($testcase),
-            'output'   => $this->getOutput($testcase),
+            'message' => $this->buildMessage($testcase),
+            'trace' => $pass ? [] : $this->buildTrace($testcase),
+            'output' => $this->getOutput($testcase),
         ];
 
         if (!$pass) {
-            $this->failures++;
+            ++$this->failures;
             $info = $this->getFileAndLine($testcase);
             $this->errors[] = [
-                'message'  => $data['message'],
+                'message' => $data['message'],
                 'severity' => $severity,
-                'file'     => $info['file'],
-                'line'     => $info['line'],
+                'file' => $info['file'],
+                'line' => $info['line'],
             ];
         }
 
@@ -79,7 +81,7 @@ abstract class PhpUnitResult
     }
 
     /**
-     * Get the parse results
+     * Get the parse results.
      *
      * @return string[]
      */
@@ -89,7 +91,7 @@ abstract class PhpUnitResult
     }
 
     /**
-     * Get the total number of failing tests
+     * Get the total number of failing tests.
      *
      * @return int
      */
@@ -99,7 +101,7 @@ abstract class PhpUnitResult
     }
 
     /**
-     * Get the tests with failing status
+     * Get the tests with failing status.
      *
      * @return string[]
      */

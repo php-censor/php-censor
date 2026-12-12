@@ -7,22 +7,27 @@ namespace Tests\PHPCensor\Plugin\Util;
 use PHPCensor\Plugin\Util\PhpUnitResult;
 use PHPCensor\Plugin\Util\PhpUnitResultJson;
 use PHPCensor\Plugin\Util\PhpUnitResultJunit;
+use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\ExpectationFailedException;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Class PhpUnitResultTest parses the results for the PhpUnitV2 plugin
+ * Class PhpUnitResultTest parses the results for the PhpUnitV2 plugin.
  *
  * @author Pablo Tejada <pablo@ptejada.com>
+ *
+ * @internal
  */
+#[CoversNothing]
 class PhpUnitResultTest extends TestCase
 {
     /**
-     * Skipped test results
+     * Skipped test results.
      */
     public static array $skipped = [];
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('getTestData')]
+    #[DataProvider('provideInitParseCases')]
     public function testInitParse(string $resultClass, string $testFile): void
     {
         $buildPath = '/path/to/build';
@@ -30,40 +35,40 @@ class PhpUnitResultTest extends TestCase
         $output = $parser->parse()->getResults();
         $errors = $parser->getErrors();
 
-        self::assertEquals(7, $parser->getFailures());
-        self::assertIsArray($output);
-        self::assertIsArray($errors);
-        self::assertNotEmpty($output);
-        self::assertNotEmpty($errors);
+        $this->assertSame(7, $parser->getFailures());
+        $this->assertIsArray($output);
+        $this->assertIsArray($errors);
+        $this->assertNotEmpty($output);
+        $this->assertNotEmpty($errors);
 
         // The trace elements should not include the build path
-        self::assertStringStartsNotWith($buildPath, $output[3]['trace'][0]);
-        self::assertStringStartsNotWith($buildPath, $output[3]['trace'][1]);
+        $this->assertStringStartsNotWith($buildPath, $output[3]['trace'][0]);
+        $this->assertStringStartsNotWith($buildPath, $output[3]['trace'][1]);
 
-        self::assertEquals("some output\nfrom f4", $output[7]['output']);
-        self::assertEquals("has output\non lines", $output[15]['output']);
+        $this->assertSame("some output\nfrom f4", $output[7]['output']);
+        $this->assertSame("has output\non lines", $output[15]['output']);
 
-        self::assertEquals(PhpUnitResult::SEVERITY_SKIPPED, $output[5]['severity']);
+        $this->assertSame(PhpUnitResult::SEVERITY_SKIPPED, $output[5]['severity']);
 
         try {
-            self::assertStringContainsString('Incomplete Test:', $output[5]['message']);
+            $this->assertStringContainsString('Incomplete Test:', $output[5]['message']);
         } catch (ExpectationFailedException $e) {
             self::$skipped[] = ['cls' => $resultClass, 'ex' => $e];
         }
 
-        self::assertEquals(PhpUnitResult::SEVERITY_SKIPPED, $output[11]['severity']);
+        $this->assertSame(PhpUnitResult::SEVERITY_SKIPPED, $output[11]['severity']);
 
         try {
-            self::assertStringContainsString('Skipped Test:', $output[11]['message']);
+            $this->assertStringContainsString('Skipped Test:', $output[11]['message']);
         } catch (ExpectationFailedException $e) {
             self::$skipped[] = ['cls' => $resultClass, 'ex' => $e];
         }
     }
 
-    public static function getTestData(): array
+    public static function provideInitParseCases(): iterable
     {
         return [
-            'json'  => [PhpUnitResultJson::class, 'tests/data/Plugin/PhpUnit/phpunit_money.txt'],
+            'json' => [PhpUnitResultJson::class, 'tests/data/Plugin/PhpUnit/phpunit_money.txt'],
             'junit' => [PhpUnitResultJunit::class, 'tests/data/Plugin/PhpUnit/phpunit_money_junit.xml'],
         ];
     }

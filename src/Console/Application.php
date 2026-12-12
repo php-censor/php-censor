@@ -10,6 +10,7 @@ use Monolog\Handler\RotatingFileHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Level;
 use Monolog\Logger;
+use Override;
 use Phinx\Config\Config as PhinxConfig;
 use Phinx\Console\Command\Create;
 use Phinx\Console\Command\Migrate;
@@ -21,12 +22,12 @@ use PHPCensor\Command\CheckLocalizationsCommand;
 use PHPCensor\Command\CreateAdminCommand;
 use PHPCensor\Command\CreateBuildCommand;
 use PHPCensor\Command\InstallCommand;
-use PHPCensor\Command\RemoveOldBuildsCommand;
 use PHPCensor\Command\RebuildQueueCommand;
+use PHPCensor\Command\RemoveOldBuildsCommand;
 use PHPCensor\Command\WorkerCommand;
 use PHPCensor\Common\Application\ConfigurationInterface;
-use PHPCensor\DatabaseManager;
 use PHPCensor\Common\Exception\InvalidArgumentException;
+use PHPCensor\DatabaseManager;
 use PHPCensor\Logging\AnsiFormatter;
 use PHPCensor\Logging\Handler;
 use PHPCensor\Service\BuildService;
@@ -37,31 +38,33 @@ use PHPCensor\Store\UserStore;
 use PHPCensor\StoreRegistry;
 use Symfony\Component\Console\Application as BaseApplication;
 
+use function array_key_exists;
+use function file_get_contents;
+use function sprintf;
+use function trim;
+
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
 class Application extends BaseApplication
 {
-    private const LOGO = <<<'LOGO'
-    ____  __  ______    ______
-   / __ \/ / / / __ \  / ____/__  ____  _________  _____
-  / /_/ / /_/ / /_/ / / /   / _ \/ __ \/ ___/ __ \/ ___/
- / ____/ __  / ____/ / /___/  __/ / / (__  ) /_/ / /
-/_/   /_/ /_/_/      \____/\___/_/ /_/____/\____/_/
+    private const string LOGO = <<<'LOGO'
+            ____  __  ______    ______
+           / __ \/ / / / __ \  / ____/__  ____  _________  _____
+          / /_/ / /_/ / /_/ / / /   / _ \/ __ \/ ___/ __ \/ ___/
+         / ____/ __  / ____/ / /___/  __/ / / (__  ) /_/ / /
+        /_/   /_/ /_/_/      \____/\___/_/ /_/____/\____/_/
 
 
-LOGO;
+        LOGO;
 
     /**
      * @throws Exception
      */
     protected function initLogger(ConfigurationInterface $applicationConfig): Logger
     {
-        $rotate   = (bool)$applicationConfig->get('php-censor.log.rotate', false);
-        $maxFiles = (int)$applicationConfig->get('php-censor.log.max_files', 0);
+        $rotate = (bool) $applicationConfig->get('php-censor.log.rotate', false);
+        $maxFiles = (int) $applicationConfig->get('php-censor.log.max_files', 0);
 
         /** @var HandlerInterface[] $loggerHandlers */
         $loggerHandlers = [];
@@ -84,19 +87,17 @@ LOGO;
         private readonly DatabaseManager $databaseManager,
         private readonly StoreRegistry $storeRegistry,
         string $name = 'PHP Censor',
-        string $version = 'UNKNOWN'
+        string $version = 'UNKNOWN',
     ) {
-        $version = \trim(\file_get_contents(ROOT_DIR . 'VERSION.md'));
+        $version = trim(file_get_contents(ROOT_DIR . 'VERSION.md'));
         $version = !empty($version) ? $version : '0.0.0 (UNKNOWN)';
 
         parent::__construct($name, $version);
 
         $oldDatabaseSettings = $this->configuration->get('b8.database', []);
-        $databaseSettings    = $this->configuration->get('php-censor.database', []);
+        $databaseSettings = $this->configuration->get('php-censor.database', []);
         if ($oldDatabaseSettings && !$databaseSettings) {
-            throw new InvalidArgumentException(
-                'Missing database settings in application config "config.yml" (Section: "php-censor.database")'
-            );
+            throw new InvalidArgumentException('Missing database settings in application config "config.yml" (Section: "php-censor.database")');
         }
 
         $phinxSettings = [];
@@ -109,12 +110,12 @@ LOGO;
                 // (signed primary keys matching the signed foreign key columns, NOT NULL columns by default).
                 'feature_flags' => [
                     'unsigned_primary_keys' => false,
-                    'column_null_default'   => false,
+                    'column_null_default' => false,
                 ],
                 'environments' => [
                     'default_migration_table' => 'migrations',
-                    'default_environment'     => 'php-censor',
-                    'php-censor'              => [
+                    'default_environment' => 'php-censor',
+                    'php-censor' => [
                         'adapter' => $databaseSettings['type'],
                         'host' => $databaseSettings['servers']['write'][0]['host'],
                         'name' => $databaseSettings['name'],
@@ -127,18 +128,18 @@ LOGO;
 
         if (!empty($databaseSettings['port'])) {
             $phinxSettings['environments']['php-censor']['port'] =
-                (int)$databaseSettings['port'];
+                (int) $databaseSettings['port'];
         }
 
         if (!empty($databaseSettings['servers']['write'][0]['port'])) {
             $phinxSettings['environments']['php-censor']['port'] =
-                (int)$databaseSettings['servers']['write'][0]['port'];
+                (int) $databaseSettings['servers']['write'][0]['port'];
         }
 
         if (!empty($databaseSettings['type'])
-            && $databaseSettings['type'] === 'pgsql'
+            && 'pgsql' === $databaseSettings['type']
         ) {
-            if (!\array_key_exists('pgsql-sslmode', $databaseSettings['servers']['write'][0])) {
+            if (!array_key_exists('pgsql-sslmode', $databaseSettings['servers']['write'][0])) {
                 $databaseSettings['servers']['write'][0]['pgsql-sslmode'] = 'prefer';
             }
 
@@ -149,22 +150,22 @@ LOGO;
         $phinxConfig = new PhinxConfig($phinxSettings);
 
         $this->addCommand(
-            (new Create())
+            new Create()
                 ->setConfig($phinxConfig)
                 ->setName('php-censor-migrations:create')
         );
         $this->addCommand(
-            (new Migrate())
+            new Migrate()
                 ->setConfig($phinxConfig)
                 ->setName('php-censor-migrations:migrate')
         );
         $this->addCommand(
-            (new Rollback())
+            new Rollback()
                 ->setConfig($phinxConfig)
                 ->setName('php-censor-migrations:rollback')
         );
         $this->addCommand(
-            (new Status())
+            new Status()
                 ->setConfig($phinxConfig)
                 ->setName('php-censor-migrations:status')
         );
@@ -206,6 +207,7 @@ LOGO;
         $this->addCommand(new AddSecretCommand($this->configuration, $this->databaseManager, $this->storeRegistry, $logger, $secretStore));
     }
 
+    #[Override]
     public function getHelp(): string
     {
         return self::LOGO . parent::getHelp();
@@ -216,8 +218,9 @@ LOGO;
      *
      * @return string The long application version
      */
+    #[Override]
     public function getLongVersion(): string
     {
-        return \sprintf('<info>%s</info> v%s', $this->getName(), $this->getVersion());
+        return sprintf('<info>%s</info> v%s', $this->getName(), $this->getVersion());
     }
 }

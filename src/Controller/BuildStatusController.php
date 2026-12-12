@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace PHPCensor\Controller;
 
 use Exception;
+use Override;
 use PHPCensor\BuildFactory;
+use PHPCensor\Common\Exception\InvalidArgumentException;
+use PHPCensor\Common\Exception\RuntimeException;
 use PHPCensor\Exception\HttpException;
 use PHPCensor\Exception\HttpException\NotFoundException;
-use PHPCensor\Common\Exception\InvalidArgumentException;
-use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\RedirectResponse;
 use PHPCensor\Model\Build;
 use PHPCensor\Model\Project;
 use PHPCensor\Service\BuildStatusService;
@@ -18,11 +18,19 @@ use PHPCensor\Store\BuildStore;
 use PHPCensor\Store\ProjectStore;
 use PHPCensor\WebController;
 use SimpleXMLElement;
+use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\HttpFoundation\Response;
+use Throwable;
+
+use function count;
+use function file_get_contents;
+use function file_put_contents;
+use function in_array;
+use function is_file;
+use function md5;
+use function sprintf;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dan Cryer <dan@block8.co.uk>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
@@ -36,11 +44,12 @@ class BuildStatusController extends WebController
 
     protected BuildFactory $buildFactory;
 
+    #[Override]
     public function init(): void
     {
         parent::init();
 
-        $this->buildStore   = $this->storeRegistry->get('Build');
+        $this->buildStore = $this->storeRegistry->get('Build');
         $this->projectStore = $this->storeRegistry->get('Project');
 
         $this->buildFactory = new BuildFactory(
@@ -50,7 +59,7 @@ class BuildStatusController extends WebController
     }
 
     /**
-     * Returns status of the last build
+     * Returns status of the last build.
      */
     protected function getStatus(Project $project, string $branch): string
     {
@@ -61,10 +70,10 @@ class BuildStatusController extends WebController
                 Build::STATUS_FAILED,
             ]);
 
-            if (isset($build) && $build instanceof Build && $build->getStatus() !== Build::STATUS_SUCCESS) {
+            if (isset($build) && $build instanceof Build && Build::STATUS_SUCCESS !== $build->getStatus()) {
                 $status = 'failed';
             }
-        } catch (\Throwable) {
+        } catch (Throwable) {
             $status = 'error';
         }
 
@@ -72,14 +81,14 @@ class BuildStatusController extends WebController
     }
 
     /**
-     * Returns coverage of the last build
+     * Returns coverage of the last build.
      *
      * @return string
      */
     protected function getPhpunitCoverage(Project $project, string $branch, string $type = 'lines')
     {
         $coverage = 0;
-        if (!\in_array($type, ['classes', 'methods', 'lines'], true)) {
+        if (!in_array($type, ['classes', 'methods', 'lines'], true)) {
             $type = 'lines';
         }
 
@@ -101,7 +110,7 @@ class BuildStatusController extends WebController
                     $coverage = $coverageMeta[0]['meta_value'][$type];
                 }
             }
-        } catch (\Throwable) {
+        } catch (Throwable) {
         }
 
         return $coverage;
@@ -125,10 +134,10 @@ class BuildStatusController extends WebController
     {
         $criteria = [
             'project_id' => $projectId,
-            'branch'     => $branch,
+            'branch' => $branch,
         ];
 
-        $order  = ['id' => 'DESC'];
+        $order = ['id' => 'DESC'];
         $builds = $this->buildStore->getWhere($criteria, 10, 0, $order);
 
         foreach ($builds['items'] as &$build) {
@@ -149,23 +158,23 @@ class BuildStatusController extends WebController
         $project = $this->projectStore->getById($projectId);
 
         // plastic|flat|flat-squared|social
-        $style  = $this->getParam('style', 'flat');
-        $label  = $this->getParam('label', 'build');
-        $type   = $this->getParam('type', 'lines');
+        $style = $this->getParam('style', 'flat');
+        $label = $this->getParam('label', 'build');
+        $type = $this->getParam('type', 'lines');
         $branch = $this->getParam('branch', $project->getDefaultBranch());
 
         $optionalParams = [
-            'logo'      => $this->getParam('logo'),
+            'logo' => $this->getParam('logo'),
             'logoWidth' => $this->getParam('logoWidth'),
-            'link'      => $this->getParam('link'),
-            'maxAge'    => $this->getParam('maxAge'),
+            'link' => $this->getParam('link'),
+            'maxAge' => $this->getParam('maxAge'),
         ];
 
         $coverage = $this->getPhpunitCoverage($project, $branch, $type);
-        $imageUrl = \sprintf(
+        $imageUrl = sprintf(
             'http://img.shields.io/badge/%s-%s-%s.svg?style=%s',
             $label,
-            $coverage. '%25',
+            $coverage . '%25',
             'green',
             $style
         );
@@ -176,14 +185,16 @@ class BuildStatusController extends WebController
             }
         }
 
-        $cacheDir  = RUNTIME_DIR . 'status_cache/';
-        $cacheFile = $cacheDir . \md5($imageUrl) . '.svg';
-        if (!\is_file($cacheFile)) {
-            $image = \file_get_contents($imageUrl);
-            \file_put_contents($cacheFile, $image);
+        $cacheDir = RUNTIME_DIR . 'status_cache/';
+        $cacheFile = $cacheDir . md5($imageUrl) . '.svg';
+        if (!is_file($cacheFile)) {
+            // The URL host is fixed (img.shields.io); only query parameters originate from the request.
+            /** @psalm-suppress TaintedInput */
+            $image = file_get_contents($imageUrl);
+            file_put_contents($cacheFile, $image);
         }
 
-        $image = \file_get_contents($cacheFile);
+        $image = file_get_contents($cacheFile);
 
         $response = new Response();
 
@@ -203,25 +214,25 @@ class BuildStatusController extends WebController
         $project = $this->projectStore->getById($projectId);
 
         // plastic|flat|flat-squared|social
-        $style  = $this->getParam('style', 'flat');
-        $label  = $this->getParam('label', 'build');
+        $style = $this->getParam('style', 'flat');
+        $label = $this->getParam('label', 'build');
         $branch = $this->getParam('branch', $project->getDefaultBranch());
 
         $optionalParams = [
-            'logo'      => $this->getParam('logo'),
+            'logo' => $this->getParam('logo'),
             'logoWidth' => $this->getParam('logoWidth'),
-            'link'      => $this->getParam('link'),
-            'maxAge'    => $this->getParam('maxAge'),
+            'link' => $this->getParam('link'),
+            'maxAge' => $this->getParam('maxAge'),
         ];
 
         $status = $this->getStatus($project, $branch);
 
-        if (\is_null($status)) {
+        if (null === $status) {
             return new RedirectResponse('/');
         }
 
-        $color    = ($status === 'passing') ? 'green' : 'red';
-        $imageUrl = \sprintf(
+        $color = ('passing' === $status) ? 'green' : 'red';
+        $imageUrl = sprintf(
             'http://img.shields.io/badge/%s-%s-%s.svg?style=%s',
             $label,
             $status,
@@ -235,14 +246,16 @@ class BuildStatusController extends WebController
             }
         }
 
-        $cacheDir  = RUNTIME_DIR . 'status_cache/';
-        $cacheFile = $cacheDir . \md5($imageUrl) . '.svg';
-        if (!\is_file($cacheFile)) {
-            $image = \file_get_contents($imageUrl);
-            \file_put_contents($cacheFile, $image);
+        $cacheDir = RUNTIME_DIR . 'status_cache/';
+        $cacheFile = $cacheDir . md5($imageUrl) . '.svg';
+        if (!is_file($cacheFile)) {
+            // The URL host is fixed (img.shields.io); only query parameters originate from the request.
+            /** @psalm-suppress TaintedInput */
+            $image = file_get_contents($imageUrl);
+            file_put_contents($cacheFile, $image);
         }
 
-        $image = \file_get_contents($cacheFile);
+        $image = file_get_contents($cacheFile);
 
         $response = new Response();
 
@@ -258,12 +271,12 @@ class BuildStatusController extends WebController
      * @throws HttpException
      * @throws InvalidArgumentException
      * @throws NotFoundException
-     * @throws \PHPCensor\Common\Exception\RuntimeException
+     * @throws RuntimeException
      */
     public function view(int $projectId): string
     {
         $project = $this->projectStore->getById($projectId);
-        $branch  = $this->getParam('branch', $project->getDefaultBranch());
+        $branch = $this->getParam('branch', $project->getDefaultBranch());
 
         if (empty($project) || !$project->getAllowPublicStatus()) {
             throw new NotFoundException('Project with id: ' . $projectId . ' not found');
@@ -271,27 +284,27 @@ class BuildStatusController extends WebController
 
         $builds = $this->getLatestBuilds($projectId, $branch);
 
-        if (\count($builds)) {
+        if (count($builds)) {
             $this->view->latest = $builds[0];
         }
 
-        $this->view->builds           = $builds;
-        $this->view->project          = $project;
+        $this->view->builds = $builds;
+        $this->view->project = $project;
         $this->view->environmentStore = $this->storeRegistry->get('Environment');
 
         return $this->view->render();
     }
 
     /**
-     * Displays projects information in ccmenu format
+     * Displays projects information in ccmenu format.
      *
      * @throws Exception
      */
     public function ccxml(int $projectId): Response
     {
-        /* @var Project $project */
+        /** @var Project $project */
         $project = $this->projectStore->getById($projectId);
-        $xml     = new SimpleXMLElement('<Projects/>');
+        $xml = new SimpleXMLElement('<Projects/>');
 
         if (!$project instanceof Project || !$project->getAllowPublicStatus()) {
             return $this->renderXml($xml);
@@ -313,7 +326,7 @@ class BuildStatusController extends WebController
                     }
                 }
             }
-        } catch (\Throwable) {
+        } catch (Throwable) {
             $xml = new SimpleXMLElement('<projects/>');
         }
 

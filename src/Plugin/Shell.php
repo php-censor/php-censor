@@ -1,16 +1,19 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PHPCensor\Plugin;
 
+use Override;
 use PHPCensor\Builder;
 use PHPCensor\Model\Build;
 use PHPCensor\Plugin;
 
+use function array_key_exists;
+use function is_array;
+
 /**
  * Shell Plugin - Allows execute shell commands.
- *
- * @package    PHP Censor
- * @subpackage Application
  *
  * @author Kinn Coelho Julião <kinncj@gmail.com>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
@@ -18,7 +21,7 @@ use PHPCensor\Plugin;
 class Shell extends Plugin
 {
     /**
-     * @var string[] $commands The commands to be executed
+     * @var string[] The commands to be executed
      */
     protected $commands = [];
 
@@ -27,23 +30,21 @@ class Shell extends Plugin
     /**
      * @return string
      */
+    #[Override]
     public static function pluginName()
     {
         return 'shell';
     }
 
-    /**
-     * {@inheritDoc}
-     */
     public function __construct(Builder $builder, Build $build, array $options = [])
     {
         parent::__construct($builder, $build, $options);
 
-        if (\array_key_exists('execute_all', $options) && $options['execute_all']) {
+        if (array_key_exists('execute_all', $options) && $options['execute_all']) {
             $this->executeAll = true;
         }
 
-        if (isset($options['commands']) && \is_array($options['commands'])) {
+        if (isset($options['commands']) && is_array($options['commands'])) {
             $this->commands = $options['commands'];
         }
     }
@@ -53,6 +54,7 @@ class Shell extends Plugin
      *
      * @return bool
      */
+    #[Override]
     public function execute()
     {
         $result = true;

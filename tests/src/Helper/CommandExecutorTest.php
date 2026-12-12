@@ -5,17 +5,24 @@ declare(strict_types=1);
 namespace Tests\PHPCensor\Helper;
 
 use Exception;
+use Override;
 use PHPCensor\Helper\CommandExecutor;
 use PHPCensor\Logging\BuildLogger;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use Prophecy\PhpUnit\ProphecyTrait;
 
+/**
+ * @internal
+ */
+#[CoversNothing]
 class CommandExecutorTest extends TestCase
 {
     use ProphecyTrait;
 
     protected CommandExecutor $testedExecutor;
 
+    #[Override]
     protected function setUp(): void
     {
         parent::setUp();
@@ -26,63 +33,63 @@ class CommandExecutorTest extends TestCase
         $this->testedExecutor = new $class($buildLogger->reveal(), __DIR__);
     }
 
-    public function testGetLastOutput_ReturnsOutputOfCommand(): void
+    public function testGetLastOutputReturnsOutputOfCommand(): void
     {
         $this->testedExecutor->executeCommand(['echo "%s"', 'Hello World']);
         $output = $this->testedExecutor->getLastOutput();
 
-        self::assertEquals("Hello World", $output);
+        $this->assertSame('Hello World', $output);
     }
 
-    public function testGetLastOutput_ForgetsPreviousCommandOutput(): void
+    public function testGetLastOutputForgetsPreviousCommandOutput(): void
     {
         $this->testedExecutor->executeCommand(['echo "%s"', 'Hello World']);
         $this->testedExecutor->executeCommand(['echo "%s"', 'Hello Tester']);
         $output = $this->testedExecutor->getLastOutput();
 
-        self::assertEquals("Hello Tester", $output);
+        $this->assertSame('Hello Tester', $output);
     }
 
-    public function testExecuteCommand_ReturnsTrueForValidCommands(): void
+    public function testExecuteCommandReturnsTrueForValidCommands(): void
     {
         $returnValue = $this->testedExecutor->executeCommand(['echo "%s"', 'Hello World']);
 
-        self::assertTrue($returnValue);
+        $this->assertTrue($returnValue);
     }
 
-    public function testExecuteCommand_ReturnsFalseForInvalidCommands(): void
+    public function testExecuteCommandReturnsFalseForInvalidCommands(): void
     {
         $returnValue = $this->testedExecutor->executeCommand(['eerfdcvcho "%s" > /dev/null 2>&1', 'Hello World']);
 
-        self::assertFalse($returnValue);
+        $this->assertFalse($returnValue);
     }
 
-    public function testFindBinary_ThrowsWhenNotFound(): void
+    public function testFindBinaryThrowsWhenNotFound(): void
     {
         self::expectException(Exception::class);
 
-        $thisFileName = "WorldWidePeace";
+        $thisFileName = 'WorldWidePeace';
         $this->testedExecutor->findBinary($thisFileName);
     }
 
     public function testReplaceIllegalCharacters(): void
     {
-        self::assertEquals(
-            "start � end",
+        $this->assertSame(
+            'start � end',
             $this->testedExecutor->replaceIllegalCharacters(
                 "start \xf0\x9c\x83\x96 end"
             )
         );
 
-        self::assertEquals(
-            "start � end",
+        $this->assertSame(
+            'start � end',
             $this->testedExecutor->replaceIllegalCharacters(
                 "start \xF0\x9C\x83\x96 end"
             )
         );
 
-        self::assertEquals(
-            "start 123_X08�_X00�_Xa4�_5432 end",
+        $this->assertSame(
+            'start 123_X08�_X00�_Xa4�_5432 end',
             $this->testedExecutor->replaceIllegalCharacters(
                 "start 123_X08\x08_X00\x00_Xa4\xa4_5432 end"
             )

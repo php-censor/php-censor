@@ -5,55 +5,64 @@ declare(strict_types=1);
 namespace Tests\PHPCensor\Model\Base;
 
 use DateTime;
+use Override;
+use PHPCensor\Common\Application\ConfigurationInterface;
 use PHPCensor\Common\Exception\InvalidArgumentException;
 use PHPCensor\DatabaseManager;
 use PHPCensor\Model;
 use PHPCensor\Model\Base\Project;
 use PHPCensor\StoreRegistry;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
-use PHPCensor\Common\Application\ConfigurationInterface;
 
+/**
+ * @internal
+ */
+#[CoversNothing]
 class ProjectTest extends TestCase
 {
     private StoreRegistry $storeRegistry;
 
+    #[Override]
     protected function setUp(): void
     {
-        $configuration   = $this->createStub(ConfigurationInterface::class);
+        $configuration = $this->createStub(ConfigurationInterface::class);
         $databaseManager = $this
             ->getStubBuilder(DatabaseManager::class)
             ->setConstructorArgs([$configuration])
-            ->getStub();
+            ->getStub()
+        ;
         $this->storeRegistry = $this
             ->getStubBuilder(StoreRegistry::class)
             ->setConstructorArgs([$databaseManager])
-            ->getStub();
+            ->getStub()
+        ;
     }
 
     public function testConstruct(): void
     {
         $project = new Project($this->storeRegistry);
 
-        self::assertInstanceOf(Model::class, $project);
-        self::assertInstanceOf(Project::class, $project);
+        $this->assertInstanceOf(Model::class, $project);
+        $this->assertInstanceOf(Project::class, $project);
 
-        self::assertEquals([
-            'id'                     => null,
-            'title'                  => null,
-            'reference'              => null,
-            'default_branch'         => null,
-            'default_branch_only'    => 0,
-            'ssh_private_key'        => null,
-            'ssh_public_key'         => null,
-            'type'                   => null,
-            'access_information'     => null,
-            'build_config'           => null,
+        $this->assertSame([
+            'id' => null,
+            'title' => null,
+            'reference' => null,
+            'default_branch' => null,
+            'default_branch_only' => 0,
+            'ssh_private_key' => null,
+            'ssh_public_key' => null,
+            'type' => null,
+            'access_information' => null,
+            'build_config' => null,
             'overwrite_build_config' => 1,
-            'allow_public_status'    => 0,
-            'archived'               => 0,
-            'group_id'               => 1,
-            'create_date'            => null,
-            'user_id'                => null,
+            'allow_public_status' => 0,
+            'archived' => 0,
+            'group_id' => 1,
+            'create_date' => null,
+            'user_id' => null,
         ], $project->getDataArray());
     }
 
@@ -62,11 +71,11 @@ class ProjectTest extends TestCase
         $project = new Project($this->storeRegistry);
 
         $result = $project->setId(100);
-        self::assertEquals(true, $result);
-        self::assertEquals(100, $project->getId());
+        $this->assertTrue($result);
+        $this->assertSame(100, $project->getId());
 
         $result = $project->setId(100);
-        self::assertEquals(false, $result);
+        $this->assertFalse($result);
     }
 
     public function testTitle(): void
@@ -74,11 +83,11 @@ class ProjectTest extends TestCase
         $project = new Project($this->storeRegistry);
 
         $result = $project->setTitle('title');
-        self::assertEquals(true, $result);
-        self::assertEquals('title', $project->getTitle());
+        $this->assertTrue($result);
+        $this->assertSame('title', $project->getTitle());
 
         $result = $project->setTitle('title');
-        self::assertEquals(false, $result);
+        $this->assertFalse($result);
     }
 
     public function testReference(): void
@@ -86,25 +95,25 @@ class ProjectTest extends TestCase
         $project = new Project($this->storeRegistry);
 
         $result = $project->setReference('git://reference');
-        self::assertEquals(true, $result);
-        self::assertEquals('git://reference', $project->getReference());
+        $this->assertTrue($result);
+        $this->assertSame('git://reference', $project->getReference());
 
         $result = $project->setReference('git://reference');
-        self::assertEquals(false, $result);
+        $this->assertFalse($result);
     }
 
     public function testBranch(): void
     {
         $project = new Project($this->storeRegistry);
 
-        self::assertEquals(null, $project->getDefaultBranch());
+        $this->assertNull($project->getDefaultBranch());
 
         $result = $project->setDefaultBranch('branch');
-        self::assertEquals(true, $result);
-        self::assertEquals('branch', $project->getDefaultBranch());
+        $this->assertTrue($result);
+        $this->assertSame('branch', $project->getDefaultBranch());
 
         $result = $project->setDefaultBranch('branch');
-        self::assertEquals(false, $result);
+        $this->assertFalse($result);
     }
 
     public function testDefaultBranchOnly(): void
@@ -112,11 +121,11 @@ class ProjectTest extends TestCase
         $project = new Project($this->storeRegistry);
 
         $result = $project->setDefaultBranchOnly(true);
-        self::assertEquals(true, $result);
-        self::assertEquals(true, $project->getDefaultBranchOnly());
+        $this->assertTrue($result);
+        $this->assertTrue($project->getDefaultBranchOnly());
 
         $result = $project->setDefaultBranchOnly(true);
-        self::assertEquals(false, $result);
+        $this->assertFalse($result);
     }
 
     public function testSshPrivateKey(): void
@@ -124,11 +133,11 @@ class ProjectTest extends TestCase
         $project = new Project($this->storeRegistry);
 
         $result = $project->setSshPrivateKey('private-key');
-        self::assertEquals(true, $result);
-        self::assertEquals('private-key', $project->getSshPrivateKey());
+        $this->assertTrue($result);
+        $this->assertSame('private-key', $project->getSshPrivateKey());
 
         $result = $project->setSshPrivateKey('private-key');
-        self::assertEquals(false, $result);
+        $this->assertFalse($result);
     }
 
     public function testSshPublicKey(): void
@@ -136,11 +145,11 @@ class ProjectTest extends TestCase
         $project = new Project($this->storeRegistry);
 
         $result = $project->setSshPublicKey('public-key');
-        self::assertEquals(true, $result);
-        self::assertEquals('public-key', $project->getSshPublicKey());
+        $this->assertTrue($result);
+        $this->assertSame('public-key', $project->getSshPublicKey());
 
         $result = $project->setSshPublicKey('public-key');
-        self::assertEquals(false, $result);
+        $this->assertFalse($result);
     }
 
     public function testType(): void
@@ -148,11 +157,11 @@ class ProjectTest extends TestCase
         $project = new Project($this->storeRegistry);
 
         $result = $project->setType('git');
-        self::assertEquals(true, $result);
-        self::assertEquals('git', $project->getType());
+        $this->assertTrue($result);
+        $this->assertSame('git', $project->getType());
 
         $result = $project->setType('git');
-        self::assertEquals(false, $result);
+        $this->assertFalse($result);
 
         self::expectException(InvalidArgumentException::class);
         $project->setType('invalid-type');
@@ -163,13 +172,13 @@ class ProjectTest extends TestCase
         $project = new Project($this->storeRegistry);
 
         $result = $project->setAccessInformation(['key-1' => 'value-1', 'key-2' => 'value-2']);
-        self::assertEquals(true, $result);
-        self::assertEquals(['key-1' => 'value-1', 'key-2' => 'value-2'], $project->getAccessInformation());
-        self::assertEquals('value-1', $project->getAccessInformation('key-1'));
-        self::assertEquals(null, $project->getAccessInformation('key-3'));
+        $this->assertTrue($result);
+        $this->assertSame(['key-1' => 'value-1', 'key-2' => 'value-2'], $project->getAccessInformation());
+        $this->assertSame('value-1', $project->getAccessInformation('key-1'));
+        $this->assertNull($project->getAccessInformation('key-3'));
 
         $result = $project->setAccessInformation(['key-1' => 'value-1', 'key-2' => 'value-2']);
-        self::assertEquals(false, $result);
+        $this->assertFalse($result);
     }
 
     public function testBuildConfig(): void
@@ -177,11 +186,11 @@ class ProjectTest extends TestCase
         $project = new Project($this->storeRegistry);
 
         $result = $project->setBuildConfig('config');
-        self::assertEquals(true, $result);
-        self::assertEquals('config', $project->getBuildConfig());
+        $this->assertTrue($result);
+        $this->assertSame('config', $project->getBuildConfig());
 
         $result = $project->setBuildConfig('config');
-        self::assertEquals(false, $result);
+        $this->assertFalse($result);
     }
 
     public function testOverwriteBuildConfig(): void
@@ -189,11 +198,11 @@ class ProjectTest extends TestCase
         $project = new Project($this->storeRegistry);
 
         $result = $project->setOverwriteBuildConfig(false);
-        self::assertEquals(true, $result);
-        self::assertEquals(false, $project->getOverwriteBuildConfig());
+        $this->assertTrue($result);
+        $this->assertFalse($project->getOverwriteBuildConfig());
 
         $result = $project->setOverwriteBuildConfig(false);
-        self::assertEquals(false, $result);
+        $this->assertFalse($result);
     }
 
     public function testAllowPublicStatus(): void
@@ -201,11 +210,11 @@ class ProjectTest extends TestCase
         $project = new Project($this->storeRegistry);
 
         $result = $project->setAllowPublicStatus(true);
-        self::assertEquals(true, $result);
-        self::assertEquals(true, $project->getAllowPublicStatus());
+        $this->assertTrue($result);
+        $this->assertTrue($project->getAllowPublicStatus());
 
         $result = $project->setAllowPublicStatus(true);
-        self::assertEquals(false, $result);
+        $this->assertFalse($result);
     }
 
     public function testArchived(): void
@@ -213,11 +222,11 @@ class ProjectTest extends TestCase
         $project = new Project($this->storeRegistry);
 
         $result = $project->setArchived(true);
-        self::assertEquals(true, $result);
-        self::assertEquals(true, $project->getArchived());
+        $this->assertTrue($result);
+        $this->assertTrue($project->getArchived());
 
         $result = $project->setArchived(true);
-        self::assertEquals(false, $result);
+        $this->assertFalse($result);
     }
 
     public function testGroupId(): void
@@ -225,33 +234,33 @@ class ProjectTest extends TestCase
         $project = new Project($this->storeRegistry);
 
         $result = $project->setGroupId(200);
-        self::assertEquals(true, $result);
-        self::assertEquals(200, $project->getGroupId());
+        $this->assertTrue($result);
+        $this->assertSame(200, $project->getGroupId());
 
         $result = $project->setGroupId(200);
-        self::assertEquals(false, $result);
+        $this->assertFalse($result);
     }
 
     public function testCreateDate(): void
     {
         $project = new Project($this->storeRegistry);
-        self::assertEquals(null, $project->getCreateDate());
+        $this->assertNull($project->getCreateDate());
 
-        $project    = new Project($this->storeRegistry);
+        $project = new Project($this->storeRegistry);
         $createDate = new DateTime();
 
         $result = $project->setCreateDate($createDate);
-        self::assertEquals(true, $result);
-        self::assertEquals($createDate->getTimestamp(), $project->getCreateDate()->getTimestamp());
+        $this->assertTrue($result);
+        $this->assertSame($createDate->getTimestamp(), $project->getCreateDate()->getTimestamp());
 
         $result = $project->setCreateDate($createDate);
-        self::assertEquals(false, $result);
+        $this->assertFalse($result);
 
         $project = new Project($this->storeRegistry, ['create_date' => $createDate->format('Y-m-d H:i:s')]);
-        self::assertEquals($createDate->getTimestamp(), $project->getCreateDate()->getTimestamp());
+        $this->assertSame($createDate->getTimestamp(), $project->getCreateDate()->getTimestamp());
 
         $project = new Project($this->storeRegistry, ['create_date' => 'Invalid Data']);
-        self::assertNull($project->getCreateDate());
+        $this->assertNull($project->getCreateDate());
     }
 
     public function testUserId(): void
@@ -259,10 +268,10 @@ class ProjectTest extends TestCase
         $project = new Project($this->storeRegistry);
 
         $result = $project->setUserId(300);
-        self::assertEquals(true, $result);
-        self::assertEquals(300, $project->getUserId());
+        $this->assertTrue($result);
+        $this->assertSame(300, $project->getUserId());
 
         $result = $project->setUserId(300);
-        self::assertEquals(false, $result);
+        $this->assertFalse($result);
     }
 }

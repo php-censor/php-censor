@@ -24,18 +24,22 @@ use PHPCensor\Store\BuildStore;
 use PHPCensor\Store\SecretStore;
 use PHPCensor\StoreRegistry;
 use Psr\Log\LoggerInterface;
+use Throwable;
+
+use function is_array;
+use function json_decode;
+use function sleep;
+use function sprintf;
+use function time;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dan Cryer <dan@block8.co.uk>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
 class BuildWorker
 {
-    final public const JOB_TYPE_BUILD     = 'php-censor.build';
-    final public const JOB_TYPE_STOP_FLAG = 'php-censor.stop-flag';
+    final public const string JOB_TYPE_BUILD = 'php-censor.build';
+    final public const string JOB_TYPE_STOP_FLAG = 'php-censor.stop-flag';
 
     /**
      * If this variable changes to false, the worker will stop after the current build.
@@ -64,10 +68,10 @@ class BuildWorker
         string $queueHost,
         int $queuePort,
         /**
-         * beanstalkd queue to watch
+         * beanstalkd queue to watch.
          */
         private readonly string $queueTube,
-        private readonly bool $canPeriodicalWork
+        private readonly bool $canPeriodicalWork,
     ) {
         $this->pheanstalk = Pheanstalk::create($queueHost, $queuePort);
     }
@@ -89,13 +93,13 @@ class BuildWorker
         $this->subscribe();
 
         while ($this->canRun) {
-            if ($this->canPeriodicalWork &&
-                $this->canRunPeriodicalWork()) {
+            if ($this->canPeriodicalWork
+                && $this->canRunPeriodicalWork()) {
                 $this->buildService->createPeriodicalBuilds($this->logger);
             }
 
             if ($this->canForceRewindLoop()) {
-                \sleep(1);
+                sleep(1);
 
                 continue;
             }
@@ -105,7 +109,7 @@ class BuildWorker
                 continue;
             }
 
-            $jobData = \json_decode($job->getData(), true);
+            $jobData = json_decode($job->getData(), true);
 
             if (!$this->verifyJob($job)) {
                 $this->deleteJob($job);
@@ -114,17 +118,17 @@ class BuildWorker
             }
 
             $this->logger->notice(
-                \sprintf(
+                sprintf(
                     'Received build #%s from the queue tube "%s".',
                     $jobData['build_id'],
                     $this->queueTube
                 )
             );
 
-            $build = $this->buildFactory->getBuildById((int)$jobData['build_id']);
+            $build = $this->buildFactory->getBuildById((int) $jobData['build_id']);
             if (!$build) {
                 $this->logger->warning(
-                    \sprintf(
+                    sprintf(
                         'Build #%s from the queue tube "%s" does not exist in the database!',
                         $jobData['build_id'],
                         $this->queueTube
@@ -138,7 +142,7 @@ class BuildWorker
 
             if (Build::STATUS_PENDING !== $build->getStatus()) {
                 $this->logger->warning(
-                    \sprintf(
+                    sprintf(
                         'Invalid build #%s status "%s" from the queue tube "%s". ' .
                         'Build status should be "%s" (pending)!',
                         $build->getId(),
@@ -174,10 +178,10 @@ class BuildWorker
 
             try {
                 $builder->execute();
-            } catch (\Throwable $e) {
+            } catch (Throwable $e) {
                 $builder->getBuildLogger()->log('');
                 $builder->getBuildLogger()->logFailure(
-                    \sprintf(
+                    sprintf(
                         'BUILD FAILED! Exception: %s',
                         $e->getMessage()
                     ),
@@ -206,7 +210,7 @@ class BuildWorker
     {
         try {
             $this->pheanstalk->delete($job);
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             $this->logger->warning($e->getMessage());
 
             // The connection may have been lost: Pheanstalk would silently reconnect on the "default" tube.
@@ -226,7 +230,7 @@ class BuildWorker
 
         $this->pheanstalk->useTube($tube);
         $this->pheanstalk->watch($tube);
-        if ((string)$tube !== (string)TubeName::default()) {
+        if ((string) $tube !== (string) TubeName::default()) {
             $this->pheanstalk->ignore(TubeName::default());
         }
 
@@ -240,9 +244,9 @@ class BuildWorker
     {
         try {
             return $this->pheanstalk->reserve();
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             $this->logger->error(
-                \sprintf('Unable to reserve a job from the queue tube "%s": %s', $this->queueTube, $e->getMessage())
+                sprintf('Unable to reserve a job from the queue tube "%s": %s', $this->queueTube, $e->getMessage())
             );
 
             $this->resubscribe();
@@ -258,10 +262,10 @@ class BuildWorker
         try {
             $this->pheanstalk->disconnect();
             $this->subscribe();
-        } catch (\Throwable $e) {
-            $this->logger->error(\sprintf('Unable to reconnect to the queue: %s', $e->getMessage()));
+        } catch (Throwable $e) {
+            $this->logger->error(sprintf('Unable to reconnect to the queue: %s', $e->getMessage()));
 
-            \sleep(5);
+            sleep(5);
         }
     }
 
@@ -279,8 +283,8 @@ class BuildWorker
 
         try {
             return null === $this->pheanstalk->peekReady();
-        } catch (\Throwable $e) {
-            $this->logger->warning(\sprintf('Unable to peek the queue tube "%s": %s', $this->queueTube, $e->getMessage()));
+        } catch (Throwable $e) {
+            $this->logger->warning(sprintf('Unable to peek the queue tube "%s": %s', $this->queueTube, $e->getMessage()));
 
             $this->resubscribe();
 
@@ -290,7 +294,7 @@ class BuildWorker
 
     protected function canRunPeriodicalWork(): bool
     {
-        $currentTime = \time();
+        $currentTime = time();
         if (($this->lastPeriodical + 60) > $currentTime) {
             return false;
         }
@@ -302,11 +306,11 @@ class BuildWorker
 
     protected function verifyJob(Job $job): bool
     {
-        $jobData = \json_decode($job->getData(), true);
+        $jobData = json_decode($job->getData(), true);
 
-        if (empty($jobData) || !\is_array($jobData)) {
+        if (empty($jobData) || !is_array($jobData)) {
             $this->logger->warning(
-                \sprintf('Empty job (#%s) from the queue tube "%s"!', $job->getId(), $this->queueTube)
+                sprintf('Empty job (#%s) from the queue tube "%s"!', $job->getId(), $this->queueTube)
             );
 
             return false;
@@ -320,9 +324,10 @@ class BuildWorker
             $this->stopWorker(); // stop worker on next loop
 
             return false;
-        } elseif (self::JOB_TYPE_BUILD !== $jobType) {
+        }
+        if (self::JOB_TYPE_BUILD !== $jobType) {
             $this->logger->warning(
-                \sprintf(
+                sprintf(
                     'Invalid job (#%s) type "%s" in the queue tube "%s"!',
                     $job->getId(),
                     $jobType,

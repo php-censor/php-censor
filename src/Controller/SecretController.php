@@ -5,20 +5,22 @@ declare(strict_types=1);
 namespace PHPCensor\Controller;
 
 use DateTime;
+use Override;
+use PHPCensor\Common\Exception\Exception;
+use PHPCensor\Common\Exception\InvalidArgumentException;
+use PHPCensor\Common\Exception\RuntimeException;
+use PHPCensor\Exception\HttpException;
 use PHPCensor\Form;
+use PHPCensor\Form\Element\Csrf;
 use PHPCensor\Helper\Lang;
 use PHPCensor\Model\Secret;
-use PHPCensor\Store\SecretStore;
-use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\RedirectResponse;
 use PHPCensor\Model\User;
+use PHPCensor\Store\SecretStore;
 use PHPCensor\WebController;
-use PHPCensor\Form\Element\Csrf;
+use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
 class SecretController extends WebController
@@ -27,6 +29,7 @@ class SecretController extends WebController
 
     protected SecretStore $secretStore;
 
+    #[Override]
     public function init(): void
     {
         parent::init();
@@ -38,43 +41,43 @@ class SecretController extends WebController
     {
         $this->requireAdmin();
 
-        $secrets    = [];
+        $secrets = [];
         $secretList = $this->secretStore->getWhere([], 100, 0, ['name' => 'ASC']);
 
         foreach ($secretList['items'] as $secret) {
             $thisSecret = [
                 'name' => $secret->getName(),
-                'id'    => $secret->getId(),
+                'id' => $secret->getId(),
             ];
             $secrets[] = $thisSecret;
         }
 
         $this->layout->title = Lang::get('secrets');
         $this->view->secrets = $secrets;
-        $this->view->user    = $this->getUser();
+        $this->view->user = $this->getUser();
     }
 
     /**
      * @return Response
      *
-     * @throws \PHPCensor\Common\Exception\InvalidArgumentException
-     * @throws \PHPCensor\Common\Exception\RuntimeException
-     * @throws \PHPCensor\Exception\HttpException
+     * @throws InvalidArgumentException
+     * @throws RuntimeException
+     * @throws HttpException
      */
     public function edit(?int $secretId = null)
     {
         $this->requireAdmin();
 
-        if (!\is_null($secretId)) {
+        if (null !== $secretId) {
             $secret = $this->secretStore->getById($secretId);
         } else {
             $secret = new Secret($this->storeRegistry);
         }
 
-        if ($this->request->getMethod() === 'POST') {
+        if ('POST' === $this->request->getMethod()) {
             $secret->setName($this->getParam('name'));
             $secret->setValue($this->getParam('value'));
-            if (\is_null($secretId)) {
+            if (null === $secretId) {
                 /** @var User $user */
                 $user = $this->getUser();
 
@@ -90,7 +93,7 @@ class SecretController extends WebController
         $form = new Form();
 
         $form->setMethod('POST');
-        $form->setAction(APP_URL . 'secret/edit' . (!\is_null($secretId) ? '/' . $secretId : ''));
+        $form->setAction(APP_URL . 'secret/edit' . (null !== $secretId ? '/' . $secretId : ''));
 
         $form->addField(new Csrf($this->session, 'secret_form'));
 
@@ -99,7 +102,8 @@ class SecretController extends WebController
             ->setClass('form-control')
             ->setContainerClass('form-group')
             ->setPattern(Secret::SECRET_NAME_PATTERN)
-            ->setValue($secret->getName());
+            ->setValue($secret->getName())
+        ;
         $form->addField($field);
 
         $field = Form\Element\TextArea::create('value', Lang::get('secret_value'), true);
@@ -107,7 +111,8 @@ class SecretController extends WebController
             ->setClass('form-control')
             ->setContainerClass('form-group')
             ->setRows(8)
-            ->setValue($secret->getValue());
+            ->setValue($secret->getValue())
+        ;
         $form->addField($field);
 
         $submit = new Form\Element\Submit();
@@ -119,9 +124,9 @@ class SecretController extends WebController
     }
 
     /**
-     * @throws \PHPCensor\Common\Exception\Exception
-     * @throws \PHPCensor\Common\Exception\InvalidArgumentException
-     * @throws \PHPCensor\Exception\HttpException
+     * @throws Exception
+     * @throws InvalidArgumentException
+     * @throws HttpException
      */
     public function delete(int $secretId): Response
     {

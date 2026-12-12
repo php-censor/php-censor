@@ -1,16 +1,23 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PHPCensor\Model\Build;
 
 use Exception;
+use Override;
 use PHPCensor\Builder;
 use PHPCensor\Model\Build;
 
+use function escapeshellarg;
+use function is_array;
+use function ltrim;
+use function rtrim;
+use function str_contains;
+use function trim;
+
 /**
- * Remote Subversion Build Model
- *
- * @package    PHP Censor
- * @subpackage Application
+ * Remote Subversion Build Model.
  *
  * @author Nadir Dzhilkibaev <imam.sharif@gmail.com>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
@@ -26,18 +33,18 @@ class SvnBuild extends TypedBuild
      */
     protected function getCloneUrl()
     {
-        $url    = \rtrim($this->getProject()->getReference(), '/') . '/';
-        $branch = \ltrim($this->getBranch(), '/');
+        $url = rtrim($this->getProject()->getReference(), '/') . '/';
+        $branch = ltrim($this->getBranch(), '/');
 
         // For empty default branch or default branch name like "/trunk" or "trunk" (-> "trunk")
-        if (empty($branch) || $branch === 'trunk') {
+        if (empty($branch) || 'trunk' === $branch) {
             $url .= 'trunk';
-            // For default branch with standard default branch directory ("branches") like "/branch-1" or "branch-1"
-            // (-> "branches/branch-1")
-        } elseif (!\str_contains($branch, '/')) {
+        // For default branch with standard default branch directory ("branches") like "/branch-1" or "branch-1"
+        // (-> "branches/branch-1")
+        } elseif (!str_contains($branch, '/')) {
             $url .= 'branches/' . $branch;
-            // For default branch with non-standard branch directory like "/branch/branch-1" or "branch/branch-1"
-            // (-> "branch/branch-1")
+        // For default branch with non-standard branch directory like "/branch/branch-1" or "branch/branch-1"
+        // (-> "branch/branch-1")
         } else {
             $url .= $branch;
         }
@@ -45,23 +52,20 @@ class SvnBuild extends TypedBuild
         return $url;
     }
 
-    /**
-     * @return void
-     */
-    protected function extendSvnCommandFromConfig(Builder $builder)
+    protected function extendSvnCommandFromConfig(Builder $builder): void
     {
         $cmd = $this->svnCommand;
 
         $buildSettings = $builder->getConfig('build_settings');
         if ($buildSettings) {
-            if (isset($buildSettings['svn']) && \is_array($buildSettings['svn'])) {
+            if (isset($buildSettings['svn']) && is_array($buildSettings['svn'])) {
                 foreach ($buildSettings['svn'] as $key => $value) {
                     $cmd .= " --{$key} {$value} ";
                 }
             }
 
-            if (isset($buildSettings['clone_depth']) && 0 < (int)$buildSettings['clone_depth']) {
-                $cmd .= ' --depth ' . \intval($buildSettings['clone_depth']) . ' ';
+            if (isset($buildSettings['clone_depth']) && 0 < (int) $buildSettings['clone_depth']) {
+                $cmd .= ' --depth ' . (int) $buildSettings['clone_depth'] . ' ';
             }
         }
 
@@ -77,11 +81,12 @@ class SvnBuild extends TypedBuild
      *
      * @throws Exception
      */
+    #[Override]
     public function createWorkingCopy(Builder $builder, $buildPath)
     {
         $this->extendSvnCommandFromConfig($builder);
 
-        $key = \trim($this->getProject()->getSshPrivateKey());
+        $key = trim($this->getProject()->getSshPrivateKey());
 
         if (!empty($key)) {
             $success = $this->cloneBySsh($builder, $buildPath);
@@ -113,16 +118,16 @@ class SvnBuild extends TypedBuild
             $cmd .= ' -r %s %s %s';
             $success = $builder->executeCommand(
                 $cmd,
-                \escapeshellarg($this->getCommitId()),
-                \escapeshellarg($this->getCloneUrl()),
-                \escapeshellarg($cloneTo)
+                escapeshellarg($this->getCommitId()),
+                escapeshellarg($this->getCloneUrl()),
+                escapeshellarg($cloneTo)
             );
         } else {
             $cmd .= ' %s %s';
             $success = $builder->executeCommand(
                 $cmd,
-                \escapeshellarg($this->getCloneUrl()),
-                \escapeshellarg($cloneTo)
+                escapeshellarg($this->getCloneUrl()),
+                escapeshellarg($cloneTo)
             );
         }
 
@@ -138,17 +143,17 @@ class SvnBuild extends TypedBuild
      */
     protected function cloneBySsh(Builder $builder, $cloneTo)
     {
-        $keyFile    = $this->writeSshKey();
+        $keyFile = $this->writeSshKey();
         $sshWrapper = null;
 
         try {
             $sshWrapper = $this->writeSshWrapper($keyFile);
-            $cmd        = 'export SVN_SSH="' . $sshWrapper . '" && ' . $this->svnCommand . ' %s %s';
+            $cmd = 'export SVN_SSH="' . $sshWrapper . '" && ' . $this->svnCommand . ' %s %s';
 
             $success = $builder->executeCommand(
                 $cmd,
-                \escapeshellarg($this->getCloneUrl()),
-                \escapeshellarg($cloneTo)
+                escapeshellarg($this->getCloneUrl()),
+                escapeshellarg($cloneTo)
             );
         } finally {
             // Remove the key file and svn wrapper, even when the export throws:

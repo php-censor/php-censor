@@ -1,17 +1,23 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PHPCensor\Plugin;
 
 use DirectoryIterator;
+use Override;
 use PHPCensor\Builder;
 use PHPCensor\Model\Build;
 use PHPCensor\Plugin;
 
+use function array_key_exists;
+use function in_array;
+use function is_array;
+use function preg_replace;
+use function rtrim;
+
 /**
  * PHP Lint Plugin - Provides access to PHP lint functionality.
- *
- * @package    PHP Censor
- * @subpackage Application
  *
  * @author Dan Cryer <dan@block8.co.uk>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
@@ -24,14 +30,12 @@ class Lint extends Plugin
     /**
      * @return string
      */
+    #[Override]
     public static function pluginName()
     {
         return 'lint';
     }
 
-    /**
-     * {@inheritDoc}
-     */
     public function __construct(Builder $builder, Build $build, array $options = [])
     {
         parent::__construct($builder, $build, $options);
@@ -40,27 +44,28 @@ class Lint extends Plugin
             $this->directory,
         ];
 
-        if (!empty($options['directories']) && \is_array($options['directories'])) {
+        if (!empty($options['directories']) && is_array($options['directories'])) {
             foreach ($options['directories'] as $index => $directory) {
-                $relativePath = \preg_replace(
+                $relativePath = preg_replace(
                     '#^(\./|/)?(.*)$#',
                     '$2',
                     (string) $options['directories'][$index]
                 );
-                $relativePath = \rtrim($relativePath, "\//");
+                $relativePath = rtrim($relativePath, '\//');
 
                 $this->directories[] = $this->builder->buildPath . $relativePath . '/';
             }
         }
 
-        if (\array_key_exists('recursive', $options)) {
+        if (array_key_exists('recursive', $options)) {
             $this->recursive = $options['recursive'];
         }
     }
 
     /**
-     * Executes parallel lint
+     * Executes parallel lint.
      */
+    #[Override]
     public function execute()
     {
         $success = true;
@@ -76,17 +81,18 @@ class Lint extends Plugin
 
     /**
      * Lint an item (file or directory) by calling the appropriate method.
+     *
      * @return bool
      */
     protected function lintItem($item, $itemPath)
     {
         $success = true;
 
-        if ($item->isFile() && $item->getExtension() === 'php' && !$this->lintFile($itemPath)) {
+        if ($item->isFile() && 'php' === $item->getExtension() && !$this->lintFile($itemPath)) {
             $success = false;
-        } elseif ($item->isDir() &&
-            $this->recursive &&
-            !$this->lintDirectory($itemPath . '/')) {
+        } elseif ($item->isDir()
+            && $this->recursive
+            && !$this->lintDirectory($itemPath . '/')) {
             $success = false;
         }
 
@@ -95,6 +101,7 @@ class Lint extends Plugin
 
     /**
      * Run php -l against a directory of files.
+     *
      * @return bool
      */
     protected function lintDirectory($path)
@@ -109,7 +116,7 @@ class Lint extends Plugin
 
             $itemPath = $path . $item->getFilename();
 
-            if (\in_array($itemPath, $this->ignore, true)) {
+            if (in_array($itemPath, $this->ignore, true)) {
                 continue;
             }
 
@@ -123,6 +130,7 @@ class Lint extends Plugin
 
     /**
      * Run php -l against a specific file.
+     *
      * @return bool
      */
     protected function lintFile($path)

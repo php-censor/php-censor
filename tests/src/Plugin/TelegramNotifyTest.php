@@ -5,22 +5,29 @@ declare(strict_types=1);
 namespace Tests\PHPCensor\Plugin;
 
 use PHPCensor\Plugin\TelegramNotify;
+use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use ReflectionClass;
 
+/**
+ * @internal
+ */
+#[CoversNothing]
 class TelegramNotifyTest extends TestCase
 {
-    #[\PHPUnit\Framework\Attributes\DataProvider('chatIdProvider')]
+    #[DataProvider('provideSplitChatIdAndTopicIdCases')]
     public function testSplitChatIdAndTopicId($chatId, $expectedThreadId): void
     {
-        $reflection = new \ReflectionClass(TelegramNotify::class);
+        $reflection = new ReflectionClass(TelegramNotify::class);
         $method = $reflection->getMethod('splitChatIdAndTopicId');
         $instance = $reflection->newInstanceWithoutConstructor();
 
         $result = $method->invoke($instance, $chatId);
-        self::assertSame($expectedThreadId, $result);
+        $this->assertSame($expectedThreadId, $result);
     }
 
-    public static function chatIdProvider(): array
+    public static function provideSplitChatIdAndTopicIdCases(): iterable
     {
         return [
             'without message thread id' => ['-12345', ['-12345', null]],

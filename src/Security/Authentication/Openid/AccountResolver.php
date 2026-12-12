@@ -4,21 +4,40 @@ declare(strict_types=1);
 
 namespace PHPCensor\Security\Authentication\Openid;
 
+use Closure;
+use DateTime;
 use PHPCensor\Model\User;
 use PHPCensor\Service\UserService;
 use PHPCensor\Store\UserIdentityStore;
 use PHPCensor\Store\UserStore;
+use Throwable;
+use UnexpectedValueException;
+
+use function array_filter;
+use function array_intersect;
+use function array_map;
+use function array_values;
+use function bin2hex;
+use function filter_var;
+use function in_array;
+use function is_array;
+use function is_string;
+use function mb_strtolower;
+use function mb_substr;
+use function preg_match;
+use function random_bytes;
+use function sprintf;
+use function strrpos;
+use function substr;
+use function trim;
 
 /**
  * Account policy: maps validated OpenID Connect claims to a PHP Censor user
  * (known identity, email linking, auto-creation, admin sync).
- *
- * @package    PHP Censor
- * @subpackage Application
  */
 class AccountResolver
 {
-    private const NAME_MAX_LENGTH = 250;
+    private const int NAME_MAX_LENGTH = 250;
 
     /**
      * @var array{allowed_groups: list<string>, allowed_domains: list<string>, admin_groups: list<string>, groups_claim: string, link_existing_users: bool, trust_email: bool}
@@ -26,8 +45,8 @@ class AccountResolver
     private array $options;
 
     /**
-     * @param array<string, mixed>     $options
-     * @param \Closure(?string): bool $isPasswordProviderKey True for `internal`, an empty key or a configured password provider key
+     * @param array<string, mixed>   $options
+     * @param Closure(?string): bool $isPasswordProviderKey True for `internal`, an empty key or a configured password provider key
      */
     public function __construct(
         private readonly UserStore $users,
@@ -35,15 +54,15 @@ class AccountResolver
         private readonly UserService $userService,
         private readonly string $providerKey,
         array $options,
-        private readonly \Closure $isPasswordProviderKey,
+        private readonly Closure $isPasswordProviderKey,
     ) {
         $this->options = [
-            'allowed_groups'      => self::stringList($options['allowed_groups'] ?? []),
-            'allowed_domains'     => \array_map(\mb_strtolower(...), self::stringList($options['allowed_domains'] ?? [])),
-            'admin_groups'        => self::stringList($options['admin_groups'] ?? []),
-            'groups_claim'        => \is_string($options['groups_claim'] ?? null) && '' !== $options['groups_claim'] ? $options['groups_claim'] : 'groups',
+            'allowed_groups' => self::stringList($options['allowed_groups'] ?? []),
+            'allowed_domains' => array_map(mb_strtolower(...), self::stringList($options['allowed_domains'] ?? [])),
+            'admin_groups' => self::stringList($options['admin_groups'] ?? []),
+            'groups_claim' => is_string($options['groups_claim'] ?? null) && '' !== $options['groups_claim'] ? $options['groups_claim'] : 'groups',
             'link_existing_users' => true === ($options['link_existing_users'] ?? false),
-            'trust_email'         => true === ($options['trust_email'] ?? false),
+            'trust_email' => true === ($options['trust_email'] ?? false),
         ];
     }
 
@@ -55,30 +74,30 @@ class AccountResolver
     public function resolve(array $claims, string $issuer): User
     {
         $subject = $claims['sub'] ?? null;
-        if (!\is_string($subject) || '' === $subject) {
+        if (!is_string($subject) || '' === $subject) {
             throw new AccessDeniedException('openid_error_not_allowed', $this->reason('missing subject', $issuer));
         }
 
         $email = $claims['email'] ?? null;
-        if (!\is_string($email) || false === \filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        if (!is_string($email) || false === filter_var($email, \FILTER_VALIDATE_EMAIL)) {
             throw new AccessDeniedException('openid_error_no_email', $this->reason('no email', $issuer, $subject));
         }
 
         $emailVerified = $this->options['trust_email'] || true === ($claims['email_verified'] ?? null);
-        $groups        = $this->groups($claims);
+        $groups = $this->groups($claims);
 
         if ([] !== $this->options['allowed_domains']) {
             if (!$emailVerified) {
                 throw new AccessDeniedException('openid_error_email_not_verified', $this->reason('email not verified (domain filter)', $issuer, $subject));
             }
 
-            $domain = \mb_strtolower(\substr($email, (int)\strrpos($email, '@') + 1));
-            if (!\in_array($domain, $this->options['allowed_domains'], true)) {
+            $domain = mb_strtolower(substr($email, (int) strrpos($email, '@') + 1));
+            if (!in_array($domain, $this->options['allowed_domains'], true)) {
                 throw new AccessDeniedException('openid_error_not_allowed', $this->reason('domain not allowed', $issuer, $subject));
             }
         }
 
-        if ([] !== $this->options['allowed_groups'] && [] === \array_intersect($groups, $this->options['allowed_groups'])) {
+        if ([] !== $this->options['allowed_groups'] && [] === array_intersect($groups, $this->options['allowed_groups'])) {
             throw new AccessDeniedException('openid_error_not_allowed', $this->reason('no allowed group', $issuer, $subject));
         }
 
@@ -89,7 +108,7 @@ class AccountResolver
                 throw new AccessDeniedException('openid_error_not_allowed', $this->reason('identity without user', $issuer, $subject));
             }
 
-            $identity->setLastLoginDate(new \DateTime());
+            $identity->setLastLoginDate(new DateTime());
             $this->identities->save($identity);
 
             $this->syncAdmin($user, $groups);
@@ -99,7 +118,7 @@ class AccountResolver
 
         try {
             $existing = $this->users->getByEmailCaseInsensitive($email);
-        } catch (\UnexpectedValueException) {
+        } catch (UnexpectedValueException) {
             throw new AccessDeniedException('openid_error_account_exists', $this->reason('ambiguous email', $issuer, $subject));
         }
 
@@ -162,18 +181,18 @@ class AccountResolver
     {
         $name = '';
         foreach (['preferred_username', 'name'] as $claim) {
-            if (\is_string($claims[$claim] ?? null) && '' !== \trim($claims[$claim])) {
-                $name = \trim($claims[$claim]);
+            if (is_string($claims[$claim] ?? null) && '' !== trim($claims[$claim])) {
+                $name = trim($claims[$claim]);
 
                 break;
             }
         }
         if ('' === $name) {
-            $name = \substr($email, 0, (int)\strrpos($email, '@'));
+            $name = substr($email, 0, (int) strrpos($email, '@'));
         }
         // Characters outside the BMP (emoji) do not fit a 3-byte utf8 column; invalid UTF-8 never fits.
-        $unstorable = 1 !== \preg_match('//u', $name) || 1 === \preg_match('/[\x{10000}-\x{10FFFF}]/u', $name);
-        $name       = $unstorable ? '' : \mb_substr($name, 0, self::NAME_MAX_LENGTH);
+        $unstorable = 1 !== preg_match('//u', $name) || 1 === preg_match('/[\x{10000}-\x{10FFFF}]/u', $name);
+        $name = $unstorable ? '' : mb_substr($name, 0, self::NAME_MAX_LENGTH);
 
         if ('' === $name || null !== $this->users->getByEmailOrName($name)) {
             // Do not shadow another user's login: use the email as name.
@@ -189,7 +208,7 @@ class AccountResolver
             $email,
             $this->providerKey,
             [],
-            \bin2hex(\random_bytes(32)),
+            bin2hex(random_bytes(32)),
             false,
         );
 
@@ -199,7 +218,7 @@ class AccountResolver
 
         try {
             $this->createIdentity($user, $issuer, $subject);
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             $this->users->delete($user);
 
             throw $e;
@@ -214,8 +233,8 @@ class AccountResolver
         $identity->setUserId($user->getId());
         $identity->setIssuer($issuer);
         $identity->setSubject($subject);
-        $identity->setCreateDate(new \DateTime());
-        $identity->setLastLoginDate(new \DateTime());
+        $identity->setCreateDate(new DateTime());
+        $identity->setLastLoginDate(new DateTime());
 
         $this->identities->save($identity);
     }
@@ -231,7 +250,7 @@ class AccountResolver
             return;
         }
 
-        $isAdmin = [] !== \array_intersect($groups, $this->options['admin_groups']);
+        $isAdmin = [] !== array_intersect($groups, $this->options['admin_groups']);
         if ($user->getIsAdmin() !== $isAdmin) {
             $user->setIsAdmin($isAdmin);
             $this->users->save($user);
@@ -246,11 +265,11 @@ class AccountResolver
     private function groups(array $claims): array
     {
         $value = $claims[$this->options['groups_claim']] ?? [];
-        if (\is_string($value)) {
+        if (is_string($value)) {
             $value = [$value];
         }
 
-        return \is_array($value) ? self::stringList($value) : [];
+        return is_array($value) ? self::stringList($value) : [];
     }
 
     /**
@@ -258,15 +277,15 @@ class AccountResolver
      */
     private static function stringList(mixed $value): array
     {
-        if (!\is_array($value)) {
+        if (!is_array($value)) {
             return [];
         }
 
-        return \array_values(\array_filter($value, \is_string(...)));
+        return array_values(array_filter($value, is_string(...)));
     }
 
     private function reason(string $reason, string $issuer, string $subject = ''): string
     {
-        return \sprintf('provider=%s reason=%s iss=%s sub=%s', $this->providerKey, $reason, $issuer, $subject);
+        return sprintf('provider=%s reason=%s iss=%s sub=%s', $this->providerKey, $reason, $issuer, $subject);
     }
 }

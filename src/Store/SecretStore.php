@@ -4,14 +4,15 @@ declare(strict_types=1);
 
 namespace PHPCensor\Store;
 
+use PDO;
 use PHPCensor\Exception\HttpException;
 use PHPCensor\Model\Secret;
 use PHPCensor\Store;
 
+use function implode;
+use function sprintf;
+
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
 class SecretStore extends Store
@@ -25,9 +26,9 @@ class SecretStore extends Store
      *
      * @param string[] $values
      *
-     * @throws HttpException
-     *
      * @return Secret[]
+     *
+     * @throws HttpException
      */
     public function getByNames(array $values, string $useConnection = 'read'): array
     {
@@ -35,16 +36,16 @@ class SecretStore extends Store
             throw new HttpException('Values passed to ' . __FUNCTION__ . ' cannot be empty.');
         }
 
-        $query = \sprintf(
+        $query = sprintf(
             'SELECT * FROM {{%s}} WHERE {{name}} IN (%s)',
             $this->tableName,
-            ("'" . \implode('\', \'', $values) . "'")
+            "'" . implode('\', \'', $values) . "'"
         );
         $stmt = $this->databaseManager->getConnection($useConnection)->prepare($query);
 
         $rtn = [];
         if ($stmt->execute()) {
-            while ($data = $stmt->fetch(\PDO::FETCH_ASSOC)) {
+            while ($data = $stmt->fetch(PDO::FETCH_ASSOC)) {
                 $rtn[$data['name']] = new Secret($this->storeRegistry, $data);
             }
         }

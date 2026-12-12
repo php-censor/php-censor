@@ -1,15 +1,17 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PHPCensor\Helper;
 
 use GuzzleHttp\Client;
 use PHPCensor\Common\Application\ConfigurationInterface;
 
+use function base64_encode;
+use function strtolower;
+
 /**
  * The Github Helper class provides some Github API call functionality.
- *
- * @package    PHP Censor
- * @subpackage Application
  *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
@@ -21,7 +23,6 @@ class Github
 
     /**
      * Create a comment on a specific file (and commit) in a Github Pull Request.
-     * @return null
      */
     public function createPullRequestComment($repo, $pullId, $commitId, $file, $line, $comment)
     {
@@ -31,20 +32,20 @@ class Github
             return null;
         }
 
-        $url = '/repos/' . \strtolower((string) $repo) . '/pulls/' . $pullId . '/comments';
+        $url = '/repos/' . strtolower((string) $repo) . '/pulls/' . $pullId . '/comments';
 
         $params = [
-            'body'      => $comment,
+            'body' => $comment,
             'commit_id' => $commitId,
-            'path'      => $file,
-            'position'  => $line,
+            'path' => $file,
+            'position' => $line,
         ];
 
         $client = new Client();
-        $client->post(('https://api.github.com' . $url), [
+        $client->post('https://api.github.com' . $url, [
             'headers' => [
-                'Authorization' => 'Basic ' . \base64_encode($token . ':x-oauth-basic'),
-                'Content-Type'  => 'application/x-www-form-urlencoded'
+                'Authorization' => 'Basic ' . base64_encode($token . ':x-oauth-basic'),
+                'Content-Type' => 'application/x-www-form-urlencoded',
             ],
             'json' => $params,
         ]);
@@ -52,7 +53,6 @@ class Github
 
     /**
      * Create a comment on a Github commit.
-     * @return null
      */
     public function createCommitComment($repo, $commitId, $file, $line, $comment)
     {
@@ -62,19 +62,19 @@ class Github
             return null;
         }
 
-        $url = '/repos/' . \strtolower((string) $repo) . '/commits/' . $commitId . '/comments';
+        $url = '/repos/' . strtolower((string) $repo) . '/commits/' . $commitId . '/comments';
 
         $params = [
-            'body'     => $comment,
-            'path'     => $file,
+            'body' => $comment,
+            'path' => $file,
             'position' => $line,
         ];
 
         $client = new Client();
-        $client->post(('https://api.github.com' . $url), [
+        $client->post('https://api.github.com' . $url, [
             'headers' => [
-                'Authorization' => 'Basic ' . \base64_encode($token . ':x-oauth-basic'),
-                'Content-Type'  => 'application/x-www-form-urlencoded'
+                'Authorization' => 'Basic ' . base64_encode($token . ':x-oauth-basic'),
+                'Content-Type' => 'application/x-www-form-urlencoded',
             ],
             'json' => $params,
         ]);

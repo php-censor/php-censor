@@ -8,9 +8,6 @@ use PHPCensor\Helper\Lang;
 use PHPCensor\WebController;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
 class HomeController extends WebController
@@ -18,14 +15,14 @@ class HomeController extends WebController
     public string $layoutName = 'layout';
 
     /**
-    * Display dashboard:
-    */
+     * Display dashboard:
+     */
     public function index(): string
     {
         $this->layout->title = Lang::get('dashboard');
 
         $widgets = [
-            'left'  => [],
+            'left' => [],
             'right' => [],
         ];
 

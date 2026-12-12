@@ -10,11 +10,11 @@ use Symfony\Component\Mailer\Transport\SendmailTransport;
 use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport;
 use Symfony\Component\Mailer\Transport\TransportInterface;
 
+use function is_array;
+use function strtolower;
+
 /**
  * Class MailerFactory helps to set up and configure a Symfony Mailer object.
- *
- * @package    PHP Censor
- * @subpackage Application
  *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
@@ -30,11 +30,11 @@ class MailerFactory
      */
     public function __construct(mixed $config = [])
     {
-        if (!\is_array($config)) {
+        if (!is_array($config)) {
             $config = [];
         }
 
-        $this->emailConfig = (isset($config['email_settings']) && \is_array($config['email_settings']))
+        $this->emailConfig = (isset($config['email_settings']) && is_array($config['email_settings']))
             ? $config['email_settings']
             : [];
     }
@@ -53,13 +53,13 @@ class MailerFactory
      */
     public function getTransport(): TransportInterface
     {
-        $host = (string)$this->getMailConfig('smtp_address');
+        $host = (string) $this->getMailConfig('smtp_address');
         if ('' === $host) {
             return new SendmailTransport();
         }
 
-        $port       = (int)$this->getMailConfig('smtp_port');
-        $encryption = \strtolower((string)$this->getMailConfig('smtp_encryption'));
+        $port = (int) $this->getMailConfig('smtp_port');
+        $encryption = strtolower((string) $this->getMailConfig('smtp_encryption'));
 
         $transport = new EsmtpTransport($host, $port, self::ENCRYPTION_SSL === $encryption);
         if (self::ENCRYPTION_TLS === $encryption) {
@@ -68,10 +68,10 @@ class MailerFactory
             $transport->setAutoTls(false);
         }
 
-        $username = (string)$this->getMailConfig('smtp_username');
+        $username = (string) $this->getMailConfig('smtp_username');
         if ('' !== $username) {
             $transport->setUsername($username);
-            $transport->setPassword((string)$this->getMailConfig('smtp_password'));
+            $transport->setPassword((string) $this->getMailConfig('smtp_password'));
         }
 
         return $transport;

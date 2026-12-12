@@ -7,11 +7,11 @@ use Phinx\Migration\AbstractMigration;
 
 final class WebhookRequestsNewTable extends AbstractMigration
 {
-    public function up()
+    public function up(): void
     {
         $webhookRequests = $this->table('webhook_requests');
 
-        $databaseType   = $this->getAdapter()->getAdapterType();
+        $databaseType = $this->getAdapter()->getAdapterType();
         $payloadOptions = ['null' => true];
         if ('mysql' === $databaseType) {
             $payloadOptions['limit'] = MysqlAdapter::TEXT_LONG;
@@ -25,7 +25,8 @@ final class WebhookRequestsNewTable extends AbstractMigration
 
             ->addIndex(['project_id'])
 
-            ->save();
+            ->save()
+        ;
 
         $webhookRequests
             ->addForeignKey(
@@ -34,19 +35,22 @@ final class WebhookRequestsNewTable extends AbstractMigration
                 'id',
                 ['delete' => 'CASCADE', 'update' => 'CASCADE']
             )
-            ->save();
+            ->save()
+        ;
     }
 
-    public function down()
+    public function down(): void
     {
         $webhookRequests = $this->table('webhook_requests');
 
         $webhookRequests
             ->dropForeignKey('project_id')
-            ->save();
+            ->save()
+        ;
 
         $webhookRequests
             ->drop()
-            ->save();
+            ->save()
+        ;
     }
 }

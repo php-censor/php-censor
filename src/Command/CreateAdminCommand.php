@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace PHPCensor\Command;
 
+use Override;
 use PHPCensor\Command\Action\CreateAdmin;
 use PHPCensor\Common\Application\ConfigurationInterface;
+use PHPCensor\Common\Exception\InvalidArgumentException;
 use PHPCensor\DatabaseManager;
 use PHPCensor\Store\UserStore;
 use PHPCensor\StoreRegistry;
@@ -14,12 +16,8 @@ use Symfony\Component\Console\Helper\QuestionHelper;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
-use PHPCensor\Common\Exception\InvalidArgumentException;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  * @author Wogan May (@woganmay)
  */
@@ -31,11 +29,12 @@ class CreateAdminCommand extends Command
         StoreRegistry $storeRegistry,
         LoggerInterface $logger,
         protected UserStore $userStore,
-        ?string $name = null
+        ?string $name = null,
     ) {
         parent::__construct($configuration, $databaseManager, $storeRegistry, $logger, $name);
     }
 
+    #[Override]
     protected function configure(): void
     {
         $this
@@ -45,15 +44,17 @@ class CreateAdminCommand extends Command
             ->addOption('admin-password', null, InputOption::VALUE_OPTIONAL, 'Admin password')
             ->addOption('admin-email', null, InputOption::VALUE_OPTIONAL, 'Admin email')
 
-            ->setDescription('Create an admin user');
+            ->setDescription('Create an admin user')
+        ;
     }
 
     /**
      * @throws InvalidArgumentException
      */
+    #[Override]
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        /** @var $questionHelper QuestionHelper */
+        /** @var QuestionHelper $questionHelper */
         $questionHelper = $this->getHelperSet()->get('question');
 
         $createAdmin = new CreateAdmin(

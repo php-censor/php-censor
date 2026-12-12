@@ -14,11 +14,16 @@ use Jose\Component\Signature\Algorithm\RS256;
 use Jose\Component\Signature\JWSBuilder;
 use Jose\Component\Signature\Serializer\CompactSerializer;
 
+use function array_filter;
+use function array_merge;
+use function base64_encode;
+use function json_encode;
+use function rtrim;
+use function str_starts_with;
+use function strtr;
+
 /**
  * Test-only key material and token signing helpers.
- *
- * @package    PHP Censor
- * @subpackage Application
  */
 final class TestKeys
 {
@@ -29,11 +34,9 @@ final class TestKeys
 
     private static function key(string $kid): JWK
     {
-        if (!isset(self::$keys[$kid])) {
-            self::$keys[$kid] = \str_starts_with($kid, 'ec')
-                ? JWKFactory::createECKey('P-256', ['kid' => $kid, 'use' => 'sig', 'alg' => 'ES256'])
-                : JWKFactory::createRSAKey(2048, ['kid' => $kid, 'use' => 'sig', 'alg' => 'RS256']);
-        }
+        self::$keys[$kid] ??= str_starts_with($kid, 'ec')
+            ? JWKFactory::createECKey('P-256', ['kid' => $kid, 'use' => 'sig', 'alg' => 'ES256'])
+            : JWKFactory::createRSAKey(2048, ['kid' => $kid, 'use' => 'sig', 'alg' => 'RS256']);
 
         return self::$keys[$kid];
     }
@@ -76,16 +79,17 @@ final class TestKeys
     public static function sign(array $claims, string $kid = 'rsa1', string $alg = 'RS256', array $extraHeader = []): string
     {
         $builder = new JWSBuilder(new AlgorithmManager([new RS256(), new ES256(), new PS256()]));
-        $jws     = $builder
+        $jws = $builder
             ->create()
-            ->withPayload(\json_encode($claims, JSON_THROW_ON_ERROR))
-            ->addSignature(self::signingKey($kid), \array_filter(
-                \array_merge(['alg' => $alg, 'kid' => $kid], $extraHeader),
+            ->withPayload(json_encode($claims, \JSON_THROW_ON_ERROR))
+            ->addSignature(self::signingKey($kid), array_filter(
+                array_merge(['alg' => $alg, 'kid' => $kid], $extraHeader),
                 static fn (mixed $value): bool => null !== $value
             ))
-            ->build();
+            ->build()
+        ;
 
-        return (new CompactSerializer())->serialize($jws, 0);
+        return new CompactSerializer()->serialize($jws, 0);
     }
 
     /**
@@ -96,13 +100,14 @@ final class TestKeys
     public static function signHmac(array $claims, string $secret): string
     {
         $builder = new JWSBuilder(new AlgorithmManager([new HS256()]));
-        $jws     = $builder
+        $jws = $builder
             ->create()
-            ->withPayload(\json_encode($claims, JSON_THROW_ON_ERROR))
+            ->withPayload(json_encode($claims, \JSON_THROW_ON_ERROR))
             ->addSignature(JWKFactory::createFromSecret($secret), ['alg' => 'HS256'])
-            ->build();
+            ->build()
+        ;
 
-        return (new CompactSerializer())->serialize($jws, 0);
+        return new CompactSerializer()->serialize($jws, 0);
     }
 
     /**
@@ -110,10 +115,10 @@ final class TestKeys
      */
     public static function unsignedToken(array $claims): string
     {
-        $encode = static fn (string $bytes): string => \rtrim(\strtr(\base64_encode($bytes), '+/', '-_'), '=');
+        $encode = static fn (string $bytes): string => rtrim(strtr(base64_encode($bytes), '+/', '-_'), '=');
 
         return $encode('{"alg":"none"}')
-            . '.' . $encode(\json_encode($claims, JSON_THROW_ON_ERROR))
+            . '.' . $encode(json_encode($claims, \JSON_THROW_ON_ERROR))
             . '.';
     }
 }

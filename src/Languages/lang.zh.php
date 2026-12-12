@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'language_name' => '简体中文',
     'language' => '语言选择',
@@ -33,7 +35,6 @@ PHP Censor',
     'email_address' => '邮箱地址',
     'password' => '密码',
     'log_in' => '登录',
-
 
     // Top Nav
     'toggle_navigation' => '导航切换',
@@ -88,8 +89,8 @@ PHP Censor',
     'gitlab' => 'GitLab',
     'git' => 'Git',
     'local' => 'Local Path',
-    'hg'    => 'Mercurial',
-    'svn'   => 'Subversion',
+    'hg' => 'Mercurial',
+    'svn' => 'Subversion',
 
     'where_hosted' => '您的代码托管在？',
     'choose_github' => '选择一个 GitHub 仓库：',
@@ -147,7 +148,6 @@ PHP Censor',
     'build_x_not_found' => '构建 ID %d 不存在。',
     'build_n' => 'Build %d',
     'rebuild_now' => '重新构建',
-
 
     'committed_by_x' => '由 %s 提交',
     'commit_id_x' => '提交: %s',
@@ -280,7 +280,7 @@ PHP Censor',
     'stage_complete' => 'Complete',
     'stage_success' => 'Success',
     'stage_failure' => 'Failure',
-    'stage_broken'  => 'Broken',
+    'stage_broken' => 'Broken',
     'stage_fixed' => 'Fixed',
 
     // Update

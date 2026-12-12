@@ -13,74 +13,76 @@ use PHPCensor\Store\BuildStore;
 use PHPCensor\Traits\Model\HasCreateDateTrait;
 use PHPCensor\Traits\Model\HasUserIdTrait;
 
+use function array_key_exists;
+use function defined;
+use function in_array;
+use function json_decode;
+
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dan Cryer <dan@block8.co.uk>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
 class Build extends Model
 {
-    use HasUserIdTrait;
     use HasCreateDateTrait;
+    use HasUserIdTrait;
 
     public const STATUS_PENDING = 0;
     public const STATUS_RUNNING = 1;
     public const STATUS_SUCCESS = 2;
-    public const STATUS_FAILED  = 3;
+    public const STATUS_FAILED = 3;
 
-    public const SOURCE_UNKNOWN                       = 0;
-    public const SOURCE_MANUAL_WEB                    = 1;
-    public const SOURCE_MANUAL_CONSOLE                = 2;
-    public const SOURCE_PERIODICAL                    = 3;
-    public const SOURCE_WEBHOOK_PUSH                  = 4;
-    public const SOURCE_WEBHOOK_PULL_REQUEST_CREATED  = 5;
-    public const SOURCE_WEBHOOK_PULL_REQUEST_UPDATED  = 6;
+    public const SOURCE_UNKNOWN = 0;
+    public const SOURCE_MANUAL_WEB = 1;
+    public const SOURCE_MANUAL_CONSOLE = 2;
+    public const SOURCE_PERIODICAL = 3;
+    public const SOURCE_WEBHOOK_PUSH = 4;
+    public const SOURCE_WEBHOOK_PULL_REQUEST_CREATED = 5;
+    public const SOURCE_WEBHOOK_PULL_REQUEST_UPDATED = 6;
     public const SOURCE_WEBHOOK_PULL_REQUEST_APPROVED = 7;
-    public const SOURCE_WEBHOOK_PULL_REQUEST_MERGED   = 8;
-    public const SOURCE_MANUAL_REBUILD_WEB            = 9;
-    public const SOURCE_MANUAL_REBUILD_CONSOLE        = 10;
+    public const SOURCE_WEBHOOK_PULL_REQUEST_MERGED = 8;
+    public const SOURCE_MANUAL_REBUILD_WEB = 9;
+    public const SOURCE_MANUAL_REBUILD_CONSOLE = 10;
 
     protected array $data = [
-        'id'                     => null,
-        'parent_id'              => null,
-        'project_id'             => null,
-        'commit_id'              => null,
-        'status'                 => null,
-        'log'                    => null,
-        'branch'                 => null,
-        'tag'                    => null,
-        'create_date'            => null,
-        'start_date'             => null,
-        'finish_date'            => null,
-        'committer_email'        => null,
-        'commit_message'         => null,
-        'extra'                  => [],
-        'environment_id'         => null,
-        'source'                 => Build::SOURCE_UNKNOWN,
-        'user_id'                => null,
-        'errors_total'           => null,
-        'errors_total_previous'  => null,
-        'errors_new'             => null,
-        'test_coverage'          => null,
+        'id' => null,
+        'parent_id' => null,
+        'project_id' => null,
+        'commit_id' => null,
+        'status' => null,
+        'log' => null,
+        'branch' => null,
+        'tag' => null,
+        'create_date' => null,
+        'start_date' => null,
+        'finish_date' => null,
+        'committer_email' => null,
+        'commit_message' => null,
+        'extra' => [],
+        'environment_id' => null,
+        'source' => self::SOURCE_UNKNOWN,
+        'user_id' => null,
+        'errors_total' => null,
+        'errors_total_previous' => null,
+        'errors_new' => null,
+        'test_coverage' => null,
         'test_coverage_previous' => null,
     ];
 
     protected array $dataTypes = [
-        'project_id'            => 'integer',
-        'status'                => 'integer',
-        'create_date'           => 'datetime',
-        'start_date'            => 'datetime',
-        'finish_date'           => 'datetime',
-        'extra'                 => 'array',
-        'environment_id'        => 'integer',
-        'source'                => 'integer',
-        'user_id'               => 'integer',
-        'errors_total'          => 'integer',
+        'project_id' => 'integer',
+        'status' => 'integer',
+        'create_date' => 'datetime',
+        'start_date' => 'datetime',
+        'finish_date' => 'datetime',
+        'extra' => 'array',
+        'environment_id' => 'integer',
+        'source' => 'integer',
+        'user_id' => 'integer',
+        'errors_total' => 'integer',
         'errors_total_previous' => 'integer',
-        'errors_new'            => 'integer',
-        'parent_id'             => 'integer',
+        'errors_new' => 'integer',
+        'parent_id' => 'integer',
     ];
 
     protected array $allowedStatuses = [
@@ -144,10 +146,8 @@ class Build extends Model
      */
     public function setStatus(int $value): bool
     {
-        if (!\in_array($value, $this->allowedStatuses, true)) {
-            throw new InvalidArgumentException(
-                'Column "status" must be one of: ' . \join(', ', $this->allowedStatuses) . '.'
-            );
+        if (!in_array($value, $this->allowedStatuses, true)) {
+            throw new InvalidArgumentException('Column "status" must be one of: ' . \implode(', ', $this->allowedStatuses) . '.');
         }
 
         return $this->setDataItem('status', $value);
@@ -243,13 +243,10 @@ class Build extends Model
         return $this->setDataItem('commit_message', $value);
     }
 
-    /**
-     * @return mixed
-     */
     public function getExtra(?string $key = null)
     {
         $data = $this->getDataItem('extra');
-        if ($key === null) {
+        if (null === $key) {
             return $data;
         }
 
@@ -264,9 +261,7 @@ class Build extends Model
     public function addExtraValue(string $name, mixed $value): bool
     {
         $extra = $this->getExtra();
-        if ($extra === null) {
-            $extra = [];
-        }
+        $extra ??= [];
         $extra[$name] = $value;
 
         return $this->setExtra($extra);
@@ -275,7 +270,7 @@ class Build extends Model
     public function removeExtraValue(string $name): bool
     {
         $extra = $this->getExtra();
-        if ($extra === null || !\array_key_exists($name, $extra)) {
+        if (null === $extra || !array_key_exists($name, $extra)) {
             return false;
         }
         unset($extra[$name]);
@@ -303,10 +298,8 @@ class Build extends Model
      */
     public function setSource(?int $value): bool
     {
-        if (!\in_array($value, $this->allowedSources, true)) {
-            throw new InvalidArgumentException(
-                'Column "source" must be one of: ' . \join(', ', $this->allowedSources) . '.'
-            );
+        if (!in_array($value, $this->allowedSources, true)) {
+            throw new InvalidArgumentException('Column "source" must be one of: ' . implode(', ', $this->allowedSources) . '.');
         }
 
         return $this->setDataItem('source', $value);
@@ -317,8 +310,8 @@ class Build extends Model
      */
     public function getErrorsTotal(): ?int
     {
-        if ($this->getDataItem('errors_total') === null &&
-            !\in_array($this->getStatus(), [self::STATUS_PENDING, self::STATUS_RUNNING], true)) {
+        if (null === $this->getDataItem('errors_total')
+            && !in_array($this->getStatus(), [self::STATUS_PENDING, self::STATUS_RUNNING], true)) {
             /** @var BuildStore $store */
             $store = $this->storeRegistry->get('Build');
 
@@ -339,14 +332,14 @@ class Build extends Model
      */
     public function getErrorsTotalPrevious(): ?int
     {
-        if ($this->getDataItem('errors_total_previous') === null) {
+        if (null === $this->getDataItem('errors_total_previous')) {
             /** @var BuildStore $store */
             $store = $this->storeRegistry->get('Build');
 
             $trend = $store->getBuildErrorsTrend($this->getId(), $this->getProjectId(), $this->getBranch());
 
             if (isset($trend[0])) {
-                $this->setErrorsTotalPrevious((int)$trend[0]['count']);
+                $this->setErrorsTotalPrevious((int) $trend[0]['count']);
                 $store->save($this);
             }
         }
@@ -364,8 +357,8 @@ class Build extends Model
      */
     public function getTestCoverage(): ?string
     {
-        if ($this->getDataItem('test_coverage') === null &&
-            !\in_array($this->getStatus(), [self::STATUS_PENDING, self::STATUS_RUNNING], true)) {
+        if (null === $this->getDataItem('test_coverage')
+            && !in_array($this->getStatus(), [self::STATUS_PENDING, self::STATUS_RUNNING], true)) {
             /** @var BuildStore $store */
             $store = $this->storeRegistry->get('Build');
 
@@ -386,14 +379,14 @@ class Build extends Model
      */
     public function getTestCoveragePrevious(): ?string
     {
-        if ($this->getDataItem('test_coverage_previous') === null) {
+        if (null === $this->getDataItem('test_coverage_previous')) {
             /** @var BuildStore $store */
             $store = $this->storeRegistry->get('Build');
 
             $trend = $store->getBuildTestCoverageTrend($this->getId(), $this->getProjectId(), $this->getBranch());
 
             if (!empty($trend[0]) && !empty($trend[0]['coverage'])) {
-                $coverage = \json_decode((string) $trend[0]['coverage'], true);
+                $coverage = json_decode((string) $trend[0]['coverage'], true);
                 if (isset($coverage['lines'])) {
                     $this->setTestCoveragePrevious($coverage['lines']);
                     $store->save($this);
@@ -414,11 +407,11 @@ class Build extends Model
      */
     public function getErrorsNew(): ?int
     {
-        if ($this->getDataItem('errors_new') === null) {
+        if (null === $this->getDataItem('errors_new')) {
             $store = $this->storeRegistry->get('Build');
 
             $this->setErrorsNew(
-                (int)$store->getNewErrorsCount($this->getId())
+                (int) $store->getNewErrorsCount($this->getId())
             );
 
             $store->save($this);
@@ -434,6 +427,6 @@ class Build extends Model
 
     public function isDebug(): bool
     {
-        return (\defined('DEBUG_MODE') && DEBUG_MODE) || $this->getExtra('debug');
+        return (defined('DEBUG_MODE') && DEBUG_MODE) || $this->getExtra('debug');
     }
 }

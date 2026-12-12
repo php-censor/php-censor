@@ -1,17 +1,20 @@
 <?xml version="1.0"?>
 <psalm
-    errorLevel="6"
+    errorLevel="8"
     resolveFromConfigFile="true"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xmlns="https://getpsalm.org/schema/config"
     xsi:schemaLocation="https://getpsalm.org/schema/config vendor/vimeo/psalm/config.xsd"
-    autoloader="tests/bootstrap.php"
+    findUnusedBaselineEntry="true"
     findUnusedCode="false"
-    findUnusedBaselineEntry="false"
-    ensureOverrideAttribute="false"
+    allConstantsGlobal="true"
 >
     <projectFiles>
         <directory name="src" />
+        <directory name="tests" />
+        <file name="public/index.php" />
+        <file name="bootstrap.php" />
+        <file name="bin/console" />
         <ignoreFiles>
             <directory name="vendor" />
         </ignoreFiles>

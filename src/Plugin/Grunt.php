@@ -1,16 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PHPCensor\Plugin;
 
+use Override;
 use PHPCensor\Builder;
 use PHPCensor\Model\Build;
 use PHPCensor\Plugin;
 
 /**
  * Grunt Plugin - Provides access to grunt functionality.
- *
- * @package    PHP Censor
- * @subpackage Application
  *
  * @author Tobias Tom <t.tom@succont.de>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
@@ -23,14 +23,12 @@ class Grunt extends Plugin
     /**
      * @return string
      */
+    #[Override]
     public static function pluginName()
     {
         return 'grunt';
     }
 
-    /**
-     * {@inheritDoc}
-     */
     public function __construct(Builder $builder, Build $build, array $options = [])
     {
         parent::__construct($builder, $build, $options);
@@ -47,8 +45,9 @@ class Grunt extends Plugin
     }
 
     /**
-     * Executes grunt and runs a specified command (e.g. install / update)
+     * Executes grunt and runs a specified command (e.g. install / update).
      */
+    #[Override]
     public function execute()
     {
         // if npm does not work, we cannot use grunt, so we return false

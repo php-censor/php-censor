@@ -5,11 +5,9 @@ declare(strict_types=1);
 namespace PHPCensor;
 
 use PHPCensor\Common\Exception\RuntimeException;
+use Throwable;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
 class StoreRegistry
@@ -36,7 +34,7 @@ class StoreRegistry
                 $store = new $class($this->databaseManager, $this);
 
                 $this->loadedStores[$storeName] = $store;
-            } catch (\Throwable $exception) {
+            } catch (Throwable $exception) {
                 throw new RuntimeException($exception->getMessage());
             }
         }
