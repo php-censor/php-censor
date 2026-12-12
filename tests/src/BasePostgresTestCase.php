@@ -12,7 +12,6 @@ use PHPCensor\ArrayConfiguration;
 use PHPCensor\Common\Application\ConfigurationInterface;
 use PHPCensor\DatabaseManager;
 use PHPCensor\StoreRegistry;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Input\ArgvInput;
 use Symfony\Component\Console\Output\ConsoleOutput;
@@ -28,7 +27,6 @@ use function sprintf;
 /**
  * @internal
  */
-#[CoversNothing]
 class BasePostgresTestCase extends TestCase
 {
     protected ?PDO $connection = null;

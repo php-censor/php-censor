@@ -1,30 +1,30 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" backupGlobals="false" processIsolation="false" stopOnFailure="false" executionOrder="random" resolveDependencies="true" bootstrap="./tests/bootstrap.php" xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/13.4/phpunit.xsd" cacheDirectory=".phpunit.cache" backupStaticProperties="false">
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" backupGlobals="false" processIsolation="false" stopOnFailure="false" executionOrder="random" resolveDependencies="true" bootstrap="./tests/bootstrap.php" xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/13.5/phpunit.xsd" cacheDirectory=".phpunit.cache" backupStaticProperties="false">
   <php>
-    <env name="SKIP_DB_TESTS" value="true" />
-    <env name="MYSQL_HOST" value="127.0.0.1" />
-    <env name="MYSQL_PORT" value="3306" />
-    <env name="MYSQL_USER" value="test_user" />
-    <env name="MYSQL_PASSWORD" value="test_password" />
-    <env name="MYSQL_DBNAME" value="test_db" />
-    <env name="POSTGRESQL_HOST" value="127.0.0.1" />
-    <env name="POSTGRESQL_PORT" value="5432" />
-    <env name="POSTGRESQL_USER" value="test_user" />
-    <env name="POSTGRESQL_PASSWORD" value="test_password" />
-    <env name="POSTGRESQL_DBNAME" value="test_db" />
+    <env name="SKIP_DB_TESTS" value="true"/>
+    <env name="MYSQL_HOST" value="127.0.0.1"/>
+    <env name="MYSQL_PORT" value="3306"/>
+    <env name="MYSQL_USER" value="test_user"/>
+    <env name="MYSQL_PASSWORD" value="test_password"/>
+    <env name="MYSQL_DBNAME" value="test_db"/>
+    <env name="POSTGRESQL_HOST" value="127.0.0.1"/>
+    <env name="POSTGRESQL_PORT" value="5432"/>
+    <env name="POSTGRESQL_USER" value="test_user"/>
+    <env name="POSTGRESQL_PASSWORD" value="test_password"/>
+    <env name="POSTGRESQL_DBNAME" value="test_db"/>
   </php>
   <testsuites>
     <testsuite name="PHP Common Test Suite">
-      <directory suffix="Test.php">./tests/src</directory>
+      <directory suffix="Test.php">tests/src</directory>
     </testsuite>
   </testsuites>
   <source>
     <include>
-      <directory suffix=".php">./src</directory>
+      <directory suffix=".php">src</directory>
     </include>
     <exclude>
-      <directory suffix=".php">./src/Migrations</directory>
-      <directory suffix=".php">./src/Languages</directory>
+      <directory suffix=".php">src/Migrations</directory>
+      <directory suffix=".php">src/Languages</directory>
     </exclude>
   </source>
 </phpunit>

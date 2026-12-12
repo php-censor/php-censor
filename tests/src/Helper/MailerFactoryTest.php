@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\PHPCensor\Helper;
 
 use PHPCensor\Helper\MailerFactory;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Mailer\Transport\SendmailTransport;
@@ -19,7 +18,6 @@ use Symfony\Component\Mailer\Transport\Smtp\Stream\SocketStream;
  *
  * @internal
  */
-#[CoversNothing]
 class MailerFactoryTest extends TestCase
 {
     private const array CONFIG = [

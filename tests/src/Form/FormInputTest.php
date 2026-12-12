@@ -7,13 +7,11 @@ namespace Tests\PHPCensor\Form;
 use Override;
 use PHPCensor\Form\DataTransformer\Yaml;
 use PHPCensor\Form\Input;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 /**
  * @internal
  */
-#[CoversNothing]
 class FormInputTest extends TestCase
 {
     private ?Input $inputElement;

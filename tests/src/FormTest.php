@@ -6,7 +6,6 @@ namespace Tests\PHPCensor;
 
 use PHPCensor\Common\Exception\RuntimeException;
 use PHPCensor\Form;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 use function str_contains;
@@ -14,7 +13,6 @@ use function str_contains;
 /**
  * @internal
  */
-#[CoversNothing]
 class FormTest extends TestCase
 {
     public function testFormBasics(): void

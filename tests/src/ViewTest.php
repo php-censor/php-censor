@@ -6,13 +6,11 @@ namespace Tests\PHPCensor;
 
 use PHPCensor\Common\Exception\RuntimeException;
 use PHPCensor\View;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 /**
  * @internal
  */
-#[CoversNothing]
 class ViewTest extends TestCase
 {
     public function testSimpleView(): void

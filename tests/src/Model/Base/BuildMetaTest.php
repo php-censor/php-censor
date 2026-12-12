@@ -10,13 +10,11 @@ use PHPCensor\DatabaseManager;
 use PHPCensor\Model;
 use PHPCensor\Model\Base\BuildMeta;
 use PHPCensor\StoreRegistry;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 /**
  * @internal
  */
-#[CoversNothing]
 class BuildMetaTest extends TestCase
 {
     private StoreRegistry $storeRegistry;

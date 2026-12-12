@@ -9,7 +9,6 @@ use PHPCensor\Configuration;
 use PHPCensor\Controller;
 use PHPCensor\DatabaseManager;
 use PHPCensor\StoreRegistry;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\Session;
@@ -30,7 +29,6 @@ class TestController extends Controller
 /**
  * @internal
  */
-#[CoversNothing]
 class ControllerTest extends TestCase
 {
     private Controller $controller;

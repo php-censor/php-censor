@@ -18,7 +18,6 @@ use PHPCensor\Service\UserService;
 use PHPCensor\Store\UserStore;
 use PHPCensor\StoreRegistry;
 use PHPCensor\View;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
@@ -68,7 +67,6 @@ class TestableUserController extends UserController
 /**
  * @internal
  */
-#[CoversNothing]
 class UserControllerOpenidTest extends TestCase
 {
     use ProphecyTrait;

@@ -10,6 +10,7 @@ comment: false
 ignore:
     - "app"
     - "docs"
+    - "docker"
     - "public"
     - "runtime"
     - "tests"

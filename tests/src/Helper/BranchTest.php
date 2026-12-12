@@ -6,14 +6,12 @@ namespace Tests\PHPCensor\Helper;
 
 use PHPCensor\Helper\Branch;
 use PHPCensor\Model\Base\Project;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
  * @internal
  */
-#[CoversNothing]
 class BranchTest extends TestCase
 {
     #[DataProvider('provideGetDefaultBranchNameCases')]

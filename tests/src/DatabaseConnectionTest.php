@@ -8,14 +8,12 @@ use PDO;
 use PDOStatement;
 use PHPCensor\DatabaseConnection;
 use PHPCensor\DatabaseManager;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
  * @internal
  */
-#[CoversNothing]
 class DatabaseConnectionTest extends TestCase
 {
     public function testConstructorWithNewPDO(): void

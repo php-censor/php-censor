@@ -8,7 +8,6 @@ use DateTimeImmutable;
 use Monolog\Level;
 use Monolog\LogRecord;
 use PHPCensor\Logging\OutputLogHandler;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Output\NullOutput;
 
@@ -23,7 +22,6 @@ class TestingOutputLogHandler extends OutputLogHandler
 /**
  * @internal
  */
-#[CoversNothing]
 class OutputLogHandlerTest extends TestCase
 {
     public function testWrite(): void

@@ -18,7 +18,6 @@ use PHPCensor\Security\Authentication\Service;
 use PHPCensor\Security\Authentication\UserProvider\Internal;
 use PHPCensor\Store\UserStore;
 use PHPCensor\StoreRegistry;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Prophecy\Argument;
@@ -56,7 +55,6 @@ class TestableSessionController extends SessionController
 /**
  * @internal
  */
-#[CoversNothing]
 class SessionControllerOpenidTest extends TestCase
 {
     use ProphecyTrait;

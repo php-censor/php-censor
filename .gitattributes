@@ -6,6 +6,7 @@
 /.github/ export-ignore
 /tests/   export-ignore
 /docs/    export-ignore
+/docker/  export-ignore
 
 /Makefile               export-ignore
 /.editorconfig          export-ignore

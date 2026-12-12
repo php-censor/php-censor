@@ -15,7 +15,6 @@ use PHPCensor\Service\UserService;
 use PHPCensor\Store\UserIdentityStore;
 use PHPCensor\Store\UserStore;
 use PHPCensor\StoreRegistry;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Prophecy\Argument;
@@ -33,7 +32,6 @@ use function strlen;
 /**
  * @internal
  */
-#[CoversNothing]
 class AccountResolverTest extends TestCase
 {
     use ProphecyTrait;

@@ -4,14 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\PHPCensor\Helper;
 
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use SensioLabs\AnsiConverter\AnsiToHtmlConverter;
 
 /**
  * @internal
  */
-#[CoversNothing]
 class AnsiConverterTest extends TestCase
 {
     public function testConvertConvertToHtml(): void

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\PHPCensor\Form\Validator;
 
 use PHPCensor\Form\Validator\Yaml;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -14,7 +13,6 @@ use function call_user_func_array;
 /**
  * @internal
  */
-#[CoversNothing]
 class YamlValidatorTest extends TestCase
 {
     #[DataProvider('provideYamlValidatorSuccessCases')]

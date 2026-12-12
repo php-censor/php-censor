@@ -12,7 +12,6 @@ use PHPCensor\Model\Build;
 use PHPCensor\Model\Project;
 use PHPCensor\Service\BuildStatusService;
 use PHPCensor\StoreRegistry;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -26,7 +25,6 @@ use function date_default_timezone_set;
  *
  * @internal
  */
-#[CoversNothing]
 class BuildStatusServiceTest extends TestCase
 {
     private const string BRANCH = 'master';

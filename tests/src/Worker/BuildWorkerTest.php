@@ -11,7 +11,6 @@ use Pheanstalk\Contract\PheanstalkSubscriberInterface;
 use Pheanstalk\Values\Job;
 use Pheanstalk\Values\JobId;
 use PHPCensor\Worker\BuildWorker;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use ReflectionClass;
@@ -27,7 +26,6 @@ interface PheanstalkMockInterface extends PheanstalkManagerInterface, Pheanstalk
 /**
  * @internal
  */
-#[CoversNothing]
 class BuildWorkerTest extends TestCase
 {
     private function canForceRewindLoop(

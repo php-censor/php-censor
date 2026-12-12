@@ -5,14 +5,12 @@ declare(strict_types=1);
 namespace Tests\PHPCensor\Plugin\Util;
 
 use PHPCensor\Plugin\Util\BitbucketNotifyPhpUnitResult;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
  * @internal
  */
-#[CoversNothing]
 class BitbucketNotifyPhpUnitResultTest extends TestCase
 {
     #[DataProvider('provideFormattingCases')]

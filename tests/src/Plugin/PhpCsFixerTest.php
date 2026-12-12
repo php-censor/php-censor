@@ -8,7 +8,6 @@ use PHPCensor\Builder;
 use PHPCensor\Model\Build;
 use PHPCensor\Model\BuildError;
 use PHPCensor\Plugin\PhpCsFixer;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 
@@ -19,7 +18,6 @@ use function json_encode;
  *
  * @internal
  */
-#[CoversNothing]
 class PhpCsFixerTest extends TestCase
 {
     public function testProcessReportParsesDiff(): void

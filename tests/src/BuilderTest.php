@@ -16,7 +16,6 @@ use PHPCensor\Model\Build;
 use PHPCensor\Model\Project;
 use PHPCensor\Store\BuildErrorWriter;
 use PHPCensor\StoreRegistry;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LogLevel;
 
@@ -35,7 +34,6 @@ class TestBuilder extends Builder
 /**
  * @internal
  */
-#[CoversNothing]
 class BuilderTest extends TestCase
 {
     private Configuration $configuration;

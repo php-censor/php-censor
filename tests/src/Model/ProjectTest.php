@@ -10,7 +10,6 @@ use PHPCensor\DatabaseManager;
 use PHPCensor\Model;
 use PHPCensor\Model\Project;
 use PHPCensor\StoreRegistry;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -20,7 +19,6 @@ use PHPUnit\Framework\TestCase;
  *
  * @internal
  */
-#[CoversNothing]
 class ProjectTest extends TestCase
 {
     private StoreRegistry $storeRegistry;

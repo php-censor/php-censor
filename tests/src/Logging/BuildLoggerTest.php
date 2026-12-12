@@ -8,7 +8,6 @@ use Exception;
 use Override;
 use PHPCensor\Logging\BuildLogger;
 use PHPCensor\Model\Build;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
@@ -18,7 +17,6 @@ use Psr\Log\LogLevel;
 /**
  * @internal
  */
-#[CoversNothing]
 class BuildLoggerTest extends TestCase
 {
     use ProphecyTrait;

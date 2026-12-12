@@ -17,7 +17,6 @@ use PHPCensor\Security\Authentication\UserProvider\Openid;
 use PHPCensor\Store\UserIdentityStore;
 use PHPCensor\Store\UserStore;
 use PHPCensor\StoreRegistry;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Prophecy\Argument;
@@ -38,7 +37,6 @@ use function strlen;
 /**
  * @internal
  */
-#[CoversNothing]
 class OpenidTest extends TestCase
 {
     use ProphecyTrait;

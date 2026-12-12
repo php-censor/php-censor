@@ -12,7 +12,6 @@ use PHPCensor\Model\Build\HgBuild;
 use PHPCensor\Model\Build\SvnBuild;
 use PHPCensor\Model\Project;
 use PHPCensor\StoreRegistry;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -41,7 +40,6 @@ use function vsprintf;
  *
  * @internal
  */
-#[CoversNothing]
 class SshCloneTest extends TestCase
 {
     private const string PRIVATE_KEY = "-----BEGIN OPENSSH PRIVATE KEY-----\r\nkey\r\n-----END OPENSSH PRIVATE KEY-----";

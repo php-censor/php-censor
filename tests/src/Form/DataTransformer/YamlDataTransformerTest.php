@@ -5,13 +5,11 @@ declare(strict_types=1);
 namespace Tests\PHPCensor\Form\DataTransformer;
 
 use PHPCensor\Form\DataTransformer\Yaml;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 /**
  * @internal
  */
-#[CoversNothing]
 class YamlDataTransformerTest extends TestCase
 {
     private string $textToTransform = 'some_unchanged_text transformed to be displayed in forms';

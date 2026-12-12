@@ -8,7 +8,6 @@ use DateTimeImmutable;
 use Monolog\Level;
 use Monolog\LogRecord;
 use PHPCensor\Logging\AnsiFormatter;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 use function date;
@@ -16,7 +15,6 @@ use function date;
 /**
  * @internal
  */
-#[CoversNothing]
 class AnsiFormatterTest extends TestCase
 {
     public function testFormat(): void

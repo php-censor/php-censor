@@ -10,7 +10,6 @@ use PHPCensor\Common\Exception\RuntimeException;
 use PHPCensor\Configuration;
 use PHPCensor\Exception\SshKeygenUnavailableException;
 use PHPCensor\Helper\SshKey;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 use function array_slice;
@@ -46,7 +45,6 @@ use function var_export;
 /**
  * @internal
  */
-#[CoversNothing]
 class SshKeyTest extends TestCase
 {
     /**
