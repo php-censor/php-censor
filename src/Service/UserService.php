@@ -8,11 +8,10 @@ use PHPCensor\Model\User;
 use PHPCensor\Store\UserStore;
 use PHPCensor\StoreRegistry;
 
+use function password_hash;
+
 /**
  * The user service handles the creation, modification and deletion of users.
- *
- * @package    PHP Censor
- * @subpackage Application
  *
  * @author Dan Cryer <dan@block8.co.uk>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
@@ -21,7 +20,7 @@ class UserService
 {
     public function __construct(
         private readonly StoreRegistry $storeRegistry,
-        private readonly UserStore $store
+        private readonly UserStore $store,
     ) {
     }
 
@@ -31,12 +30,12 @@ class UserService
         string $providerKey,
         array $providerData,
         string $password,
-        bool $isAdmin = false
+        bool $isAdmin = false,
     ): ?User {
         $user = new User($this->storeRegistry);
         $user->setName($name);
         $user->setEmail($email);
-        $user->setHash(\password_hash($password, PASSWORD_DEFAULT));
+        $user->setHash(password_hash($password, \PASSWORD_DEFAULT));
         $user->setProviderKey($providerKey);
         $user->setProviderData($providerData);
         $user->setIsAdmin($isAdmin);
@@ -46,13 +45,6 @@ class UserService
 
     /**
      * Update a user.
-     *
-     * @param string $password
-     * @param bool   $isAdmin
-     * @param string $language
-     * @param int    $perPage
-     *
-     * @return User
      */
     public function updateUser(User $user, string $name, string $emailAddress, ?string $password = null, ?bool $isAdmin = null, ?string $language = null, ?int $perPage = null): ?User
     {
@@ -60,10 +52,10 @@ class UserService
         $user->setEmail($emailAddress);
 
         if (!empty($password)) {
-            $user->setHash(\password_hash($password, PASSWORD_DEFAULT));
+            $user->setHash(password_hash($password, \PASSWORD_DEFAULT));
         }
 
-        if (!\is_null($isAdmin)) {
+        if (null !== $isAdmin) {
             $user->setIsAdmin($isAdmin);
         }
 

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\PHPCensor\Plugin\Util;
 
+use Override;
+use PHPCensor\Common\Application\ConfigurationInterface;
 use PHPCensor\Common\Exception\RuntimeException;
 use PHPCensor\DatabaseManager;
 use PHPCensor\Logging\BuildLogger;
@@ -13,11 +15,17 @@ use PHPCensor\Plugin\Util\Executor;
 use PHPCensor\Plugin\Util\Factory;
 use PHPCensor\Store\BuildStore;
 use PHPCensor\StoreRegistry;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
-use PHPCensor\Common\Application\ConfigurationInterface;
 
+use function sprintf;
+
+/**
+ * @internal
+ */
+#[CoversNothing]
 class ExecutorTest extends TestCase
 {
     use ProphecyTrait;
@@ -28,20 +36,22 @@ class ExecutorTest extends TestCase
     private $buildStore;
     private StoreRegistry $storeRegistry;
 
-    #[\Override]
+    #[Override]
     protected function setUp(): void
     {
         parent::setUp();
 
-        $configuration   = $this->createStub(ConfigurationInterface::class);
+        $configuration = $this->createStub(ConfigurationInterface::class);
         $databaseManager = $this
             ->getStubBuilder(DatabaseManager::class)
             ->setConstructorArgs([$configuration])
-            ->getStub();
+            ->getStub()
+        ;
         $this->storeRegistry = $this
             ->getStubBuilder(StoreRegistry::class)
             ->setConstructorArgs([$databaseManager])
-            ->getStub();
+            ->getStub()
+        ;
 
         $this->buildLogger = $this->prophesize(BuildLogger::class);
         $this->factory = $this->prophesize(Factory::class);
@@ -56,12 +66,12 @@ class ExecutorTest extends TestCase
 
     protected function getFakePluginClassName(string $pluginName): string
     {
-        $pluginNamespace = 'Tests\\PHPCensor\\Plugin\\Util\\Fake\\';
+        $pluginNamespace = 'Tests\PHPCensor\Plugin\Util\Fake\\';
 
         return $pluginNamespace . $pluginName;
     }
 
-    public function testExecutePlugin_AssumesNamespaceIfNoneGiven(): void
+    public function testExecutePluginAssumesNamespaceIfNoneGiven(): void
     {
         $options = [];
         $pluginName = 'PhpUnit';
@@ -70,12 +80,13 @@ class ExecutorTest extends TestCase
         $this->factory
             ->buildPlugin($pluginNamespace . $pluginName, $options)
             ->shouldBeCalledTimes(1)
-            ->willReturn($this->prophesize(Plugin::class)->reveal());
+            ->willReturn($this->prophesize(Plugin::class)->reveal())
+        ;
 
         $this->testedExecutor->executePlugin($pluginName, $options);
     }
 
-    public function testExecutePlugin_KeepsCalledNameSpace(): void
+    public function testExecutePluginKeepsCalledNameSpace(): void
     {
         $options = [];
         $pluginClass = $this->getFakePluginClassName('ExamplePluginFull');
@@ -83,12 +94,13 @@ class ExecutorTest extends TestCase
         $this->factory
             ->buildPlugin($pluginClass, $options)
             ->shouldBeCalledTimes(1)
-            ->willReturn($this->prophesize(Plugin::class)->reveal());
+            ->willReturn($this->prophesize(Plugin::class)->reveal())
+        ;
 
         $this->testedExecutor->executePlugin($pluginClass, $options);
     }
 
-    public function testExecutePlugin_CallsExecuteOnFactoryBuildPlugin(): void
+    public function testExecutePluginCallsExecuteOnFactoryBuildPlugin(): void
     {
         $options = [];
         $pluginName = 'PhpUnit';
@@ -104,7 +116,7 @@ class ExecutorTest extends TestCase
         $this->testedExecutor->executePlugin($pluginName, $options);
     }
 
-    public function testExecutePlugin_ReturnsPluginSuccess(): void
+    public function testExecutePluginReturnsPluginSuccess(): void
     {
         $options = [];
         $pluginName = 'PhpUnit';
@@ -119,25 +131,25 @@ class ExecutorTest extends TestCase
 
         $returnValue = $this->testedExecutor->executePlugin($pluginName, $options);
 
-        self::assertEquals($expectedReturnValue, $returnValue);
+        $this->assertSame($expectedReturnValue, $returnValue);
     }
 
-    public function testExecutePlugin_LogsFailureForNonExistentClasses(): void
+    public function testExecutePluginLogsFailureForNonExistentClasses(): void
     {
-        $options    = [];
+        $options = [];
         $pluginName = 'DOESNTEXIST';
 
-        $this->buildLogger->logFailure(\sprintf('Plugin does not exist: %s', $pluginName))->shouldBeCalledTimes(1);
+        $this->buildLogger->logFailure(sprintf('Plugin does not exist: %s', $pluginName))->shouldBeCalledTimes(1);
 
         $this->testedExecutor->executePlugin($pluginName, $options);
     }
 
-    public function testExecutePlugin_LogsFailureWhenExceptionsAreThrownByPlugin(): void
+    public function testExecutePluginLogsFailureWhenExceptionsAreThrownByPlugin(): void
     {
-        $options    = [];
+        $options = [];
         $pluginName = 'PhpUnit';
 
-        $expectedException = new RuntimeException("Generic Error");
+        $expectedException = new RuntimeException('Generic Error');
 
         $plugin = $this->prophesize(Plugin::class);
         $plugin->setStoreRegistry($this->storeRegistry)->shouldBeCalledTimes(1);
@@ -147,22 +159,23 @@ class ExecutorTest extends TestCase
 
         $this->buildLogger
             ->logFailure('Exception: ' . $expectedException->getMessage(), $expectedException)
-            ->shouldBeCalledTimes(1);
+            ->shouldBeCalledTimes(1)
+        ;
 
         $this->testedExecutor->executePlugin($pluginName, $options);
     }
 
-    public function testExecutePlugins_CallsEachPluginForStage(): void
+    public function testExecutePluginsCallsEachPluginForStage(): void
     {
         $phpUnitPluginOptions = [];
-        $behatPluginOptions   = [];
-        $build                = new Build($this->storeRegistry, ['id' => 1]);
+        $behatPluginOptions = [];
+        $build = new Build($this->storeRegistry, ['id' => 1]);
 
         $config = [
             'stageOne' => [
                 'PhpUnit' => $phpUnitPluginOptions,
-                'Behat'   => $behatPluginOptions,
-            ]
+                'Behat' => $behatPluginOptions,
+            ],
         ];
 
         $pluginNamespace = 'PHPCensor\Plugin\\';
@@ -173,7 +186,8 @@ class ExecutorTest extends TestCase
 
         $this->factory
             ->buildPlugin($pluginNamespace . 'PhpUnit', $phpUnitPluginOptions)
-            ->willReturn($phpUnitPlugin->reveal());
+            ->willReturn($phpUnitPlugin->reveal())
+        ;
         $this->factory->getBuild()->willReturn($build);
 
         $behatPlugin = $this->prophesize(Plugin::class);
@@ -182,7 +196,8 @@ class ExecutorTest extends TestCase
 
         $this->factory
             ->buildPlugin($pluginNamespace . 'Behat', $behatPluginOptions)
-            ->willReturn($behatPlugin->reveal());
+            ->willReturn($behatPlugin->reveal())
+        ;
 
         $this->testedExecutor->executePlugins($config, 'stageOne');
     }
@@ -192,10 +207,10 @@ class ExecutorTest extends TestCase
         $config = [
             'setup' => [
                 'composer' => 'install',
-            ]
+            ],
         ];
 
-        self::assertEquals([], $this->testedExecutor->getBranchSpecificConfig($config, 'branch-1'));
+        $this->assertSame([], $this->testedExecutor->getBranchSpecificConfig($config, 'branch-1'));
 
         $config = [
             'setup' => [
@@ -206,7 +221,7 @@ class ExecutorTest extends TestCase
             ],
         ];
 
-        self::assertEquals(['phpunit' => []], $this->testedExecutor->getBranchSpecificConfig($config, 'branch-1'));
+        $this->assertSame(['phpunit' => []], $this->testedExecutor->getBranchSpecificConfig($config, 'branch-1'));
 
         $config = [
             'setup' => [
@@ -217,7 +232,7 @@ class ExecutorTest extends TestCase
             ],
         ];
 
-        self::assertEquals([], $this->testedExecutor->getBranchSpecificConfig($config, 'branch-1'));
+        $this->assertSame([], $this->testedExecutor->getBranchSpecificConfig($config, 'branch-1'));
 
         $config = [
             'setup' => [
@@ -230,7 +245,7 @@ class ExecutorTest extends TestCase
             ],
         ];
 
-        self::assertEquals(['phpunit' => []], $this->testedExecutor->getBranchSpecificConfig($config, 'branch-1'));
+        $this->assertSame(['phpunit' => []], $this->testedExecutor->getBranchSpecificConfig($config, 'branch-1'));
 
         $config = [
             'setup' => [
@@ -243,7 +258,7 @@ class ExecutorTest extends TestCase
             ],
         ];
 
-        self::assertEquals(['phpunit' => []], $this->testedExecutor->getBranchSpecificConfig($config, 'branch-1'));
+        $this->assertSame(['phpunit' => []], $this->testedExecutor->getBranchSpecificConfig($config, 'branch-1'));
 
         $config = [
             'setup' => [
@@ -256,6 +271,6 @@ class ExecutorTest extends TestCase
             ],
         ];
 
-        self::assertEquals([], $this->testedExecutor->getBranchSpecificConfig($config, 'branch-1'));
+        $this->assertSame([], $this->testedExecutor->getBranchSpecificConfig($config, 'branch-1'));
     }
 }

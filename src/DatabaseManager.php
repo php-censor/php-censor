@@ -4,25 +4,29 @@ declare(strict_types=1);
 
 namespace PHPCensor;
 
+use PDO;
 use Pdo\Mysql;
+use PDOException;
+use PHPCensor\Common\Application\ConfigurationInterface;
 use PHPCensor\Common\Exception\Exception;
 use PHPCensor\Common\Exception\RuntimeException;
-use PHPCensor\Common\Application\ConfigurationInterface;
+
+use function array_key_exists;
+use function array_shift;
+use function count;
+use function shuffle;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
 class DatabaseManager
 {
-    final public const string MYSQL_TYPE      = 'mysql';
+    final public const string MYSQL_TYPE = 'mysql';
     final public const string POSTGRESQL_TYPE = 'pgsql';
 
     private array $connections = [
-        'read'  => null,
-        'write' => null
+        'read' => null,
+        'write' => null,
     ];
 
     public function __construct(private readonly ConfigurationInterface $configuration)
@@ -35,17 +39,17 @@ class DatabaseManager
     public function getConnection(string $type = 'read'): DatabaseConnection
     {
         if (null === $this->connections[$type]) {
-            $servers = (array)$this->configuration->get("php-censor.database.servers.{$type}", []);
-            \shuffle($servers);
+            $servers = (array) $this->configuration->get("php-censor.database.servers.{$type}", []);
+            shuffle($servers);
 
             $connection = null;
-            while (\count($servers)) {
-                $server = \array_shift($servers);
+            while (count($servers)) {
+                $server = array_shift($servers);
                 $driver = $this->configuration->get('php-censor.database.type', self::POSTGRESQL_TYPE);
-                $dsn    = $driver . ':host=' . $server['host'];
+                $dsn = $driver . ':host=' . $server['host'];
 
                 if (self::POSTGRESQL_TYPE === $driver) {
-                    if (!\array_key_exists('pgsql-sslmode', $server)) {
+                    if (!array_key_exists('pgsql-sslmode', $server)) {
                         $server['pgsql-sslmode'] = 'prefer';
                     }
 
@@ -53,15 +57,15 @@ class DatabaseManager
                 }
 
                 if (isset($server['port'])) {
-                    $dsn .= ';port=' . (int)$server['port'];
+                    $dsn .= ';port=' . (int) $server['port'];
                 }
 
                 $dsn .= ';dbname=' . $this->configuration->get('php-censor.database.name', '');
 
                 $pdoOptions = [
-                    \PDO::ATTR_PERSISTENT => false,
-                    \PDO::ATTR_ERRMODE    => \PDO::ERRMODE_EXCEPTION,
-                    \PDO::ATTR_TIMEOUT    => 2,
+                    PDO::ATTR_PERSISTENT => false,
+                    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+                    PDO::ATTR_TIMEOUT => 2,
                 ];
 
                 if (self::MYSQL_TYPE === $driver) {
@@ -75,7 +79,7 @@ class DatabaseManager
                         $this->configuration->get('php-censor.database.password', ''),
                         $pdoOptions
                     );
-                } catch (\PDOException) {
+                } catch (PDOException) {
                     $connection = false;
                 }
 

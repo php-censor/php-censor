@@ -1,16 +1,42 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PHPCensor\Helper;
 
+use Override;
 use PHPCensor\Common\Exception\RuntimeException;
 use PHPCensor\Logging\BuildLogger;
 use Symfony\Component\Process\Process;
 
+use function array_filter;
+use function array_unshift;
+use function call_user_func_array;
+use function count;
+use function exec;
+use function explode;
+use function file_exists;
+use function file_get_contents;
+use function getenv;
+use function implode;
+use function in_array;
+use function is_dir;
+use function is_file;
+use function is_string;
+use function json_decode;
+use function json_encode;
+use function mb_convert_encoding;
+use function mb_substitute_character;
+use function preg_match;
+use function preg_replace;
+use function shell_exec;
+use function sleep;
+use function sprintf;
+use function str_contains;
+use function trim;
+
 /**
  * Handles running system commands with variables.
- *
- * @package    PHP Censor
- * @subpackage Application
  *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
@@ -32,21 +58,21 @@ class CommandExecutor implements CommandExecutorInterface
     public $logExecOutput = true;
 
     /**
-     * Current build path
+     * Current build path.
      *
      * @var string
      */
     protected $buildPath;
 
     /**
-     * Commands with no proper exit mechanism
+     * Commands with no proper exit mechanism.
      */
     private static array $noExitCommands = [
         'codecept',
     ];
 
     /**
-     * Environment variables that should not be inherited
+     * Environment variables that should not be inherited.
      */
     private static array $blacklistEnvVars = [
         'PHP_SELF',
@@ -64,7 +90,7 @@ class CommandExecutor implements CommandExecutorInterface
     public function __construct(
         protected BuildLogger $logger,
         protected $rootDir,
-        protected $verbose = false
+        protected $verbose = false,
     ) {
     }
 
@@ -77,20 +103,20 @@ class CommandExecutor implements CommandExecutorInterface
      *
      * @return bool Indicates success
      */
-    #[\Override]
+    #[Override]
     public function executeCommand($args = [])
     {
         $this->lastOutput = [];
 
-        $this->logger->logDebug('Args: ' . \json_encode($args));
+        $this->logger->logDebug('Args: ' . json_encode($args));
 
-        $command = \call_user_func_array(\sprintf(...), $args);
+        $command = call_user_func_array(sprintf(...), $args);
 
         $this->logger->log('Shell command: ' . $command);
 
         $withNoExit = '';
         foreach (self::$noExitCommands as $nec) {
-            if (\preg_match("/\b{$nec}\b/", (string) $command)) {
+            if (preg_match("/\\b{$nec}\\b/", (string) $command)) {
                 $withNoExit = $nec;
 
                 break;
@@ -98,7 +124,7 @@ class CommandExecutor implements CommandExecutorInterface
         }
 
         $cwd = RUNTIME_DIR . 'builds';
-        if ($this->buildPath && \file_exists($this->buildPath)) {
+        if ($this->buildPath && file_exists($this->buildPath)) {
             $cwd = $this->buildPath;
         }
 
@@ -112,12 +138,12 @@ class CommandExecutor implements CommandExecutorInterface
 
             $this->logger->logDebug("Assuming command '{$withNoExit}' does not exit properly");
             do {
-                \sleep(15);
+                sleep(15);
                 $response = [];
-                \exec("ps auxww | grep '{$withNoExit}' | grep -v grep", $response);
-                $response = \array_filter(
+                exec("ps auxww | grep '{$withNoExit}' | grep -v grep", $response);
+                $response = array_filter(
                     $response,
-                    fn ($a) => \str_contains($a, $this->buildPath)
+                    fn ($a) => str_contains($a, $this->buildPath)
                 );
             } while (!empty($response));
             $process->stop();
@@ -129,10 +155,10 @@ class CommandExecutor implements CommandExecutorInterface
         }
 
         $lastOutput = $this->replaceIllegalCharacters($process->getOutput());
-        $lastError  = $this->replaceIllegalCharacters($process->getErrorOutput());
+        $lastError = $this->replaceIllegalCharacters($process->getErrorOutput());
 
-        $this->lastOutput = \array_filter(\explode(PHP_EOL, $lastOutput));
-        $this->lastError  = $lastError;
+        $this->lastOutput = array_filter(explode(\PHP_EOL, $lastOutput));
+        $this->lastError = $lastError;
 
         $shouldOutput = ($this->logExecOutput && ($this->verbose || 0 !== $status));
 
@@ -161,12 +187,12 @@ class CommandExecutor implements CommandExecutorInterface
      */
     public function replaceIllegalCharacters($utf8String)
     {
-        \mb_substitute_character(0xFFFD); // is '�'
-        $legalUtf8String = \mb_convert_encoding($utf8String, 'utf8', 'utf8');
-        $regexp          = '/[\x00-\x08\x10\x0B\x0C\x0E-\x19\x7F]' .
+        mb_substitute_character(0xFFFD); // is '�'
+        $legalUtf8String = mb_convert_encoding($utf8String, 'utf8', 'utf8');
+        $regexp = '/[\x00-\x08\x10\x0B\x0C\x0E-\x19\x7F]' .
             '|[^\x{0}-\x{ffff}]/u'; // more than 3 byte UTF-8 sequences (unsupported in mysql)
 
-        return \preg_replace($regexp, '�', $legalUtf8String);
+        return preg_replace($regexp, '�', $legalUtf8String);
     }
 
     /**
@@ -174,10 +200,10 @@ class CommandExecutor implements CommandExecutorInterface
      *
      * @return string
      */
-    #[\Override]
+    #[Override]
     public function getLastOutput()
     {
-        return \implode(PHP_EOL, $this->lastOutput);
+        return implode(\PHP_EOL, $this->lastOutput);
     }
 
     /**
@@ -196,8 +222,8 @@ class CommandExecutor implements CommandExecutorInterface
      */
     protected function findBinaryByPath($binaryPath, $binary): false|string
     {
-        if (\is_dir($binaryPath) && \is_file($binaryPath . '/' . $binary)) {
-            $this->logger->logDebug(\sprintf('Found in %s (binary_path): %s', $binaryPath, $binary));
+        if (is_dir($binaryPath) && is_file($binaryPath . '/' . $binary)) {
+            $this->logger->logDebug(sprintf('Found in %s (binary_path): %s', $binaryPath, $binary));
 
             return $binaryPath . '/' . $binary;
         }
@@ -211,8 +237,8 @@ class CommandExecutor implements CommandExecutorInterface
      */
     protected function findBinaryLocal($composerBin, $binary): false|string
     {
-        if (\is_dir($composerBin) && \is_file($composerBin . '/' . $binary)) {
-            $this->logger->logDebug(\sprintf('Found in %s (local): %s', $composerBin, $binary));
+        if (is_dir($composerBin) && is_file($composerBin . '/' . $binary)) {
+            $this->logger->logDebug(sprintf('Found in %s (local): %s', $composerBin, $binary));
 
             return $composerBin . '/' . $binary;
         }
@@ -225,8 +251,8 @@ class CommandExecutor implements CommandExecutorInterface
      */
     protected function findBinaryGlobal($binary): false|string
     {
-        if (\is_file($this->rootDir . 'vendor/bin/' . $binary)) {
-            $this->logger->logDebug(\sprintf('Found in %s (global): %s', 'vendor/bin', $binary));
+        if (is_file($this->rootDir . 'vendor/bin/' . $binary)) {
+            $this->logger->logDebug(sprintf('Found in %s (global): %s', 'vendor/bin', $binary));
 
             return $this->rootDir . 'vendor/bin/' . $binary;
         }
@@ -235,15 +261,15 @@ class CommandExecutor implements CommandExecutorInterface
     }
 
     /**
-     * Uses 'which' to find a system binary by name
+     * Uses 'which' to find a system binary by name.
      *
      * @param string $binary
      */
     protected function findBinarySystem($binary): false|string
     {
-        $tempBinary = \trim((string)\shell_exec('which ' . $binary));
-        if ($tempBinary && \is_file($tempBinary)) {
-            $this->logger->logDebug(\sprintf('Found in %s (system): %s', '', $binary));
+        $tempBinary = trim((string) shell_exec('which ' . $binary));
+        if ($tempBinary && is_file($tempBinary)) {
+            $this->logger->logDebug(sprintf('Found in %s (system): %s', '', $binary));
 
             return $tempBinary;
         }
@@ -251,24 +277,21 @@ class CommandExecutor implements CommandExecutorInterface
         return false;
     }
 
-    /**
-     * {@inheritDoc}
-     */
-    #[\Override]
+    #[Override]
     public function findBinary($binary, $priorityPath = 'local', $binaryPath = '', $binaryName = [])
     {
         $composerBin = $this->getComposerBinDir($this->buildPath);
 
-        if (\is_string($binary)) {
+        if (is_string($binary)) {
             $binary = [$binary];
         }
 
         if ($binaryName) {
-            \array_unshift($binary, ...$binaryName);
+            array_unshift($binary, ...$binaryName);
         }
 
         foreach ($binary as $bin) {
-            $this->logger->logDebug(\sprintf('Looking for binary: %s, priority = %s', $bin, $priorityPath));
+            $this->logger->logDebug(sprintf('Looking for binary: %s, priority = %s', $bin, $priorityPath));
 
             if ('binary_path' === $priorityPath) {
                 if ($existedBinary = $this->findBinaryByPath($binaryPath, $bin)) {
@@ -337,12 +360,12 @@ class CommandExecutor implements CommandExecutorInterface
             }
         }
 
-        throw new RuntimeException(\sprintf('Could not find %s', \implode('/', $binary)));
+        throw new RuntimeException(sprintf('Could not find %s', implode('/', $binary)));
     }
 
     /**
      * Try to load the composer.json file in the building project
-     * If the bin-dir is configured, return the full path to it
+     * If the bin-dir is configured, return the full path to it.
      *
      * @param string $path Current build path
      *
@@ -350,14 +373,15 @@ class CommandExecutor implements CommandExecutorInterface
      */
     public function getComposerBinDir($path)
     {
-        if (null !== $path && \is_dir($path)) {
+        if (null !== $path && is_dir($path)) {
             $composer = $path . '/composer.json';
-            if (\is_file($composer)) {
-                $json = \json_decode(\file_get_contents($composer));
+            if (is_file($composer)) {
+                $json = json_decode(file_get_contents($composer));
 
-                if (isset($json->config->{"bin-dir"})) {
-                    return $path . '/' . $json->config->{"bin-dir"};
-                } elseif (\is_dir($path . '/vendor/bin')) {
+                if (isset($json->config->{'bin-dir'})) {
+                    return $path . '/' . $json->config->{'bin-dir'};
+                }
+                if (is_dir($path . '/vendor/bin')) {
                     return $path . '/vendor/bin';
                 }
             }
@@ -371,53 +395,50 @@ class CommandExecutor implements CommandExecutorInterface
      *
      * @param string $path
      */
-    #[\Override]
-    public function setBuildPath($path)
+    #[Override]
+    public function setBuildPath($path): void
     {
         $this->buildPath = $path;
     }
-
-
-
 
     private function getDefaultEnv()
     {
         $env = [];
 
         foreach ($_SERVER as $k => $v) {
-            if (\in_array($k, self::$blacklistEnvVars, true)) {
+            if (in_array($k, self::$blacklistEnvVars, true)) {
                 continue;
             }
-            if (\is_string($v) && false !== $v = \getenv($k)) {
+            if (is_string($v) && false !== $v = getenv($k)) {
                 $env[$k] = $v;
             }
         }
 
         foreach ($_ENV as $k => $v) {
-            if (\in_array($k, self::$blacklistEnvVars, true)) {
+            if (in_array($k, self::$blacklistEnvVars, true)) {
                 continue;
             }
-            if (\is_string($v)) {
+            if (is_string($v)) {
                 $env[$k] = $v;
             }
         }
 
-        if (PHP_MAJOR_VERSION >= 7 && PHP_MINOR_VERSION >= 1) {
-            foreach (\getenv() as $k => $v) {
-                if (\in_array($k, self::$blacklistEnvVars, true)) {
+        if (\PHP_MAJOR_VERSION >= 7 && \PHP_MINOR_VERSION >= 1) {
+            foreach (getenv() as $k => $v) {
+                if (in_array($k, self::$blacklistEnvVars, true)) {
                     continue;
                 }
                 $env[$k] = $v;
             }
         } else {
             $output = [];
-            \exec('env', $output);
+            exec('env', $output);
             foreach ($output as $o) {
-                $keyval = \explode('=', $o, 2);
-                if (\count($keyval) < 2 || empty($keyval[1])) {
+                $keyval = explode('=', $o, 2);
+                if (count($keyval) < 2 || empty($keyval[1])) {
                     continue;
                 }
-                if (\in_array($keyval[0], self::$blacklistEnvVars, true)) {
+                if (in_array($keyval[0], self::$blacklistEnvVars, true)) {
                     continue;
                 }
                 $env[$keyval[0]] = $keyval[1];

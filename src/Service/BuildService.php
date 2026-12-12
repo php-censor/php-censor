@@ -25,12 +25,20 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
+use Throwable;
+
+use function count;
+use function exec;
+use function file_exists;
+use function file_get_contents;
+use function filter_var;
+use function is_array;
+use function is_link;
+use function json_encode;
+use function sprintf;
 
 /**
  * The build service handles the creation, duplication and deletion of builds.
- *
- * @package    PHP Censor
- * @subpackage Application
  *
  * @author Dan Cryer <dan@block8.co.uk>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
@@ -44,7 +52,7 @@ class BuildService
         private readonly StoreRegistry $storeRegistry,
         private readonly BuildFactory $buildFactory,
         private readonly BuildStore $buildStore,
-        private readonly ProjectStore $projectStore
+        private readonly ProjectStore $projectStore,
     ) {
     }
 
@@ -58,7 +66,7 @@ class BuildService
         ?string $commitMessage = null,
         int $source = Build::SOURCE_UNKNOWN,
         ?int $userId = null,
-        ?array $extra = null
+        ?array $extra = null,
     ): Build {
         $build = new Build($this->storeRegistry);
         $build->setCreateDate(new DateTime());
@@ -66,7 +74,7 @@ class BuildService
         $build->setStatusPending();
         $build->setEnvironmentid($environmentId);
 
-        if (\is_array($extra)) {
+        if (is_array($extra)) {
             $cleanExtra = [];
             foreach ($extra as $key => $value) {
                 $cleanExtra[$key] = Template::clean($value);
@@ -97,8 +105,8 @@ class BuildService
         }
 
         if (
-            !empty($committerEmail) &&
-            false !== \filter_var($committerEmail, FILTER_VALIDATE_EMAIL)
+            !empty($committerEmail)
+            && false !== filter_var($committerEmail, \FILTER_VALIDATE_EMAIL)
         ) {
             $build->setCommitterEmail($committerEmail);
         }
@@ -108,7 +116,7 @@ class BuildService
         }
 
         /** @var Build $build */
-        $build   = $this->buildStore->save($build);
+        $build = $this->buildStore->save($build);
         $buildId = $build->getId();
 
         if (!empty($buildId)) {
@@ -130,14 +138,14 @@ class BuildService
     public function createPeriodicalBuilds(LoggerInterface $logger): void
     {
         $periodicalConfig = null;
-        if (\file_exists(APP_DIR . 'periodical.yml')) {
+        if (file_exists(APP_DIR . 'periodical.yml')) {
             try {
                 $periodicalConfig = new Yaml()->parse(
-                    \file_get_contents(APP_DIR . 'periodical.yml')
+                    file_get_contents(APP_DIR . 'periodical.yml')
                 );
             } catch (ParseException $e) {
                 $logger->error(
-                    \sprintf(
+                    sprintf(
                         'Invalid periodical builds config ("app/periodical.yml")! Exception: %s',
                         $e->getMessage()
                     ),
@@ -148,9 +156,9 @@ class BuildService
             }
         }
 
-        if (empty($periodicalConfig) ||
-            empty($periodicalConfig['projects']) ||
-            !\is_array($periodicalConfig['projects'])) {
+        if (empty($periodicalConfig)
+            || empty($periodicalConfig['projects'])
+            || !is_array($periodicalConfig['projects'])) {
             $logger->warning('Empty periodical builds config ("app/periodical.yml")!');
 
             return;
@@ -159,14 +167,14 @@ class BuildService
         $buildsCount = 0;
         foreach ($periodicalConfig['projects'] as $projectId => $projectConfig) {
             /** @var Project $project */
-            $project = $this->projectStore->getById((int)$projectId);
+            $project = $this->projectStore->getById((int) $projectId);
 
-            if (!$project ||
-                empty($projectConfig['interval']) ||
-                empty($projectConfig['branches']) ||
-                !\is_array($projectConfig['branches'])) {
+            if (!$project
+                || empty($projectConfig['interval'])
+                || empty($projectConfig['branches'])
+                || !is_array($projectConfig['branches'])) {
                 $logger->warning(
-                    \sprintf(
+                    sprintf(
                         'Invalid/empty section for project #%s ("app/periodical.yml")!',
                         $projectId
                     )
@@ -179,9 +187,9 @@ class BuildService
 
             try {
                 $interval = new DateInterval($projectConfig['interval']);
-            } catch (\Throwable $e) {
+            } catch (Throwable $e) {
                 $logger->error(
-                    \sprintf(
+                    sprintf(
                         'Invalid datetime interval for project #%s! Exception: %s',
                         $projectId,
                         $e->getMessage()
@@ -198,8 +206,8 @@ class BuildService
                 $latestBuild = $this->buildStore->getLatestBuildByProjectAndBranch($projectId, $branch);
 
                 if ($latestBuild) {
-                    $status = (int)$latestBuild->getStatus();
-                    if ($status === Build::STATUS_RUNNING || $status === Build::STATUS_PENDING) {
+                    $status = (int) $latestBuild->getStatus();
+                    if (Build::STATUS_RUNNING === $status || Build::STATUS_PENDING === $status) {
                         continue;
                     }
 
@@ -208,7 +216,7 @@ class BuildService
                     }
                 }
 
-                $buildsCount++;
+                ++$buildsCount;
 
                 $this->createBuild(
                     $project,
@@ -224,10 +232,10 @@ class BuildService
         }
 
         $logger->notice(
-            \sprintf(
+            sprintf(
                 'Created %d periodical builds for %d projects.',
                 $buildsCount,
-                \count($periodicalConfig['projects'])
+                count($periodicalConfig['projects'])
             )
         );
     }
@@ -253,11 +261,11 @@ class BuildService
         $build->setStatusPending();
 
         /** @var Build $build */
-        $build   = $this->buildStore->save($build);
+        $build = $this->buildStore->save($build);
         $buildId = $build->getId();
 
         if (!empty($buildId)) {
-            $build   = $this->buildFactory->getBuild($build);
+            $build = $this->buildFactory->getBuild($build);
             $project = $build->getProject();
             $build->sendStatusPostback();
             $this->addBuildToQueue(
@@ -274,8 +282,8 @@ class BuildService
      */
     public function deleteOldByProject(int $projectId): void
     {
-        $keepBuilds = (int)$this->configuration->get('php-censor.build.keep_builds', 100);
-        $builds     = $this->buildStore->getOldByProject($projectId, $keepBuilds);
+        $keepBuilds = (int) $this->configuration->get('php-censor.build.keep_builds', 100);
+        $builds = $this->buildStore->getOldByProject($projectId, $keepBuilds);
 
         /** @var Build $build */
         foreach ($builds['items'] as $build) {
@@ -298,14 +306,14 @@ class BuildService
             $fileSystem = new Filesystem();
 
             foreach ($projectPaths as $projectPath) {
-                if (\is_link($projectPath)) {
+                if (is_link($projectPath)) {
                     // Remove the symlink without using recursive.
-                    \exec(\sprintf('rm "%s"', $projectPath));
+                    exec(sprintf('rm "%s"', $projectPath));
                 } else {
                     $fileSystem->remove($projectPath);
                 }
             }
-        } catch (\Throwable) {
+        } catch (Throwable) {
         }
     }
 
@@ -324,9 +332,9 @@ class BuildService
     }
 
     /**
-     * Takes a build and puts it into the queue to be run (if using a queue)
+     * Takes a build and puts it into the queue to be run (if using a queue).
      *
-     * @param int   $buildPriority priority in queue relative to default
+     * @param int $buildPriority priority in queue relative to default
      */
     public function addBuildToQueue(Build $build, int $buildPriority = Project::DEFAULT_BUILD_PRIORITY): void
     {
@@ -340,7 +348,7 @@ class BuildService
             'build_id' => $buildId,
         ];
 
-        $this->addJobToQueue(BuildWorker::JOB_TYPE_BUILD, $jobData, ($buildPriority + Project::OFFSET_BETWEEN_BUILD_AND_QUEUE));
+        $this->addJobToQueue(BuildWorker::JOB_TYPE_BUILD, $jobData, $buildPriority + Project::OFFSET_BETWEEN_BUILD_AND_QUEUE);
     }
 
     public function addJobToQueue(string $jobType, array $jobData, int $queuePriority = PheanstalkPublisherInterface::DEFAULT_PRIORITY): void
@@ -351,17 +359,17 @@ class BuildService
             try {
                 $pheanstalk = Pheanstalk::create(
                     $settings['host'],
-                    (int)$this->configuration->get('php-censor.queue.port', SocketFactoryInterface::DEFAULT_PORT)
+                    (int) $this->configuration->get('php-censor.queue.port', SocketFactoryInterface::DEFAULT_PORT)
                 );
 
                 $pheanstalk->useTube(new TubeName($settings['name']));
                 $pheanstalk->put(
-                    (string)\json_encode($jobData),
+                    (string) json_encode($jobData),
                     $queuePriority,
                     PheanstalkPublisherInterface::DEFAULT_DELAY,
-                    (int)$this->configuration->get('php-censor.queue.lifetime', 600)
+                    (int) $this->configuration->get('php-censor.queue.lifetime', 600)
                 );
-            } catch (\Throwable) {
+            } catch (Throwable) {
                 $this->queueError = true;
             }
         }

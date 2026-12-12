@@ -1,21 +1,26 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PHPCensor\Plugin;
 
 use Exception;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\GuzzleException;
+use Override;
 use PHPCensor\Builder;
-use PHPCensor\Exception\HttpException;
 use PHPCensor\Common\Exception\InvalidArgumentException;
+use PHPCensor\Exception\HttpException;
 use PHPCensor\Model\Build;
 use PHPCensor\Plugin;
 
+use function is_array;
+use function sprintf;
+use function substr;
+use function trim;
+
 /**
- * Webhook notify Plugin
- *
- * @package    PHP Censor
- * @subpackage Application
+ * Webhook notify Plugin.
  *
  * @author Lee Willis (Ademti Software) : https://www.ademti-software.co.uk
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
@@ -23,69 +28,67 @@ use PHPCensor\Plugin;
 class WebhookNotify extends Plugin
 {
     /**
-     * @var string The URL to send the webhook to.
+     * @var string the URL to send the webhook to
      */
     private readonly string $url;
 
     /**
      * @return string
      */
-    #[\Override]
+    #[Override]
     public static function pluginName()
     {
         return 'webhook_notify';
     }
 
     /**
-     * {@inheritDoc}
-     *
      * @throws Exception
      */
     public function __construct(Builder $builder, Build $build, array $options = [])
     {
         parent::__construct($builder, $build, $options);
 
-        if (!\is_array($options)) {
+        if (!is_array($options)) {
             throw new InvalidArgumentException('Please configure the options for the webhook_notify plugin!');
         }
 
         if (!isset($options['url'])) {
             throw new InvalidArgumentException('Please define the url for webhook_notify plugin!');
         }
-        $this->url = \trim((string) $options['url']);
+        $this->url = trim((string) $options['url']);
     }
 
     /**
      * Run the plugin.
      *
      * @return bool
+     *
      * @throws HttpException
      */
-    #[\Override]
+    #[Override]
     public function execute()
     {
         $payload = [
-            'project_id'      => $this->build->getProjectId(),
-            'project_title'   => $this->build->getProjectTitle(),
-            'build_id'        => $this->build->getId(),
-            'commit_id'       => $this->build->getCommitId(),
-            'short_commit_id' => \substr($this->build->getCommitId(), 0, 7),
-            'branch'          => $this->build->getBranch(),
-            'branch_link'     => $this->build->getBranchLink(),
+            'project_id' => $this->build->getProjectId(),
+            'project_title' => $this->build->getProjectTitle(),
+            'build_id' => $this->build->getId(),
+            'commit_id' => $this->build->getCommitId(),
+            'short_commit_id' => substr($this->build->getCommitId(), 0, 7),
+            'branch' => $this->build->getBranch(),
+            'branch_link' => $this->build->getBranchLink(),
             'committer_email' => $this->build->getCommitterEmail(),
-            'commit_message'  => $this->build->getCommitMessage(),
-            'commit_link'     => $this->build->getCommitLink(),
-            'build_link'      => $this->builder->interpolate('%BUILD_LINK%'),
-            'project_link'    => $this->builder->interpolate('%PROJECT_LINK%'),
-            'status_code'     => $this->build->getStatus(),
+            'commit_message' => $this->build->getCommitMessage(),
+            'commit_link' => $this->build->getCommitLink(),
+            'build_link' => $this->builder->interpolate('%BUILD_LINK%'),
+            'project_link' => $this->builder->interpolate('%PROJECT_LINK%'),
+            'status_code' => $this->build->getStatus(),
             'readable_status' => $this->getReadableStatus($this->build->getStatus()),
         ];
 
-
         try {
-            $version   = $this->builder->interpolate('%SYSTEM_VERSION%');
+            $version = $this->builder->interpolate('%SYSTEM_VERSION%');
             $userAgent = 'PHP Censor/' . $version;
-            $client    = new Client([
+            $client = new Client([
                 'headers' => [
                     'User-Agent' => $userAgent,
                 ],
@@ -109,7 +112,7 @@ class WebhookNotify extends Plugin
             self::STATUS_RUNNING => 'Running',
             self::STATUS_SUCCESS => 'Successful',
             self::STATUS_FAILED => 'Failed',
-            default => \sprintf('Unknown (%d)', $statusId),
+            default => sprintf('Unknown (%d)', $statusId),
         };
     }
 }

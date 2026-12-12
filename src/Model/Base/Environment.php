@@ -7,23 +7,20 @@ namespace PHPCensor\Model\Base;
 use PHPCensor\Model;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
 class Environment extends Model
 {
     protected array $data = [
-        'id'         => null,
+        'id' => null,
         'project_id' => null,
-        'name'       => null,
-        'branches'   => [],
+        'name' => null,
+        'branches' => [],
     ];
 
     protected array $dataTypes = [
         'project_id' => 'integer',
-        'branches'   => 'newline'
+        'branches' => 'newline',
     ];
 
     public function getProjectId(): ?int

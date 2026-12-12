@@ -8,8 +8,13 @@ use PHPCensor\Builder;
 use PHPCensor\Model\Build;
 use PHPCensor\Plugin\PhpUnit;
 use PHPCensor\Plugin\Util\Factory;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * @internal
+ */
+#[CoversNothing]
 class FactoryTest extends TestCase
 {
     public function testConstructor(): void
@@ -20,7 +25,7 @@ class FactoryTest extends TestCase
 
         $factory = new Factory($builder, $build);
 
-        self::assertInstanceOf(Factory::class, $factory);
+        $this->assertInstanceOf(Factory::class, $factory);
     }
 
     public function testGetBuild(): void
@@ -31,7 +36,7 @@ class FactoryTest extends TestCase
 
         $factory = new Factory($builder, $build);
 
-        self::assertInstanceOf(Build::class, $factory->getBuild());
+        $this->assertInstanceOf(Build::class, $factory->getBuild());
     }
 
     public function testBuildPlugin(): void
@@ -42,6 +47,6 @@ class FactoryTest extends TestCase
 
         $factory = new Factory($builder, $build);
 
-        self::assertInstanceOf(PhpUnit::class, $factory->buildPlugin(PhpUnit::class, []));
+        $this->assertInstanceOf(PhpUnit::class, $factory->buildPlugin(PhpUnit::class, []));
     }
 }

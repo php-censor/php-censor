@@ -4,17 +4,19 @@ declare(strict_types=1);
 
 namespace Tests\PHPCensor;
 
+use Override;
 use PHPCensor\Configuration;
 use PHPCensor\Controller;
 use PHPCensor\DatabaseManager;
-use Symfony\Component\HttpFoundation\Request;
 use PHPCensor\StoreRegistry;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\Session;
 
 class TestController extends Controller
 {
-    #[\Override]
+    #[Override]
     public function init(): void
     {
     }
@@ -25,13 +27,17 @@ class TestController extends Controller
     }
 }
 
+/**
+ * @internal
+ */
+#[CoversNothing]
 class ControllerTest extends TestCase
 {
     private Controller $controller;
     private StoreRegistry $storeRegistry;
     private Configuration $configuration;
 
-    #[\Override]
+    #[Override]
     protected function setUp(): void
     {
         parent::setUp();
@@ -41,12 +47,14 @@ class ControllerTest extends TestCase
         $databaseManager = $this
             ->getStubBuilder(DatabaseManager::class)
             ->setConstructorArgs([$configuration])
-            ->getStub();
+            ->getStub()
+        ;
 
         $this->storeRegistry = $this
             ->getStubBuilder(StoreRegistry::class)
             ->setConstructorArgs([$databaseManager])
-            ->getStub();
+            ->getStub()
+        ;
 
         $this->controller = $this->createController(new Request());
     }
@@ -59,21 +67,21 @@ class ControllerTest extends TestCase
     public function testHandleActionReturningArray(): void
     {
         // Webhook actions return arrays (see WebhookController::handleAction()).
-        self::assertEquals(['status' => 'ok'], $this->controller->handleAction('data', []));
+        $this->assertSame(['status' => 'ok'], $this->controller->handleAction('data', []));
     }
 
     public function testConstruct(): void
     {
-        self::assertInstanceOf(Controller::class, $this->controller);
+        $this->assertInstanceOf(Controller::class, $this->controller);
     }
 
     public function testGetParam(): void
     {
         $controller = $this->createController(new Request(['param2' => 'value2']));
 
-        self::assertEquals('value2', $controller->getParam('param2'));
-        self::assertNull($controller->getParam('param3'));
-        self::assertEquals('default', $controller->getParam('param3', 'default'));
+        $this->assertSame('value2', $controller->getParam('param2'));
+        $this->assertNull($controller->getParam('param3'));
+        $this->assertSame('default', $controller->getParam('param3', 'default'));
     }
 
     public function testGetParamLookupOrder(): void
@@ -85,33 +93,33 @@ class ControllerTest extends TestCase
         );
         $controller = $this->createController($request);
 
-        self::assertEquals('query', $controller->getParam('from_query'));
-        self::assertEquals('body', $controller->getParam('from_body'));
-        self::assertEquals('query', $controller->getParam('both'));
-        self::assertEquals('attribute', $controller->getParam('all'));
+        $this->assertSame('query', $controller->getParam('from_query'));
+        $this->assertSame('body', $controller->getParam('from_body'));
+        $this->assertSame('query', $controller->getParam('both'));
+        $this->assertSame('attribute', $controller->getParam('all'));
     }
 
     public function testGetParamWithArrayValue(): void
     {
         $controller = $this->createController(new Request([], ['groups' => ['1', '2']]));
 
-        self::assertEquals(['1', '2'], $controller->getParam('groups'));
+        $this->assertSame(['1', '2'], $controller->getParam('groups'));
     }
 
     public function testHandleAction(): void
     {
         $controller = $this->createController(new Request(['param5' => 'value5']));
 
-        self::assertEquals('value5', $controller->handleAction('getParam', ['param5']));
+        $this->assertSame('value5', $controller->handleAction('getParam', ['param5']));
     }
 
     public function testHasActionSuccess(): void
     {
-        self::assertEquals(true, $this->controller->hasAction('getParam'));
+        $this->assertTrue($this->controller->hasAction('getParam'));
     }
 
     public function testHasActionFailed(): void
     {
-        self::assertEquals(false, $this->controller->hasAction('getParamNew'));
+        $this->assertFalse($this->controller->hasAction('getParamNew'));
     }
 }

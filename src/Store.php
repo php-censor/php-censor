@@ -8,10 +8,17 @@ use Exception;
 use PDO;
 use PHPCensor\Common\Exception\InvalidArgumentException;
 
+use function array_keys;
+use function count;
+use function gettype;
+use function implode;
+use function in_array;
+use function is_array;
+use function json_encode;
+use function sprintf;
+use function str_contains;
+
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dan Cryer <dan@block8.co.uk>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
@@ -25,7 +32,7 @@ abstract class Store
 
     public function __construct(
         protected DatabaseManager $databaseManager,
-        protected StoreRegistry $storeRegistry
+        protected StoreRegistry $storeRegistry,
     ) {
     }
 
@@ -55,7 +62,7 @@ abstract class Store
         $stmt = $this->databaseManager->getConnection($useConnection)->prepare($countQuery);
         $stmt->execute();
         $res = $stmt->fetch(PDO::FETCH_ASSOC);
-        $count = (int)$res['count'];
+        $count = (int) $res['count'];
 
         $stmt = $this->databaseManager->getConnection($useConnection)->prepare($query);
         $stmt->execute();
@@ -78,7 +85,7 @@ abstract class Store
         int $limit = 25,
         int $offset = 0,
         array $order = [],
-        string $whereType = 'AND'
+        string $whereType = 'AND',
     ): array {
         $query = 'SELECT * FROM {{' . $this->tableName . '}}';
         $countQuery = 'SELECT COUNT(*) AS {{count}} FROM {{' . $this->tableName . '}}';
@@ -88,24 +95,24 @@ abstract class Store
         foreach ($where as $key => $value) {
             $key = $this->fieldCheck($key);
 
-            if (!\is_array($value)) {
+            if (!is_array($value)) {
                 $params[] = $value;
                 $wheres[] = $key . ' = ?';
             }
         }
 
-        if (\count($wheres)) {
-            $query .= ' WHERE (' . \implode(' ' . $whereType . ' ', $wheres) . ')';
-            $countQuery .= ' WHERE (' . \implode(' ' . $whereType . ' ', $wheres) . ')';
+        if (count($wheres)) {
+            $query .= ' WHERE (' . implode(' ' . $whereType . ' ', $wheres) . ')';
+            $countQuery .= ' WHERE (' . implode(' ' . $whereType . ' ', $wheres) . ')';
         }
 
-        if (\count($order)) {
+        if (count($order)) {
             $orders = [];
             foreach ($order as $key => $value) {
                 $orders[] = $this->fieldCheck($key) . ' ' . $value;
             }
 
-            $query .= ' ORDER BY ' . \implode(', ', $orders);
+            $query .= ' ORDER BY ' . implode(', ', $orders);
         }
 
         if ($limit) {
@@ -119,7 +126,7 @@ abstract class Store
         $stmt = $this->databaseManager->getConnection('read')->prepare($countQuery);
         $stmt->execute($params);
         $res = $stmt->fetch(PDO::FETCH_ASSOC);
-        $count = (int)$res['count'];
+        $count = (int) $res['count'];
 
         $stmt = $this->databaseManager->getConnection('read')->prepare($query);
         $stmt->execute($params);
@@ -139,13 +146,13 @@ abstract class Store
      */
     public function save(Model $model): ?Model
     {
-        if (!($model instanceof $this->modelName)) {
+        if (!$model instanceof $this->modelName) {
             throw new InvalidArgumentException($model::class . ' is an invalid model type for this store.');
         }
 
         $data = $this->getData($model);
 
-        if ($model->getId() !== null) {
+        if (null !== $model->getId()) {
             return $this->saveByUpdate($model, $data);
         }
 
@@ -168,15 +175,16 @@ abstract class Store
             $updateParams[] = [$column, $value];
         }
 
-        $queryString = \sprintf(
+        $queryString = sprintf(
             'UPDATE {{%s}} SET %s WHERE {{%s}} = :primaryKey',
             $this->tableName,
-            \implode(', ', $updates),
+            implode(', ', $updates),
             $this->primaryKey
         );
         $query = $this->databaseManager
             ->getConnection('write')
-            ->prepare($queryString);
+            ->prepare($queryString)
+        ;
 
         foreach ($updateParams as $updateParam) {
             $query->bindValue(':' . $updateParam[0], $updateParam[1]);
@@ -208,15 +216,16 @@ abstract class Store
             }
         }
 
-        $queryString = \sprintf(
+        $queryString = sprintf(
             'INSERT INTO {{%s}} (%s) VALUES (%s)',
             $this->tableName,
-            \implode(', ', $cols),
-            \implode(', ', $values)
+            implode(', ', $cols),
+            implode(', ', $values)
         );
         $query = $this->databaseManager
             ->getConnection('write')
-            ->prepare($queryString);
+            ->prepare($queryString)
+        ;
 
         if (!$query->execute($queryParams)) {
             return $model;
@@ -224,7 +233,8 @@ abstract class Store
 
         $id = $this->databaseManager
             ->getConnection('write')
-            ->lastInsertId($this->tableName);
+            ->lastInsertId($this->tableName)
+        ;
 
         return $this->getById($id);
     }
@@ -235,18 +245,19 @@ abstract class Store
      */
     public function delete(Model $model): bool
     {
-        if (!($model instanceof $this->modelName)) {
+        if (!$model instanceof $this->modelName) {
             throw new InvalidArgumentException($model::class . ' is an invalid model type for this store.');
         }
 
         $query = $this->databaseManager->getConnection('write')
             ->prepare(
-                \sprintf(
+                sprintf(
                     'DELETE FROM {{%s}} WHERE {{%s}} = :primaryKey',
                     $this->tableName,
                     $this->primaryKey
                 )
-            );
+            )
+        ;
         $query->bindValue(':primaryKey', $model->getId());
         $query->execute();
 
@@ -262,7 +273,7 @@ abstract class Store
             throw new InvalidArgumentException('You cannot have an empty field name.');
         }
 
-        if (!\str_contains($field, '.')) {
+        if (!str_contains($field, '.')) {
             return '{{' . $this->tableName . '}}.{{' . $field . '}}';
         }
 
@@ -272,10 +283,10 @@ abstract class Store
     protected function getData(Model $model): array
     {
         $rawData = $model->getDataArray();
-        $modified = \array_keys($model->getId() === null ? $rawData : $model->getModified());
+        $modified = array_keys(null === $model->getId() ? $rawData : $model->getModified());
         $data = [];
         foreach ($rawData as $column => $value) {
-            if (!\in_array($column, $modified, true)) {
+            if (!in_array($column, $modified, true)) {
                 continue;
             }
             $data[$column] = $this->castToDatabase($model->getDataType($column), $value);
@@ -284,19 +295,16 @@ abstract class Store
         return $data;
     }
 
-    /**
-     * @return mixed
-     */
     private function castToDatabase(string $type, $value)
     {
-        if ($value === null || \gettype($value) === 'string') {
+        if (null === $value || 'string' === gettype($value)) {
             return $value;
         }
 
         return match ($type) {
             'datetime' => $value->format('Y-m-d H:i:s'),
-            'array' => \json_encode($value),
-            'newline' => \implode("\n", $value),
+            'array' => json_encode($value),
+            'newline' => implode("\n", $value),
             'bool', 'boolean' => $value ? 1 : 0,
             default => $value,
         };

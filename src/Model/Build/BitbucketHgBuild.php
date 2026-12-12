@@ -1,14 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PHPCensor\Model\Build;
 
+use Override;
 use PHPCensor\Helper\Bitbucket;
 
+use function trim;
+
 /**
- * BitbucketHgBuild Build Model
- *
- * @package    PHP Censor
- * @subpackage Application
+ * BitbucketHgBuild Build Model.
  *
  * @author Artem Bochkov <artem.v.bochkov@gmail.com>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
@@ -16,47 +18,47 @@ use PHPCensor\Helper\Bitbucket;
 class BitbucketHgBuild extends HgBuild
 {
     /**
-     * Get link to commit from another source (i.e. BitBucket)
+     * Get link to commit from another source (i.e. BitBucket).
      *
      * @return string
      */
-    #[\Override]
+    #[Override]
     public function getCommitLink()
     {
         return 'https://bitbucket.org/' . $this->getProject()->getReference() . '/commits/' . $this->getCommitId();
     }
 
     /**
-     * Get link to branch from another source (i.e. BitBucket)
+     * Get link to branch from another source (i.e. BitBucket).
      *
      * @return string
      */
-    #[\Override]
+    #[Override]
     public function getBranchLink()
     {
         return 'https://bitbucket.org/' . $this->getProject()->getReference() . '/src/?at=' . $this->getBranch();
     }
 
     /**
-     * Get link to remote branch (from pull request) from another source (i.e. BitBucket)
+     * Get link to remote branch (from pull request) from another source (i.e. BitBucket).
      *
      * @return string
      */
-    #[\Override]
+    #[Override]
     public function getRemoteBranchLink()
     {
-        $remoteBranch    = $this->getExtra('remote_branch');
+        $remoteBranch = $this->getExtra('remote_branch');
         $remoteReference = $this->getExtra('remote_reference');
 
         return 'https://bitbucket.org/' . $remoteReference . '/src/?at=' . $remoteBranch;
     }
 
     /**
-     * Get link to tag from another source (i.e. BitBucket)
+     * Get link to tag from another source (i.e. BitBucket).
      *
      * @return string
      */
-    #[\Override]
+    #[Override]
     public function getTagLink()
     {
         return 'https://bitbucket.org/' . $this->getProject()->getReference() . '/src/?at=' . $this->getTag();
@@ -67,16 +69,16 @@ class BitbucketHgBuild extends HgBuild
      *
      * @return string
      */
-    #[\Override]
+    #[Override]
     protected function getCloneUrl()
     {
-        $key = \trim($this->getProject()->getSshPrivateKey());
+        $key = trim($this->getProject()->getSshPrivateKey());
 
         if (!empty($key)) {
             return 'ssh://hg@bitbucket.org/' . $this->getProject()->getReference();
-        } else {
-            return 'https://bitbucket.org/' . $this->getProject()->getReference();
         }
+
+        return 'https://bitbucket.org/' . $this->getProject()->getReference();
     }
 
     /**
@@ -84,7 +86,7 @@ class BitbucketHgBuild extends HgBuild
      *
      * @return string|null
      */
-    #[\Override]
+    #[Override]
     public function getFileLinkTemplate()
     {
         $bitbucket = new Bitbucket($this->configuration);

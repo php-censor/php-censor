@@ -1,16 +1,18 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PHPCensor\Helper;
 
 use GuzzleHttp\Client;
 use PHPCensor\Common\Application\ConfigurationInterface;
 use PHPCensor\Model\Build;
 
+use function in_array;
+use function substr;
+
 /**
  * The Bitbucket Helper class provides some Bitbucket API call functionality.
- *
- * @package    PHP Censor
- * @subpackage Application
  *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
@@ -24,17 +26,15 @@ class Bitbucket
      * Create a comment on a specific file (and commit) in a Bitbucket Pull Request.
      *
      * @param string $repo
-     * @param int $pullId
+     * @param int    $pullId
      * @param string $commitId
      * @param string $file
-     * @param int $line
+     * @param int    $line
      * @param string $comment
-     *
-     * @return null
      */
-    public function createPullRequestComment($repo, $pullId, $commitId, $file, $line, $comment)
+    public function createPullRequestComment($repo, $pullId, $commitId, $file, $line, $comment): void
     {
-        $username    = $this->configuration->get('php-censor.bitbucket.username');
+        $username = $this->configuration->get('php-censor.bitbucket.username');
         $appPassword = $this->configuration->get('php-censor.bitbucket.app_password');
 
         if (empty($username) || empty($appPassword)) {
@@ -44,9 +44,9 @@ class Bitbucket
         $url = '/1.0/repositories/' . $repo . '/pullrequests/' . $pullId . '/comments/';
 
         $data = [
-            'content'   => $comment,
-            'anchor'    => \substr($commitId, 0, 12),
-            'filename'  => $file,
+            'content' => $comment,
+            'anchor' => substr($commitId, 0, 12),
+            'filename' => $file,
         ];
         if ($line > 0) {
             $data['line_to'] = $line;
@@ -55,22 +55,20 @@ class Bitbucket
         $client = new Client(['base_uri' => 'https://api.bitbucket.org']);
 
         $client->post($url, [
-            'auth'      => [$username, $appPassword],
-            'headers'   => [
+            'auth' => [$username, $appPassword],
+            'headers' => [
                 'Content-Type' => 'application/json',
             ],
-            'json'      => $data,
+            'json' => $data,
         ]);
     }
 
     /**
      * Create a comment on a Bitbucket commit.
-     *
-     * @return null
      */
-    public function createCommitComment($repo, $commitId, $file, $line, $comment)
+    public function createCommitComment($repo, $commitId, $file, $line, $comment): void
     {
-        $username    = $this->configuration->get('php-censor.bitbucket.username');
+        $username = $this->configuration->get('php-censor.bitbucket.username');
         $appPassword = $this->configuration->get('php-censor.bitbucket.app_password');
 
         if (empty($username) || empty($appPassword)) {
@@ -80,8 +78,8 @@ class Bitbucket
         $url = '/1.0/repositories/' . $repo . '/changesets/' . $commitId . '/comments';
 
         $data = [
-            'content'   => $comment,
-            'filename'  => $file,
+            'content' => $comment,
+            'filename' => $file,
         ];
 
         if ($line > 0) {
@@ -91,23 +89,23 @@ class Bitbucket
         $client = new Client(['base_uri' => 'https://api.bitbucket.org']);
 
         $client->post($url, [
-            'auth'      => [$username, $appPassword],
-            'headers'   => [
+            'auth' => [$username, $appPassword],
+            'headers' => [
                 'Content-Type' => 'application/json',
             ],
-            'json'      => $data,
+            'json' => $data,
         ]);
     }
 
     /**
      * @param string $repo
-     * @param int $pullRequestId
+     * @param int    $pullRequestId
      *
      * @return string
      */
     public function getPullRequestDiff($repo, $pullRequestId)
     {
-        $username    = $this->configuration->get('php-censor.bitbucket.username');
+        $username = $this->configuration->get('php-censor.bitbucket.username');
         $appPassword = $this->configuration->get('php-censor.bitbucket.app_password');
 
         if (empty($username) || empty($appPassword)) {
@@ -120,13 +118,13 @@ class Bitbucket
 
         $response = $client->get($url, ['auth' => [$username, $appPassword]]);
 
-        return (string)$response->getBody();
+        return (string) $response->getBody();
     }
 
     public function getFileLinkTemplate(Build $build): string
     {
         $reference = $build->getProject()->getReference();
-        if (\in_array($build->getSource(), Build::$pullRequestSources, true)) {
+        if (in_array($build->getSource(), Build::$pullRequestSources, true)) {
             $reference = $build->getExtra('remote_reference');
         }
 

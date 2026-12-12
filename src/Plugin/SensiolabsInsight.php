@@ -1,19 +1,24 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PHPCensor\Plugin;
 
 use Exception;
+use Override;
 use PHPCensor;
 use PHPCensor\Builder;
+use PHPCensor\Common\Exception\RuntimeException;
 use PHPCensor\Model\Build;
 use PHPCensor\Plugin;
-use PHPCensor\Common\Exception\RuntimeException;
+
+use function array_key_exists;
+use function simplexml_load_string;
+use function str_replace;
+use function trim;
 
 /**
  * Sensiolabs Insight Plugin - Allows Sensiolabs Insight testing.
- *
- * @package    PHP Censor
- * @subpackage Application
  *
  * @author Eugen Ganshorn <eugen@ganshorn.eu>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
@@ -43,31 +48,28 @@ class SensiolabsInsight extends Plugin
     /**
      * @return string
      */
-    #[\Override]
+    #[Override]
     public static function pluginName()
     {
         return 'sensiolabs_insight';
     }
 
-    /**
-     * {@inheritDoc}
-     */
     public function __construct(Builder $builder, Build $build, array $options = [])
     {
         parent::__construct($builder, $build, $options);
-        if (\array_key_exists('allowed_warnings', $options)) {
-            $this->allowedWarnings = (int)$options['allowed_warnings'];
+        if (array_key_exists('allowed_warnings', $options)) {
+            $this->allowedWarnings = (int) $options['allowed_warnings'];
         }
 
-        if (\array_key_exists('user_uuid', $options)) {
+        if (array_key_exists('user_uuid', $options)) {
             $this->userUuid = $options['user_uuid'];
         }
 
-        if (\array_key_exists('auth_token', $options)) {
+        if (array_key_exists('auth_token', $options)) {
             $this->authToken = $this->builder->interpolate($options['auth_token'], true);
         }
 
-        if (\array_key_exists('project_uuid', $options)) {
+        if (array_key_exists('project_uuid', $options)) {
             $this->projectUuid = $options['project_uuid'];
         }
 
@@ -79,15 +81,15 @@ class SensiolabsInsight extends Plugin
      *
      * @throws Exception
      */
-    #[\Override]
+    #[Override]
     public function execute()
     {
         $insightBinaryPath = $this->executable;
 
         $this->executeSensiolabsInsight($insightBinaryPath);
 
-        $errorCount = $this->processReport(\trim($this->builder->getLastOutput()));
-        $this->build->storeMeta((self::pluginName() . '-warnings'), $errorCount);
+        $errorCount = $this->processReport(trim($this->builder->getLastOutput()));
+        $this->build->storeMeta(self::pluginName() . '-warnings', $errorCount);
 
         return $this->wasLastExecSuccessful($errorCount);
     }
@@ -95,16 +97,15 @@ class SensiolabsInsight extends Plugin
     /**
      * Process PHPMD's XML output report.
      *
-     *
      * @return int
      *
      * @throws Exception
      */
     protected function processReport($xmlString)
     {
-        $xml = \simplexml_load_string((string) $xmlString);
+        $xml = simplexml_load_string((string) $xmlString);
 
-        if ($xml === false) {
+        if (false === $xml) {
             $this->builder->log($xmlString);
 
             throw new RuntimeException('Could not process PHPMD report XML.');
@@ -113,20 +114,20 @@ class SensiolabsInsight extends Plugin
         $warnings = 0;
 
         foreach ($xml->file as $file) {
-            $fileName = (string)$file['name'];
-            $fileName = \str_replace($this->builder->buildPath, '', $fileName);
+            $fileName = (string) $file['name'];
+            $fileName = str_replace($this->builder->buildPath, '', $fileName);
 
             foreach ($file->violation as $violation) {
-                $warnings++;
+                ++$warnings;
 
                 $this->build->reportError(
                     $this->builder,
                     self::pluginName(),
-                    (string)$violation,
+                    (string) $violation,
                     PHPCensor\Model\BuildError::SEVERITY_HIGH,
                     $fileName,
-                    (int)$violation['beginline'],
-                    (int)$violation['endline']
+                    (int) $violation['beginline'],
+                    (int) $violation['endline']
                 );
             }
         }
@@ -137,7 +138,7 @@ class SensiolabsInsight extends Plugin
     /**
      * Execute Sensiolabs Insight.
      */
-    protected function executeSensiolabsInsight($binaryPath)
+    protected function executeSensiolabsInsight($binaryPath): void
     {
         $cmd = Builder::PHP_CLI_TAG . ' ' . $binaryPath . ' -n analyze --reference %s %s --api-token %s --user-uuid %s';
 
@@ -170,7 +171,7 @@ class SensiolabsInsight extends Plugin
      */
     protected function wasLastExecSuccessful($errorCount)
     {
-        if ($this->allowedWarnings !== -1 && $errorCount > $this->allowedWarnings) {
+        if (-1 !== $this->allowedWarnings && $errorCount > $this->allowedWarnings) {
             return false;
         }
 

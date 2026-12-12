@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'language_name' => 'Ελληνικά',
     'language' => 'Γλώσσα',
@@ -35,7 +37,6 @@ PHP Censor',
     'login' => 'Login / Email Address',
     'password' => 'Κωδικός πρόσβασης',
     'log_in' => 'Είσοδος',
-
 
     // Top Nav
     'toggle_navigation' => 'Εναλλαγή πλοήγησης',
@@ -91,7 +92,7 @@ PHP Censor',
     'gitlab' => 'GitLab',
     'git' => 'Git',
     'local' => 'Τοπική Διαδρομή',
-    'hg'    => 'Ευμετάβλητο',
+    'hg' => 'Ευμετάβλητο',
 
     'where_hosted' => 'Πού φιλοξενείται το έργο σας;',
     'choose_github' => 'Επιλέξτε ένα αποθετήριο GitHub:',
@@ -148,7 +149,6 @@ Services</a> του Bitbucket αποθετηρίου σας.',
     'build_x_not_found' => 'Η κατασκευή με αριθμό %d δεν υπάρχει',
     'build_n' => 'Κατασκευή %d',
     'rebuild_now' => 'Αναδόμηση τώρα',
-
 
     'committed_by_x' => 'Έγινε συνεισφορά από %s',
     'commit_id_x' => 'Συνεισφορά: %s',

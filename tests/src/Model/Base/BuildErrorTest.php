@@ -5,50 +5,58 @@ declare(strict_types=1);
 namespace Tests\PHPCensor\Model\Base;
 
 use DateTime;
+use Override;
+use PHPCensor\Common\Application\ConfigurationInterface;
 use PHPCensor\DatabaseManager;
 use PHPCensor\Model;
 use PHPCensor\Model\Base\BuildError;
 use PHPCensor\StoreRegistry;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
-use PHPCensor\Common\Application\ConfigurationInterface;
 
+/**
+ * @internal
+ */
+#[CoversNothing]
 class BuildErrorTest extends TestCase
 {
     private StoreRegistry $storeRegistry;
 
-    #[\Override]
+    #[Override]
     protected function setUp(): void
     {
-        $configuration   = $this->createStub(ConfigurationInterface::class);
+        $configuration = $this->createStub(ConfigurationInterface::class);
         $databaseManager = $this
             ->getStubBuilder(DatabaseManager::class)
             ->setConstructorArgs([$configuration])
-            ->getStub();
+            ->getStub()
+        ;
         $this->storeRegistry = $this
             ->getStubBuilder(StoreRegistry::class)
             ->setConstructorArgs([$databaseManager])
-            ->getStub();
+            ->getStub()
+        ;
     }
 
     public function testConstruct(): void
     {
         $buildError = new BuildError($this->storeRegistry);
 
-        self::assertInstanceOf(Model::class, $buildError);
-        self::assertInstanceOf(BuildError::class, $buildError);
+        $this->assertInstanceOf(Model::class, $buildError);
+        $this->assertInstanceOf(BuildError::class, $buildError);
 
-        self::assertEquals([
-            'id'          => null,
-            'build_id'    => null,
-            'plugin'      => null,
-            'file'        => null,
-            'line_start'  => null,
-            'line_end'    => null,
-            'severity'    => null,
-            'message'     => null,
+        $this->assertSame([
+            'id' => null,
+            'build_id' => null,
+            'plugin' => null,
+            'file' => null,
+            'line_start' => null,
+            'line_end' => null,
+            'severity' => null,
+            'message' => null,
             'create_date' => null,
-            'hash'        => null,
-            'is_new'      => null,
+            'hash' => null,
+            'is_new' => null,
         ], $buildError->getDataArray());
     }
 
@@ -57,11 +65,11 @@ class BuildErrorTest extends TestCase
         $buildError = new BuildError($this->storeRegistry);
 
         $result = $buildError->setId(100);
-        self::assertEquals(true, $result);
-        self::assertEquals(100, $buildError->getId());
+        $this->assertTrue($result);
+        $this->assertSame(100, $buildError->getId());
 
         $result = $buildError->setId(100);
-        self::assertEquals(false, $result);
+        $this->assertFalse($result);
     }
 
     public function testBuildId(): void
@@ -69,11 +77,11 @@ class BuildErrorTest extends TestCase
         $buildError = new BuildError($this->storeRegistry);
 
         $result = $buildError->setBuildId(200);
-        self::assertEquals(true, $result);
-        self::assertEquals(200, $buildError->getBuildId());
+        $this->assertTrue($result);
+        $this->assertSame(200, $buildError->getBuildId());
 
         $result = $buildError->setBuildId(200);
-        self::assertEquals(false, $result);
+        $this->assertFalse($result);
     }
 
     public function testPlugin(): void
@@ -81,11 +89,11 @@ class BuildErrorTest extends TestCase
         $buildError = new BuildError($this->storeRegistry);
 
         $result = $buildError->setPlugin('plugin');
-        self::assertEquals(true, $result);
-        self::assertEquals('plugin', $buildError->getPlugin());
+        $this->assertTrue($result);
+        $this->assertSame('plugin', $buildError->getPlugin());
 
         $result = $buildError->setPlugin('plugin');
-        self::assertEquals(false, $result);
+        $this->assertFalse($result);
     }
 
     public function testFile(): void
@@ -93,11 +101,11 @@ class BuildErrorTest extends TestCase
         $buildError = new BuildError($this->storeRegistry);
 
         $result = $buildError->setFile('file.php');
-        self::assertEquals(true, $result);
-        self::assertEquals('file.php', $buildError->getFile());
+        $this->assertTrue($result);
+        $this->assertSame('file.php', $buildError->getFile());
 
         $result = $buildError->setFile('file.php');
-        self::assertEquals(false, $result);
+        $this->assertFalse($result);
     }
 
     public function testLineStart(): void
@@ -105,11 +113,11 @@ class BuildErrorTest extends TestCase
         $buildError = new BuildError($this->storeRegistry);
 
         $result = $buildError->setLineStart(5);
-        self::assertEquals(true, $result);
-        self::assertEquals(5, $buildError->getLineStart());
+        $this->assertTrue($result);
+        $this->assertSame(5, $buildError->getLineStart());
 
         $result = $buildError->setLineStart(5);
-        self::assertEquals(false, $result);
+        $this->assertFalse($result);
     }
 
     public function testLineEnd(): void
@@ -117,11 +125,11 @@ class BuildErrorTest extends TestCase
         $buildError = new BuildError($this->storeRegistry);
 
         $result = $buildError->setLineEnd(10);
-        self::assertEquals(true, $result);
-        self::assertEquals(10, $buildError->getLineEnd());
+        $this->assertTrue($result);
+        $this->assertSame(10, $buildError->getLineEnd());
 
         $result = $buildError->setLineEnd(10);
-        self::assertEquals(false, $result);
+        $this->assertFalse($result);
     }
 
     public function testSeverity(): void
@@ -129,11 +137,11 @@ class BuildErrorTest extends TestCase
         $buildError = new BuildError($this->storeRegistry);
 
         $result = $buildError->setSeverity(BuildError::SEVERITY_CRITICAL);
-        self::assertEquals(true, $result);
-        self::assertEquals(BuildError::SEVERITY_CRITICAL, $buildError->getSeverity());
+        $this->assertTrue($result);
+        $this->assertSame(BuildError::SEVERITY_CRITICAL, $buildError->getSeverity());
 
         $result = $buildError->setSeverity(BuildError::SEVERITY_CRITICAL);
-        self::assertEquals(false, $result);
+        $this->assertFalse($result);
     }
 
     public function testMessage(): void
@@ -141,46 +149,45 @@ class BuildErrorTest extends TestCase
         $buildError = new BuildError($this->storeRegistry);
 
         $result = $buildError->setMessage('message');
-        self::assertEquals(true, $result);
-        self::assertEquals('message', $buildError->getMessage());
+        $this->assertTrue($result);
+        $this->assertSame('message', $buildError->getMessage());
 
         $result = $buildError->setMessage('message');
-        self::assertEquals(false, $result);
+        $this->assertFalse($result);
     }
 
     public function testCreateDate(): void
     {
         $buildError = new BuildError($this->storeRegistry);
-        self::assertEquals(null, $buildError->getCreateDate());
+        $this->assertNull($buildError->getCreateDate());
 
         $buildError = new BuildError($this->storeRegistry);
         $createDate = new DateTime();
 
         $result = $buildError->setCreateDate($createDate);
-        self::assertEquals(true, $result);
-        self::assertEquals($createDate->getTimestamp(), $buildError->getCreateDate()->getTimestamp());
+        $this->assertTrue($result);
+        $this->assertSame($createDate->getTimestamp(), $buildError->getCreateDate()->getTimestamp());
 
         $result = $buildError->setCreateDate($createDate);
-        self::assertEquals(false, $result);
+        $this->assertFalse($result);
 
         $buildError = new BuildError($this->storeRegistry, ['create_date' => $createDate->format('Y-m-d H:i:s')]);
-        self::assertEquals($createDate->getTimestamp(), $buildError->getCreateDate()->getTimestamp());
+        $this->assertSame($createDate->getTimestamp(), $buildError->getCreateDate()->getTimestamp());
 
         $buildError = new BuildError($this->storeRegistry, ['create_date' => 'Invalid Data']);
-        self::assertNull($buildError->getCreateDate());
+        $this->assertNull($buildError->getCreateDate());
     }
-
 
     public function testHash(): void
     {
         $buildError = new BuildError($this->storeRegistry);
 
         $result = $buildError->setHash('hash');
-        self::assertEquals(true, $result);
-        self::assertEquals('hash', $buildError->getHash());
+        $this->assertTrue($result);
+        $this->assertSame('hash', $buildError->getHash());
 
         $result = $buildError->setHash('hash');
-        self::assertEquals(false, $result);
+        $this->assertFalse($result);
     }
 
     public function testIsNew(): void
@@ -188,10 +195,10 @@ class BuildErrorTest extends TestCase
         $buildError = new BuildError($this->storeRegistry);
 
         $result = $buildError->setIsNew(true);
-        self::assertEquals(true, $result);
-        self::assertEquals(true, $buildError->getIsNew());
+        $this->assertTrue($result);
+        $this->assertTrue($buildError->getIsNew());
 
         $result = $buildError->setIsNew(true);
-        self::assertEquals(false, $result);
+        $this->assertFalse($result);
     }
 }

@@ -1,18 +1,23 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PHPCensor\Plugin;
 
 use GuzzleHttp\Client;
+use Override;
 use PHPCensor\Builder;
 use PHPCensor\Common\Exception\InvalidArgumentException;
 use PHPCensor\Model\Build;
 use PHPCensor\Plugin;
 
+use function is_array;
+use function str_ends_with;
+use function str_starts_with;
+use function trim;
+
 /**
- * Slack Plugin
- *
- * @package    PHP Censor
- * @subpackage Application
+ * Slack Plugin.
  *
  * @author Stephen Ball <phpci@stephen.rebelinblue.com>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
@@ -29,21 +34,18 @@ class SlackNotify extends Plugin
     /**
      * @return string
      */
-    #[\Override]
+    #[Override]
     public static function pluginName()
     {
         return 'slack_notify';
     }
 
-    /**
-     * {@inheritDoc}
-     */
     public function __construct(Builder $builder, Build $build, array $options = [])
     {
         parent::__construct($builder, $build, $options);
 
-        if (\is_array($options) && isset($options['webhook_url'])) {
-            $this->webHook = \trim((string) $options['webhook_url']);
+        if (is_array($options) && isset($options['webhook_url'])) {
+            $this->webHook = trim((string) $options['webhook_url']);
 
             if (isset($options['message'])) {
                 $this->message = $options['message'];
@@ -66,7 +68,7 @@ class SlackNotify extends Plugin
             }
 
             if (isset($options['show_status'])) {
-                $this->showStatus = (bool)$options['show_status'];
+                $this->showStatus = (bool) $options['show_status'];
             } else {
                 $this->showStatus = true;
             }
@@ -81,26 +83,27 @@ class SlackNotify extends Plugin
 
     /**
      * Run the Slack plugin.
+     *
      * @return bool
      */
-    #[\Override]
+    #[Override]
     public function execute()
     {
         $body = $this->builder->interpolate($this->message);
 
         $message = [
-            'text'         => $body,
-            'channel'      => !empty($this->room) ? $this->room : null,
-            'username'     => !empty($this->username) ? $this->username : null,
-            'link_names'   => 0,
+            'text' => $body,
+            'channel' => !empty($this->room) ? $this->room : null,
+            'username' => !empty($this->username) ? $this->username : null,
+            'link_names' => 0,
             'unfurl_links' => false,
             'unfurl_media' => true,
-            'mrkdwn'       => true,
-            'attachments'  => []
+            'mrkdwn' => true,
+            'attachments' => [],
         ];
 
         if (!empty($this->icon)) {
-            if (\str_starts_with($this->icon, ':') && \str_ends_with($this->icon, ':')) {
+            if (str_starts_with($this->icon, ':') && str_ends_with($this->icon, ':')) {
                 $message['icon_emoji'] = $this->icon;
             } else {
                 $message['icon_url'] = $this->icon;
@@ -121,15 +124,15 @@ class SlackNotify extends Plugin
 
             $message['attachments'] = [[
                 'fallback' => $body,
-                'pretext'  => $body,
-                'color'    => $color,
-                'fields'   => [
+                'pretext' => $body,
+                'color' => $color,
+                'fields' => [
                     [
                         'title' => 'Status',
                         'value' => $status,
-                        'short' => false
-                    ]
-                ]
+                        'short' => false,
+                    ],
+                ],
             ]];
             $message['text'] = '';
         }

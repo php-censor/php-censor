@@ -4,55 +4,68 @@ declare(strict_types=1);
 
 namespace Tests\PHPCensor\Service;
 
+use Override;
 use PHPCensor\Common\Application\ConfigurationInterface;
 use PHPCensor\DatabaseManager;
 use PHPCensor\Model\User;
 use PHPCensor\Service\UserService;
 use PHPCensor\Store\UserStore;
 use PHPCensor\StoreRegistry;
+use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
+
+use function password_hash;
+use function password_verify;
 
 /**
  * Unit tests for the ProjectService class.
  *
  * @author Dan Cryer <dan@block8.co.uk>
+ *
+ * @internal
  */
+#[CoversNothing]
 class UserServiceTest extends TestCase
 {
     private UserService $testedService;
     private UserStore $userStore;
     /**
-     * @var ConfigurationInterface&\PHPUnit\Framework\MockObject\Stub
+     * @var ConfigurationInterface&Stub
      */
-    private \PHPUnit\Framework\MockObject\Stub $configuration;
+    private Stub $configuration;
     private DatabaseManager $databaseManager;
     private StoreRegistry $storeRegistry;
 
-    #[\Override]
+    #[Override]
     protected function setUp(): void
     {
-        $this->configuration   = $this->createStub(ConfigurationInterface::class);
+        $this->configuration = $this->createStub(ConfigurationInterface::class);
         $this->databaseManager = $this
             ->getStubBuilder(DatabaseManager::class)
             ->setConstructorArgs([$this->configuration])
-            ->getStub();
+            ->getStub()
+        ;
         $this->storeRegistry = $this
             ->getStubBuilder(StoreRegistry::class)
             ->setConstructorArgs([$this->databaseManager])
-            ->getStub();
+            ->getStub()
+        ;
 
         $this->userStore = $this
             ->getStubBuilder(UserStore::class)
             ->setConstructorArgs([$this->databaseManager, $this->storeRegistry])
-            ->getStub();
+            ->getStub()
+        ;
         $this->userStore
             ->method('save')
-            ->willReturnArgument(0);
+            ->willReturnArgument(0)
+        ;
 
         $this->testedService = new UserService($this->storeRegistry, $this->userStore);
     }
 
-    public function testExecute_CreateNonAdminUser(): void
+    public function testExecuteCreateNonAdminUser(): void
     {
         $user = $this->testedService->createUser(
             'Test',
@@ -63,13 +76,13 @@ class UserServiceTest extends TestCase
             false
         );
 
-        self::assertEquals('Test', $user->getName());
-        self::assertEquals('test@example.com', $user->getEmail());
-        self::assertEquals(false, $user->getIsAdmin());
-        self::assertTrue(\password_verify('testing', $user->getHash()));
+        $this->assertSame('Test', $user->getName());
+        $this->assertSame('test@example.com', $user->getEmail());
+        $this->assertFalse($user->getIsAdmin());
+        $this->assertTrue(password_verify('testing', $user->getHash()));
     }
 
-    public function testExecute_CreateAdminUser(): void
+    public function testExecuteCreateAdminUser(): void
     {
         $user = $this->testedService->createUser(
             'Test',
@@ -80,10 +93,10 @@ class UserServiceTest extends TestCase
             true
         );
 
-        self::assertEquals(true, $user->getIsAdmin());
+        $this->assertTrue($user->getIsAdmin());
     }
 
-    public function testExecute_RevokeAdminStatus(): void
+    public function testExecuteRevokeAdminStatus(): void
     {
         $user = new User($this->storeRegistry);
         $user->setEmail('test@example.com');
@@ -91,10 +104,10 @@ class UserServiceTest extends TestCase
         $user->setIsAdmin(true);
 
         $user = $this->testedService->updateUser($user, 'Test', 'test@example.com', 'testing', false);
-        self::assertEquals(false, $user->getIsAdmin());
+        $this->assertFalse($user->getIsAdmin());
     }
 
-    public function testExecute_GrantAdminStatus(): void
+    public function testExecuteGrantAdminStatus(): void
     {
         $user = new User($this->storeRegistry);
         $user->setEmail('test@example.com');
@@ -102,26 +115,26 @@ class UserServiceTest extends TestCase
         $user->setIsAdmin(false);
 
         $user = $this->testedService->updateUser($user, 'Test', 'test@example.com', 'testing', true);
-        self::assertEquals(true, $user->getIsAdmin());
+        $this->assertTrue($user->getIsAdmin());
     }
 
-    public function testExecute_ChangesPasswordIfNotEmpty(): void
+    public function testExecuteChangesPasswordIfNotEmpty(): void
     {
         $user = new User($this->storeRegistry);
-        $user->setHash(\password_hash('testing', PASSWORD_DEFAULT));
+        $user->setHash(password_hash('testing', \PASSWORD_DEFAULT));
 
         $user = $this->testedService->updateUser($user, 'Test', 'test@example.com', 'newpassword', false);
-        self::assertFalse(\password_verify('testing', $user->getHash()));
-        self::assertTrue(\password_verify('newpassword', $user->getHash()));
+        $this->assertFalse(password_verify('testing', $user->getHash()));
+        $this->assertTrue(password_verify('newpassword', $user->getHash()));
     }
 
-    public function testExecute_DoesNotChangePasswordIfEmpty(): void
+    public function testExecuteDoesNotChangePasswordIfEmpty(): void
     {
         $user = new User($this->storeRegistry);
-        $user->setHash(\password_hash('testing', PASSWORD_DEFAULT));
+        $user->setHash(password_hash('testing', \PASSWORD_DEFAULT));
 
         $user = $this->testedService->updateUser($user, 'Test', 'test@example.com', '', false);
-        self::assertTrue(\password_verify('testing', $user->getHash()));
+        $this->assertTrue(password_verify('testing', $user->getHash()));
     }
 
     public function testExecuteDeleteUser(): void
@@ -129,17 +142,19 @@ class UserServiceTest extends TestCase
         $store = $this
             ->getMockBuilder(UserStore::class)
             ->setConstructorArgs([$this->databaseManager, $this->storeRegistry])
-            ->getMock();
+            ->getMock()
+        ;
         $store->expects($this->once())
             ->method('delete')
-            ->willReturn(true);
+            ->willReturn(true)
+        ;
 
         $service = new UserService($this->storeRegistry, $store);
         $user = new User($this->storeRegistry);
 
-        self::assertEquals(false, $service->deleteUser($user));
+        $this->assertFalse($service->deleteUser($user));
 
         $user->setId(11);
-        self::assertEquals(true, $service->deleteUser($user));
+        $this->assertTrue($service->deleteUser($user));
     }
 }

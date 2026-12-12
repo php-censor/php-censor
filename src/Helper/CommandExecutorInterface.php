@@ -1,20 +1,19 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PHPCensor\Helper;
 
 use Exception;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
 interface CommandExecutorInterface
 {
     /**
      * Executes shell commands. Accepts multiple arguments the first
-     * is the template and everything else is inserted in. c.f. sprintf
+     * is the template and everything else is inserted in. c.f. sprintf.
      *
      * @param array $args
      *
@@ -32,11 +31,13 @@ interface CommandExecutorInterface
     /**
      * Find a binary required by a plugin.
      *
-     * @param string       $priorityPath
-     * @param string       $binaryPath
-     * @param array        $binaryName
+     * @param string $priorityPath
+     * @param string $binaryPath
+     * @param array  $binaryName
+     *
      * @return string
-     * @throws Exception when no binary has been found.
+     *
+     * @throws Exception when no binary has been found
      */
     public function findBinary(array|string $binary, $priorityPath = 'local', $binaryPath = '', $binaryName = []);
 

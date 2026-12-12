@@ -8,9 +8,6 @@ use PHPCensor\Common\Application\ConfigurationInterface;
 use PHPCensor\Model\Base\User as BaseUser;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dan Cryer <dan@block8.co.uk>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
@@ -23,6 +20,6 @@ class User extends BaseUser
             return $perPage;
         }
 
-        return (int)$configuration->get('php-censor.per_page', 10);
+        return (int) $configuration->get('php-censor.per_page', 10);
     }
 }

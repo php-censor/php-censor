@@ -1,17 +1,17 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PHPCensor\Plugin;
 
 use GuzzleHttp\Client;
+use Override;
 use PHPCensor\Builder;
 use PHPCensor\Model\Build;
 use PHPCensor\Plugin;
 
 /**
- * Integration with Deployer: https://github.com/rebelinblue/deployer
- *
- * @package    PHP Censor
- * @subpackage Application
+ * Integration with Deployer: https://github.com/rebelinblue/deployer.
  *
  * @author Dan Cryer <dan@block8.co.uk>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
@@ -25,15 +25,12 @@ class Deployer extends Plugin
     /**
      * @return string
      */
-    #[\Override]
+    #[Override]
     public static function pluginName()
     {
         return 'deployer';
     }
 
-    /**
-     * {@inheritDoc}
-     */
     public function __construct(Builder $builder, Build $build, array $options = [])
     {
         parent::__construct($builder, $build, $options);
@@ -46,13 +43,13 @@ class Deployer extends Plugin
             $this->reason = $options['reason'];
         }
 
-        $this->updateOnly = isset($options['update_only']) ? (bool)$options['update_only'] : true;
+        $this->updateOnly = isset($options['update_only']) ? (bool) $options['update_only'] : true;
     }
 
     /**
-    * Copies files from the root of the build directory into the target folder
-    */
-    #[\Override]
+     * Copies files from the root of the build directory into the target folder.
+     */
+    #[Override]
     public function execute()
     {
         if (empty($this->webhookUrl)) {
@@ -61,27 +58,26 @@ class Deployer extends Plugin
             return false;
         }
 
-        $client   = new Client();
+        $client = new Client();
         $response = $client->post(
             $this->webhookUrl,
             [
                 'form_params' => [
-                    'reason'      => $this->builder->interpolate($this->reason, true),
-                    'source'      => 'PHP Censor',
-                    'url'         => $this->builder->interpolate('%BUILD_LINK%', true),
-                    'branch'      => $this->builder->interpolate('%BRANCH%', true),
-                    'commit'      => $this->builder->interpolate('%COMMIT_ID%', true),
+                    'reason' => $this->builder->interpolate($this->reason, true),
+                    'source' => 'PHP Censor',
+                    'url' => $this->builder->interpolate('%BUILD_LINK%', true),
+                    'branch' => $this->builder->interpolate('%BRANCH%', true),
+                    'commit' => $this->builder->interpolate('%COMMIT_ID%', true),
                     'update_only' => $this->updateOnly,
-                ]
+                ],
             ]
         );
 
         $status = $response->getStatusCode();
 
-        return (
+        return
             ($status >= 200 && $status < 300)
                 ? true
-                : false
-        );
+                : false;
     }
 }

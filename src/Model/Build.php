@@ -8,8 +8,8 @@ use DateTime;
 use DirectoryIterator;
 use Exception;
 use PHPCensor\Builder;
-use PHPCensor\Exception\HttpException;
 use PHPCensor\Common\Exception\InvalidArgumentException;
+use PHPCensor\Exception\HttpException;
 use PHPCensor\Helper\Lang;
 use PHPCensor\Helper\SshKey;
 use PHPCensor\Model\Base\Build as BaseBuild;
@@ -21,24 +21,47 @@ use ReflectionClass;
 use ReflectionException;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Yaml\Parser as YamlParser;
+use Throwable;
+
+use function array_replace_recursive;
+use function bccomp;
+use function bcsub;
+use function chmod;
+use function date_diff;
+use function escapeshellarg;
+use function exec;
+use function file_exists;
+use function file_get_contents;
+use function file_put_contents;
+use function implode;
+use function is_array;
+use function is_dir;
+use function is_file;
+use function is_link;
+use function json_encode;
+use function md5;
+use function realpath;
+use function rtrim;
+use function sprintf;
+use function substr;
+use function sys_get_temp_dir;
+use function tempnam;
+use function unlink;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dan Cryer <dan@block8.co.uk>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
 class Build extends BaseBuild
 {
-    final public const string STAGE_SETUP    = 'setup';
-    final public const string STAGE_TEST     = 'test';
-    final public const string STAGE_DEPLOY   = 'deploy';
+    final public const string STAGE_SETUP = 'setup';
+    final public const string STAGE_TEST = 'test';
+    final public const string STAGE_DEPLOY = 'deploy';
     final public const string STAGE_COMPLETE = 'complete';
-    final public const string STAGE_SUCCESS  = 'success';
-    final public const string STAGE_FAILURE  = 'failure';
-    final public const string STAGE_FIXED    = 'fixed';
-    final public const string STAGE_BROKEN   = 'broken';
+    final public const string STAGE_SUCCESS = 'success';
+    final public const string STAGE_FAILURE = 'failure';
+    final public const string STAGE_FIXED = 'fixed';
+    final public const string STAGE_BROKEN = 'broken';
 
     public static array $pullRequestSources = [
         self::SOURCE_WEBHOOK_PULL_REQUEST_CREATED,
@@ -100,23 +123,23 @@ class Build extends BaseBuild
     }
 
     /**
-    * Get link to commit from another source (i.e. Github)
-    */
+     * Get link to commit from another source (i.e. Github).
+     */
     public function getCommitLink()
     {
         return '#';
     }
 
     /**
-    * Get link to branch from another source (i.e. Github)
-    */
+     * Get link to branch from another source (i.e. Github).
+     */
     public function getBranchLink()
     {
         return '#';
     }
 
     /**
-     * Get remote branch (from pull request) from another source (i.e. Github)
+     * Get remote branch (from pull request) from another source (i.e. Github).
      */
     public function getRemoteBranch()
     {
@@ -124,7 +147,7 @@ class Build extends BaseBuild
     }
 
     /**
-     * Get link to remote branch (from pull request) from another source (i.e. Github)
+     * Get link to remote branch (from pull request) from another source (i.e. Github).
      */
     public function getRemoteBranchLink()
     {
@@ -132,7 +155,7 @@ class Build extends BaseBuild
     }
 
     /**
-     * Get link to tag from another source (i.e. Github)
+     * Get link to tag from another source (i.e. Github).
      */
     public function getTagLink()
     {
@@ -150,8 +173,8 @@ class Build extends BaseBuild
     }
 
     /**
-    * Send status updates to any relevant third parties (i.e. Github)
-    */
+     * Send status updates to any relevant third parties (i.e. Github).
+     */
     public function sendStatusPostback()
     {
         return false;
@@ -166,17 +189,17 @@ class Build extends BaseBuild
     {
         $project = $this->getProject();
 
-        return $project ? $project->getTitle() : "";
+        return $project ? $project->getTitle() : '';
     }
 
     /**
-     * Store build metadata
+     * Store build metadata.
      *
      * @param string $key
      */
-    public function storeMeta($key, mixed $value)
+    public function storeMeta($key, mixed $value): void
     {
-        $value = \json_encode($value);
+        $value = json_encode($value);
 
         $this->storeRegistry->get('Build')->setMeta($this->getId(), $key, $value);
     }
@@ -186,7 +209,7 @@ class Build extends BaseBuild
      */
     public function isSuccessful()
     {
-        return ($this->getStatus() === self::STATUS_SUCCESS);
+        return self::STATUS_SUCCESS === $this->getStatus();
     }
 
     /**
@@ -199,11 +222,11 @@ class Build extends BaseBuild
         $buildConfig = $this->getProject()->getBuildConfig();
 
         if ($buildConfig) {
-            $yamlParser  = new YamlParser();
+            $yamlParser = new YamlParser();
             $buildConfig = $yamlParser->parse($buildConfig);
 
-            if ($buildConfig && \is_array($buildConfig)) {
-                $builder->logDebug('Config before repository clone (DB): ' . \json_encode($buildConfig));
+            if ($buildConfig && is_array($buildConfig)) {
+                $builder->logDebug('Config before repository clone (DB): ' . json_encode($buildConfig));
 
                 $builder->setConfig($buildConfig);
                 if (!empty($buildConfig['build_settings']['php'])) {
@@ -220,17 +243,17 @@ class Build extends BaseBuild
      */
     protected function handleConfig(Builder $builder, string $buildPath): bool
     {
-        $yamlParser           = new YamlParser();
+        $yamlParser = new YamlParser();
         $overwriteBuildConfig = $this->getProject()->getOverwriteBuildConfig();
-        $buildConfig          = $builder->getConfig();
+        $buildConfig = $builder->getConfig();
 
-        $repositoryConfig     = $this->getZeroConfigPlugins();
+        $repositoryConfig = $this->getZeroConfigPlugins();
         $repositoryConfigFrom = '<empty config>';
 
-        if (\file_exists($buildPath . '/.php-censor.yml')) {
+        if (file_exists($buildPath . '/.php-censor.yml')) {
             $repositoryConfigFrom = '.php-censor.yml';
             $repositoryConfig = $yamlParser->parse(
-                \file_get_contents($buildPath . '/.php-censor.yml')
+                file_get_contents($buildPath . '/.php-censor.yml')
             );
         }
 
@@ -243,22 +266,22 @@ class Build extends BaseBuild
 
         if (!$buildConfig) {
             $builder->logDebug(
-                \sprintf('Build config from repository (%s)', $repositoryConfigFrom)
+                sprintf('Build config from repository (%s)', $repositoryConfigFrom)
             );
 
             $buildConfig = $repositoryConfig;
         } elseif ($buildConfig && !$overwriteBuildConfig) {
             $builder->logDebug(
-                \sprintf('Build config from project (DB) + config from repository (%s)', $repositoryConfigFrom)
+                sprintf('Build config from project (DB) + config from repository (%s)', $repositoryConfigFrom)
             );
 
-            $buildConfig = \array_replace_recursive($repositoryConfig, $buildConfig);
+            $buildConfig = array_replace_recursive($repositoryConfig, $buildConfig);
         } elseif ($buildConfig) {
             $builder->logDebug('Build config from project (DB)');
         }
 
-        if ($buildConfig && \is_array($buildConfig)) {
-            $builder->logDebug('Final config: ' . \json_encode($buildConfig));
+        if ($buildConfig && is_array($buildConfig)) {
+            $builder->logDebug('Final config: ' . json_encode($buildConfig));
 
             $builder->setConfig($buildConfig);
             if (!empty($buildConfig['build_settings']['php'])) {
@@ -285,8 +308,8 @@ class Build extends BaseBuild
             'build_settings' => [
                 'ignore' => [
                     'vendor',
-                ]
-            ]
+                ],
+            ],
         ];
 
         foreach ($dir as $item) {
@@ -298,7 +321,7 @@ class Build extends BaseBuild
                 continue;
             }
 
-            if ($item->getExtension() !== 'php') {
+            if ('php' !== $item->getExtension()) {
                 continue;
             }
 
@@ -310,13 +333,13 @@ class Build extends BaseBuild
                 continue;
             }
 
-            foreach ([Build::STAGE_SETUP, Build::STAGE_TEST] as $stage) {
+            foreach ([self::STAGE_SETUP, self::STAGE_TEST] as $stage) {
                 if ($className::canExecuteOnStage($stage, $this)) {
                     $pluginName = $className::pluginName();
-                    $stepName   = \sprintf('%s_step', $pluginName);
+                    $stepName = sprintf('%s_step', $pluginName);
 
                     $pluginConfig = [
-                        'plugin'      => $pluginName,
+                        'plugin' => $pluginName,
                         'zero_config' => true,
                     ];
 
@@ -342,8 +365,8 @@ class Build extends BaseBuild
         int $severity = BuildError::SEVERITY_NORMAL,
         ?string $file = null,
         ?int $lineStart = null,
-        ?int $lineEnd = null
-    ) {
+        ?int $lineEnd = null,
+    ): void {
         $writer = $builder->getBuildErrorWriter();
         $writer->write(
             $plugin,
@@ -366,9 +389,9 @@ class Build extends BaseBuild
 
         $createDate = $this->getCreateDate();
         if (empty($this->buildDirectory)) {
-            $this->buildDirectory = $this->getProjectId() . '/' . $this->getId() . '_' . \substr(
-                \md5(
-                    ($this->getId() . '_' . ($createDate ? $createDate->format('Y-m-d H:i:s') : null))
+            $this->buildDirectory = $this->getProjectId() . '/' . $this->getId() . '_' . substr(
+                md5(
+                    $this->getId() . '_' . ($createDate ? $createDate->format('Y-m-d H:i:s') : null)
                 ),
                 0,
                 8
@@ -389,9 +412,9 @@ class Build extends BaseBuild
 
         $createDate = $this->getCreateDate();
         if (empty($this->buildBranchDirectory)) {
-            $this->buildBranchDirectory = $this->getProjectId() . '/' . $this->getBranch() . '_' . \substr(
-                \md5(
-                    ($this->getBranch() . '_' . ($createDate ? $createDate->format('Y-m-d H:i:s') : null))
+            $this->buildBranchDirectory = $this->getProjectId() . '/' . $this->getBranch() . '_' . substr(
+                md5(
+                    $this->getBranch() . '_' . ($createDate ? $createDate->format('Y-m-d H:i:s') : null)
                 ),
                 0,
                 8
@@ -410,8 +433,8 @@ class Build extends BaseBuild
             return null;
         }
 
-        return \rtrim(
-            \realpath(RUNTIME_DIR . 'builds'),
+        return rtrim(
+            realpath(RUNTIME_DIR . 'builds'),
             '/\\'
         ) . '/' . $this->getBuildDirectory() . '/';
     }
@@ -419,22 +442,22 @@ class Build extends BaseBuild
     /**
      * Removes the build directory.
      */
-    public function removeBuildDirectory(bool $withArtifacts = false)
+    public function removeBuildDirectory(bool $withArtifacts = false): void
     {
         // Get the path and remove the trailing slash as this may prompt PHP
         // to see this as a directory even if it's a link.
-        $buildPath = \rtrim($this->getBuildPath(), '/');
+        $buildPath = rtrim($this->getBuildPath(), '/');
 
-        if (!$buildPath || !\is_dir($buildPath)) {
+        if (!$buildPath || !is_dir($buildPath)) {
             return;
         }
 
         try {
             $fileSystem = new Filesystem();
 
-            if (\is_link($buildPath)) {
+            if (is_link($buildPath)) {
                 // Remove the symlink without using recursive.
-                \exec(\sprintf('rm "%s"', $buildPath));
+                exec(sprintf('rm "%s"', $buildPath));
             } else {
                 $fileSystem->remove($buildPath);
             }
@@ -445,7 +468,7 @@ class Build extends BaseBuild
                 $fileSystem->remove(PUBLIC_DIR . 'artifacts/pdepend/' . $buildDirectory);
                 $fileSystem->remove(PUBLIC_DIR . 'artifacts/phpunit/' . $buildDirectory);
             }
-        } catch (\Throwable) {
+        } catch (Throwable) {
         }
     }
 
@@ -472,7 +495,7 @@ class Build extends BaseBuild
     }
 
     /**
-     * get time a build has been running for in hour/minute/seconds format (e.g. 1h 21m 45s)
+     * get time a build has been running for in hour/minute/seconds format (e.g. 1h 21m 45s).
      *
      * @return string
      */
@@ -487,21 +510,21 @@ class Build extends BaseBuild
             $end = new DateTime();
         }
 
-        $diff  = \date_diff($start, $end);
+        $diff = date_diff($start, $end);
         $parts = [];
         foreach (['y', 'm', 'd', 'h', 'i', 's'] as $timePart) {
-            if ($diff->{$timePart} !== 0) {
-                $parts[] = $diff->{$timePart} . ($timePart === 'i' ? 'm' : $timePart);
+            if (0 !== $diff->{$timePart}) {
+                $parts[] = $diff->{$timePart} . ('i' === $timePart ? 'm' : $timePart);
             }
         }
 
-        return \implode(" ", $parts);
+        return implode(' ', $parts);
     }
 
     /**
      * Create a working copy by cloning, copying, or similar.
      *
-     * @param string  $buildPath
+     * @param string $buildPath
      *
      * @return bool
      */
@@ -519,10 +542,10 @@ class Build extends BaseBuild
      */
     protected function writeSshKey()
     {
-        $tempKeyFile = \tempnam(\sys_get_temp_dir(), 'key_');
+        $tempKeyFile = tempnam(sys_get_temp_dir(), 'key_');
 
         // tempnam() creates the file with 0600 permissions, as required by ssh.
-        \file_put_contents($tempKeyFile, SshKey::normalizePrivateKey($this->getProject()->getSshPrivateKey()));
+        file_put_contents($tempKeyFile, SshKey::normalizePrivateKey($this->getProject()->getSshPrivateKey()));
 
         return $tempKeyFile;
     }
@@ -533,8 +556,8 @@ class Build extends BaseBuild
     protected function removeTemporaryFiles(?string ...$files): void
     {
         foreach ($files as $file) {
-            if (null !== $file && \is_file($file)) {
-                \unlink($file);
+            if (null !== $file && is_file($file)) {
+                unlink($file);
             }
         }
     }
@@ -551,18 +574,18 @@ class Build extends BaseBuild
         $sshFlags = '-o CheckHostIP=no -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -o PasswordAuthentication=no';
 
         // -i rather than "-o IdentityFile=": ssh would split a path with spaces in an -o option.
-        $identityFile = \escapeshellarg($keyFile);
+        $identityFile = escapeshellarg($keyFile);
 
         // Write out the wrapper script for this build ("$@" keeps the arguments of git/hg/svn as they are):
         $script = <<<OUT
-#!/bin/sh
-exec ssh {$sshFlags} -i {$identityFile} "\$@"
+            #!/bin/sh
+            exec ssh {$sshFlags} -i {$identityFile} "\$@"
 
-OUT;
-        $tempShFile = \tempnam(\sys_get_temp_dir(), 'sh_');
+            OUT;
+        $tempShFile = tempnam(sys_get_temp_dir(), 'sh_');
 
-        \file_put_contents($tempShFile, $script);
-        \chmod($tempShFile, 0700);
+        file_put_contents($tempShFile, $script);
+        chmod($tempShFile, 0o700);
 
         return $tempShFile;
     }
@@ -572,20 +595,20 @@ OUT;
      */
     public function getSourceHumanize()
     {
-        $parentId   = $this->getParentId();
+        $parentId = $this->getParentId();
         $parentLink = '<a href="' . APP_URL . 'build/view/' . $parentId . '">#' . $parentId . '</a>';
 
         return match ($this->getSource()) {
-            Build::SOURCE_WEBHOOK_PUSH => Lang::get('source_webhook_push'),
-            Build::SOURCE_WEBHOOK_PULL_REQUEST_CREATED => Lang::get('source_webhook_pull_request_created'),
-            Build::SOURCE_WEBHOOK_PULL_REQUEST_UPDATED => Lang::get('source_webhook_pull_request_updated'),
-            Build::SOURCE_WEBHOOK_PULL_REQUEST_APPROVED => Lang::get('source_webhook_pull_request_approved'),
-            Build::SOURCE_WEBHOOK_PULL_REQUEST_MERGED => Lang::get('source_webhook_pull_request_merged'),
-            Build::SOURCE_MANUAL_WEB => Lang::get('source_manual_web'),
-            Build::SOURCE_MANUAL_REBUILD_WEB => Lang::get('source_manual_rebuild_web', $parentLink),
-            Build::SOURCE_MANUAL_CONSOLE => Lang::get('source_manual_console'),
-            Build::SOURCE_MANUAL_REBUILD_CONSOLE => Lang::get('source_manual_rebuild_console', $parentLink),
-            Build::SOURCE_PERIODICAL => Lang::get('source_periodical'),
+            self::SOURCE_WEBHOOK_PUSH => Lang::get('source_webhook_push'),
+            self::SOURCE_WEBHOOK_PULL_REQUEST_CREATED => Lang::get('source_webhook_pull_request_created'),
+            self::SOURCE_WEBHOOK_PULL_REQUEST_UPDATED => Lang::get('source_webhook_pull_request_updated'),
+            self::SOURCE_WEBHOOK_PULL_REQUEST_APPROVED => Lang::get('source_webhook_pull_request_approved'),
+            self::SOURCE_WEBHOOK_PULL_REQUEST_MERGED => Lang::get('source_webhook_pull_request_merged'),
+            self::SOURCE_MANUAL_WEB => Lang::get('source_manual_web'),
+            self::SOURCE_MANUAL_REBUILD_WEB => Lang::get('source_manual_rebuild_web', $parentLink),
+            self::SOURCE_MANUAL_CONSOLE => Lang::get('source_manual_console'),
+            self::SOURCE_MANUAL_REBUILD_CONSOLE => Lang::get('source_manual_rebuild_console', $parentLink),
+            self::SOURCE_PERIODICAL => Lang::get('source_periodical'),
             default => Lang::get('source_unknown'),
         };
     }
@@ -604,12 +627,12 @@ OUT;
     public function getTotalErrorsCount($plugin = null, $severity = null, $isNew = null)
     {
         if (null === $plugin && null === $severity && null === $isNew) {
-            return (int)$this->getErrorsTotal();
+            return (int) $this->getErrorsTotal();
         }
 
         $key =
             $plugin . ':' .
-            ((null === $severity) ? 'null' : (int)$severity) . ':' .
+            ((null === $severity) ? 'null' : (int) $severity) . ':' .
             $isNew;
 
         if (!isset($this->totalErrorsCount[$key])) {
@@ -633,15 +656,16 @@ OUT;
      */
     public function getErrorsTrend(): array
     {
-        $total    = (int)$this->getErrorsTotal();
-        $previous = (int)$this->getErrorsTotalPrevious();
+        $total = (int) $this->getErrorsTotal();
+        $previous = (int) $this->getErrorsTotalPrevious();
 
         if ($previous > $total) {
             return [
                 'trend' => 1,
                 'delta' => $total - $previous,
             ];
-        } elseif ($previous < $total) {
+        }
+        if ($previous < $total) {
             return [
                 'trend' => -1,
                 'delta' => $total - $previous,
@@ -660,7 +684,7 @@ OUT;
      */
     public function getTestCoverageTrend(): array
     {
-        $total    = $this->getTestCoverage();
+        $total = $this->getTestCoverage();
         $previous = $this->getTestCoveragePrevious();
 
         $total ??= '0.00';
@@ -668,8 +692,8 @@ OUT;
         $previous ??= '0.00';
 
         return [
-            'trend' => \bccomp($previous, $total, 2),
-            'delta' => \bcsub($total, $previous, 2),
+            'trend' => bccomp($previous, $total, 2),
+            'delta' => bcsub($total, $previous, 2),
         ];
     }
 }

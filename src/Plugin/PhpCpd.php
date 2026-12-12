@@ -1,8 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PHPCensor\Plugin;
 
 use Exception;
+use Override;
 use PHPCensor\Builder;
 use PHPCensor\Common\Exception\RuntimeException;
 use PHPCensor\Model\Build;
@@ -10,11 +13,23 @@ use PHPCensor\Model\BuildError;
 use PHPCensor\Plugin;
 use PHPCensor\ZeroConfigPluginInterface;
 
+use function array_pop;
+use function explode;
+use function file_get_contents;
+use function implode;
+use function is_array;
+use function is_file;
+use function rtrim;
+use function simplexml_load_string;
+use function sprintf;
+use function str_contains;
+use function str_replace;
+use function sys_get_temp_dir;
+use function tempnam;
+use function unlink;
+
 /**
  * PHP Copy / Paste Detector - Allows PHP Copy / Paste Detector testing.
- *
- * @package    PHP Censor
- * @subpackage Application
  *
  * @author Dan Cryer <dan@block8.co.uk>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
@@ -24,15 +39,12 @@ class PhpCpd extends Plugin implements ZeroConfigPluginInterface
     /**
      * @return string
      */
-    #[\Override]
+    #[Override]
     public static function pluginName()
     {
         return 'php_cpd';
     }
 
-    /**
-     * {@inheritDoc}
-     */
     public function __construct(Builder $builder, Build $build, array $options = [])
     {
         parent::__construct($builder, $build, $options);
@@ -40,10 +52,7 @@ class PhpCpd extends Plugin implements ZeroConfigPluginInterface
         $this->executable = $this->findBinary(['phpcpd', 'phpcpd.phar']);
     }
 
-    /**
-     * {@inheritDoc}
-     */
-    #[\Override]
+    #[Override]
     public static function canExecuteOnStage($stage, Build $build)
     {
         if (Build::STAGE_TEST === $stage) {
@@ -56,31 +65,31 @@ class PhpCpd extends Plugin implements ZeroConfigPluginInterface
     /**
      * Runs PHP Copy/Paste Detector in a specified directory.
      */
-    #[\Override]
+    #[Override]
     public function execute()
     {
-        $ignore              = '';
+        $ignore = '';
         $ignoreForNewVersion = '';
-        if (\is_array($this->ignore)) {
+        if (is_array($this->ignore)) {
             foreach ($this->ignore as $item) {
-                $ignoreForNewVersion .= \sprintf(' --exclude="%s"', $item);
+                $ignoreForNewVersion .= sprintf(' --exclude="%s"', $item);
 
-                $item = \rtrim($item, '/');
-                if (\is_file($this->builder->buildPath . $item)) {
-                    $ignoredFile     = \explode('/', $item);
-                    $filesToIgnore[] = \array_pop($ignoredFile);
+                $item = rtrim($item, '/');
+                if (is_file($this->builder->buildPath . $item)) {
+                    $ignoredFile = explode('/', $item);
+                    $filesToIgnore[] = array_pop($ignoredFile);
                 } else {
-                    $ignore .= \sprintf(' --exclude="%s"', $item);
+                    $ignore .= sprintf(' --exclude="%s"', $item);
                 }
             }
         }
 
         if (isset($filesToIgnore)) {
-            $filesToIgnore = \sprintf(' --names-exclude="%s"', \implode(',', $filesToIgnore));
-            $ignore        = $ignore . $filesToIgnore;
+            $filesToIgnore = sprintf(' --names-exclude="%s"', implode(',', $filesToIgnore));
+            $ignore .= $filesToIgnore;
         }
 
-        $phpcpd   = $this->executable;
+        $phpcpd = $this->executable;
         $this->builder->executeCommand(
             'cd "%s" && ' . Builder::PHP_CLI_TAG . ' ' . $phpcpd . ' %s "%s" --version',
             $this->builder->buildPath,
@@ -90,20 +99,20 @@ class PhpCpd extends Plugin implements ZeroConfigPluginInterface
         $this->builder->logExecOutput(true);
 
         $lastOutput = $this->builder->getLastOutput();
-        if (\str_contains($lastOutput, '--names-exclude')) {
+        if (str_contains($lastOutput, '--names-exclude')) {
             $ignore = $ignoreForNewVersion;
         }
 
-        $tmpFileName = \tempnam(\sys_get_temp_dir(), (self::pluginName() . '_'));
+        $tmpFileName = tempnam(sys_get_temp_dir(), self::pluginName() . '_');
 
-        $cmd     = 'cd "%s" && ' . Builder::PHP_CLI_TAG . ' ' . $phpcpd . ' --log-pmd "%s" %s "%s"';
+        $cmd = 'cd "%s" && ' . Builder::PHP_CLI_TAG . ' ' . $phpcpd . ' --log-pmd "%s" %s "%s"';
         $success = $this->builder->executeCommand($cmd, $this->builder->buildPath, $tmpFileName, $ignore, $this->directory);
 
-        $errorCount = $this->processReport(\file_get_contents($tmpFileName));
+        $errorCount = $this->processReport(file_get_contents($tmpFileName));
 
-        $this->build->storeMeta((self::pluginName() . '-warnings'), $errorCount);
+        $this->build->storeMeta(self::pluginName() . '-warnings', $errorCount);
 
-        \unlink($tmpFileName);
+        unlink($tmpFileName);
 
         return $success;
     }
@@ -111,14 +120,13 @@ class PhpCpd extends Plugin implements ZeroConfigPluginInterface
     /**
      * Process the PHPCPD XML report.
      *
-     *
      * @return int
      *
      * @throws Exception
      */
     protected function processReport($xmlString)
     {
-        $xml = \simplexml_load_string((string) $xmlString);
+        $xml = simplexml_load_string((string) $xmlString);
 
         if (false === $xml) {
             $this->builder->log($xmlString);
@@ -129,16 +137,16 @@ class PhpCpd extends Plugin implements ZeroConfigPluginInterface
         $warnings = 0;
         foreach ($xml->duplication as $duplication) {
             foreach ($duplication->file as $file) {
-                $fileName = (string)$file['path'];
-                $fileName = \str_replace($this->builder->buildPath, '', $fileName);
+                $fileName = (string) $file['path'];
+                $fileName = str_replace($this->builder->buildPath, '', $fileName);
 
                 $message = <<<CPD
-Copy and paste detected:
+                    Copy and paste detected:
 
-```
-{$duplication->codefragment}
-```
-CPD;
+                    ```
+                    {$duplication->codefragment}
+                    ```
+                    CPD;
 
                 $this->build->reportError(
                     $this->builder,
@@ -146,12 +154,12 @@ CPD;
                     $message,
                     BuildError::SEVERITY_NORMAL,
                     $fileName,
-                    (int)$file['line'],
-                    (int)$file['line'] + (int)$duplication['lines']
+                    (int) $file['line'],
+                    (int) $file['line'] + (int) $duplication['lines']
                 );
             }
 
-            $warnings++;
+            ++$warnings;
         }
 
         return $warnings;

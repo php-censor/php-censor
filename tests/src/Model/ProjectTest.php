@@ -4,38 +4,44 @@ declare(strict_types=1);
 
 namespace Tests\PHPCensor\Model;
 
-use PHPCensor\Common\Exception\InvalidArgumentException;
+use Override;
+use PHPCensor\Common\Application\ConfigurationInterface;
 use PHPCensor\DatabaseManager;
 use PHPCensor\Model;
 use PHPCensor\Model\Project;
 use PHPCensor\StoreRegistry;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
-use PHPCensor\Common\Application\ConfigurationInterface;
 
 /**
  * Unit tests for the Project model class.
  *
  * @author Dan Cryer <dan@block8.co.uk>
+ *
+ * @internal
  */
+#[CoversNothing]
 class ProjectTest extends TestCase
 {
     private StoreRegistry $storeRegistry;
 
-    #[\Override]
+    #[Override]
     protected function setUp(): void
     {
-        $configuration   = $this->createStub(ConfigurationInterface::class);
+        $configuration = $this->createStub(ConfigurationInterface::class);
         $databaseManager = $this
             ->getStubBuilder(DatabaseManager::class)
             ->setConstructorArgs([$configuration])
-            ->getStub();
+            ->getStub()
+        ;
         $this->storeRegistry = $this
             ->getStubBuilder(StoreRegistry::class)
             ->setConstructorArgs([$databaseManager])
-            ->getStub();
+            ->getStub()
+        ;
     }
 
-    public function testExecute_TestProjectAccessInformation(): void
+    public function testExecuteTestProjectAccessInformation(): void
     {
         $info = [
             'item1' => 'Item One',
@@ -45,22 +51,22 @@ class ProjectTest extends TestCase
         $project = new Project($this->storeRegistry);
         $project->setAccessInformation($info);
 
-        self::assertEquals('Item One', $project->getAccessInformation('item1'));
-        self::assertEquals(2, $project->getAccessInformation('item2'));
-        self::assertNull($project->getAccessInformation('item3'));
-        self::assertEquals($info, $project->getAccessInformation());
+        $this->assertSame('Item One', $project->getAccessInformation('item1'));
+        $this->assertSame(2, $project->getAccessInformation('item2'));
+        $this->assertNull($project->getAccessInformation('item3'));
+        $this->assertSame($info, $project->getAccessInformation());
     }
 
     public function testHasSshPrivateKey(): void
     {
         $project = new Project($this->storeRegistry);
-        self::assertFalse($project->hasSshPrivateKey());
+        $this->assertFalse($project->hasSshPrivateKey());
 
         $project->setSshPublicKey('ssh-ed25519 AAAA');
         $project->setSshPrivateKey(" \n");
-        self::assertFalse($project->hasSshPrivateKey(), 'A public key alone is not used by builds.');
+        $this->assertFalse($project->hasSshPrivateKey(), 'A public key alone is not used by builds.');
 
         $project->setSshPrivateKey("-----BEGIN OPENSSH PRIVATE KEY-----\n");
-        self::assertTrue($project->hasSshPrivateKey());
+        $this->assertTrue($project->hasSshPrivateKey());
     }
 }

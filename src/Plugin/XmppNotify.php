@@ -1,16 +1,28 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PHPCensor\Plugin;
 
+use Override;
 use PHPCensor\Builder;
 use PHPCensor\Model\Build;
 use PHPCensor\Plugin;
 
+use function chmod;
+use function count;
+use function file_exists;
+use function file_get_contents;
+use function file_put_contents;
+use function implode;
+use function is_array;
+use function is_string;
+use function md5;
+use function strftime;
+use function uniqid;
+
 /**
- * XMPP Notification - Send notification for successful or failure build
- *
- * @package    PHP Censor
- * @subpackage Application
+ * XMPP Notification - Send notification for successful or failure build.
  *
  * @author Alexandre Russo <dev.github@ange7.com>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
@@ -55,15 +67,12 @@ class XmppNotify extends Plugin
     /**
      * @return string
      */
-    #[\Override]
+    #[Override]
     public static function pluginName()
     {
         return 'xmpp_notify';
     }
 
-    /**
-     * {@inheritDoc}
-     */
     public function __construct(Builder $builder, Build $build, array $options = [])
     {
         parent::__construct($builder, $build, $options);
@@ -74,16 +83,16 @@ class XmppNotify extends Plugin
          * Set recipients list
          */
         if (!empty($options['recipients'])) {
-            if (\is_string($options['recipients'])) {
+            if (is_string($options['recipients'])) {
                 $this->recipients = [$options['recipients']];
-            } elseif (\is_array($options['recipients'])) {
+            } elseif (is_array($options['recipients'])) {
                 $this->recipients = $options['recipients'];
             }
         }
     }
 
     /**
-     * Get config format for sendxmpp config file
+     * Get config format for sendxmpp config file.
      *
      * @return string
      */
@@ -104,13 +113,13 @@ class XmppNotify extends Plugin
     }
 
     /**
-     * Find config file for sendxmpp binary (default is .sendxmpprc)
+     * Find config file for sendxmpp binary (default is .sendxmpprc).
      */
     public function findConfigFile()
     {
-        if (\file_exists($this->builder->buildPath . '.sendxmpprc')) {
-            if (\md5(\file_get_contents($this->builder->buildPath . '.sendxmpprc'))
-                !== \md5($this->getConfigFormat())) {
+        if (file_exists($this->builder->buildPath . '.sendxmpprc')) {
+            if (md5(file_get_contents($this->builder->buildPath . '.sendxmpprc'))
+                !== md5($this->getConfigFormat())) {
                 return null;
             }
 
@@ -123,7 +132,7 @@ class XmppNotify extends Plugin
     /**
      * Send notification message.
      */
-    #[\Override]
+    #[Override]
     public function execute()
     {
         $sendxmpp = $this->executable;
@@ -131,7 +140,7 @@ class XmppNotify extends Plugin
         /*
          * Without recipients we can't send notification
          */
-        if (!\is_array($this->recipients) || \count($this->recipients) === 0) {
+        if (!is_array($this->recipients) || 0 === count($this->recipients)) {
             return false;
         }
 
@@ -139,9 +148,9 @@ class XmppNotify extends Plugin
          * Try to build conf file
          */
         $configFile = $this->builder->buildPath . '.sendxmpprc';
-        if (\is_null($this->findConfigFile())) {
-            \file_put_contents($configFile, $this->getConfigFormat());
-            \chmod($configFile, 0600);
+        if (null === $this->findConfigFile()) {
+            file_put_contents($configFile, $this->getConfigFormat());
+            chmod($configFile, 0o600);
         }
 
         /*
@@ -152,25 +161,25 @@ class XmppNotify extends Plugin
             $tls = ' -t';
         }
 
-        $messageFile = $this->builder->buildPath . \uniqid('xmppmessage');
-        if ($this->buildMessage($messageFile) === false) {
+        $messageFile = $this->builder->buildPath . uniqid('xmppmessage');
+        if (false === $this->buildMessage($messageFile)) {
             return false;
         }
 
         /*
          * Send XMPP notification for all recipients
          */
-        $cmd        = $sendxmpp . "%s -f %s -m %s %s";
-        $recipients = \implode(' ', $this->recipients);
+        $cmd = $sendxmpp . '%s -f %s -m %s %s';
+        $recipients = implode(' ', $this->recipients);
 
         $success = $this->builder->executeCommand($cmd, $tls, $configFile, $messageFile, $recipients);
 
-        print $this->builder->getLastOutput();
+        echo $this->builder->getLastOutput();
 
         /*
          * Remove temp message file
          */
-        $this->builder->executeCommand("rm -rf " . $messageFile);
+        $this->builder->executeCommand('rm -rf ' . $messageFile);
 
         return $success;
     }
@@ -181,13 +190,13 @@ class XmppNotify extends Plugin
     protected function buildMessage($messageFile)
     {
         if ($this->build->isSuccessful()) {
-            $message = "✔ [" . $this->build->getProjectTitle() . "] Build #" . $this->build->getId() . " successful";
+            $message = '✔ [' . $this->build->getProjectTitle() . '] Build #' . $this->build->getId() . ' successful';
         } else {
-            $message = "✘ [" . $this->build->getProjectTitle() . "] Build #" . $this->build->getId() . " failure";
+            $message = '✘ [' . $this->build->getProjectTitle() . '] Build #' . $this->build->getId() . ' failure';
         }
 
-        $message .= ' (' . \strftime($this->dateFormat) . ')';
+        $message .= ' (' . strftime($this->dateFormat) . ')';
 
-        return \file_put_contents($messageFile, $message);
+        return file_put_contents($messageFile, $message);
     }
 }

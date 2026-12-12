@@ -7,11 +7,11 @@ use Phinx\Migration\AbstractMigration;
 
 final class SecretsNewTable extends AbstractMigration
 {
-    public function up()
+    public function up(): void
     {
         $secrets = $this->table('secrets');
 
-        $databaseType   = $this->getAdapter()->getAdapterType();
+        $databaseType = $this->getAdapter()->getAdapterType();
         $payloadOptions = [];
         if ('mysql' === $databaseType) {
             $payloadOptions['limit'] = MysqlAdapter::TEXT_REGULAR;
@@ -25,7 +25,8 @@ final class SecretsNewTable extends AbstractMigration
 
             ->addIndex(['name'], ['unique' => true])
 
-            ->save();
+            ->save()
+        ;
 
         $secrets
             ->addForeignKey(
@@ -34,15 +35,17 @@ final class SecretsNewTable extends AbstractMigration
                 'id',
                 ['delete' => 'SET NULL', 'update' => 'CASCADE']
             )
-            ->save();
+            ->save()
+        ;
     }
 
-    public function down()
+    public function down(): void
     {
         $secrets = $this->table('secrets');
 
         $secrets
             ->drop()
-            ->save();
+            ->save()
+        ;
     }
 }

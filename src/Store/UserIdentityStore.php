@@ -4,13 +4,12 @@ declare(strict_types=1);
 
 namespace PHPCensor\Store;
 
+use DateTime;
+use Exception;
+use PDO;
 use PHPCensor\Model\UserIdentity;
 use PHPCensor\Store;
 
-/**
- * @package    PHP Censor
- * @subpackage Application
- */
 class UserIdentityStore extends Store
 {
     protected string $tableName = 'user_identities';
@@ -31,13 +30,13 @@ class UserIdentityStore extends Store
     public function getByIssuerAndSubject(string $issuer, string $subject): ?UserIdentity
     {
         $query = 'SELECT * FROM {{' . $this->tableName . '}} WHERE {{issuer}} = :issuer AND {{subject}} = :subject LIMIT 1';
-        $stmt  = $this->databaseManager->getConnection('read')->prepare($query);
+        $stmt = $this->databaseManager->getConnection('read')->prepare($query);
 
         $stmt->bindValue(':issuer', $issuer);
         $stmt->bindValue(':subject', $subject);
 
         if ($stmt->execute()) {
-            if ($data = $stmt->fetch(\PDO::FETCH_ASSOC)) {
+            if ($data = $stmt->fetch(PDO::FETCH_ASSOC)) {
                 $identity = new UserIdentity($this->storeRegistry, $data);
 
                 // Strict re-check: the database collation may conflate distinct values.
@@ -56,9 +55,9 @@ class UserIdentityStore extends Store
     public function hasAnyForUser(int $userId): bool
     {
         $query = 'SELECT 1 FROM {{' . $this->tableName . '}} WHERE {{user_id}} = :user_id LIMIT 1';
-        $stmt  = $this->databaseManager->getConnection('read')->prepare($query);
+        $stmt = $this->databaseManager->getConnection('read')->prepare($query);
 
-        $stmt->bindValue(':user_id', $userId, \PDO::PARAM_INT);
+        $stmt->bindValue(':user_id', $userId, PDO::PARAM_INT);
 
         if ($stmt->execute()) {
             return false !== $stmt->fetchColumn();
@@ -70,26 +69,26 @@ class UserIdentityStore extends Store
     /**
      * Date of the most recent single sign-on of each user who has at least one identity, indexed by user id.
      *
-     * @return array<int, \DateTime|null>
+     * @return array<int, DateTime|null>
      */
     public function getLastLoginDatesByUser(): array
     {
         $query = 'SELECT {{user_id}}, MAX({{last_login_date}}) AS {{last_login_date}} FROM {{' . $this->tableName . '}}'
             . ' GROUP BY {{user_id}}';
-        $stmt  = $this->databaseManager->getConnection('read')->prepare($query);
+        $stmt = $this->databaseManager->getConnection('read')->prepare($query);
 
         $dates = [];
         if ($stmt->execute()) {
-            while ($row = $stmt->fetch(\PDO::FETCH_ASSOC)) {
+            while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
                 $date = null;
                 if (!empty($row['last_login_date'])) {
                     try {
-                        $date = new \DateTime((string)$row['last_login_date']);
-                    } catch (\Exception) {
+                        $date = new DateTime((string) $row['last_login_date']);
+                    } catch (Exception) {
                         $date = null;
                     }
                 }
-                $dates[(int)$row['user_id']] = $date;
+                $dates[(int) $row['user_id']] = $date;
             }
         }
 

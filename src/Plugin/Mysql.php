@@ -1,20 +1,31 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PHPCensor\Plugin;
 
 use Exception;
+use Override;
 use PDO;
 use PHPCensor\Builder;
 use PHPCensor\Common\Exception\InvalidArgumentException;
 use PHPCensor\Common\Exception\RuntimeException;
 use PHPCensor\Model\Build;
 use PHPCensor\Plugin;
+use Throwable;
+
+use function array_key_exists;
+use function array_merge;
+use function escapeshellarg;
+use function is_array;
+use function is_readable;
+use function pathinfo;
+use function sprintf;
+use function strtolower;
+use function strtr;
 
 /**
  * MySQL Plugin - Provides access to a MySQL database.
- *
- * @package    PHP Censor
- * @subpackage Application
  *
  * @author Dan Cryer <dan@block8.co.uk>
  * @author Steve Kamerman <stevekamerman@gmail.com>
@@ -70,15 +81,12 @@ class Mysql extends Plugin
     /**
      * @return string
      */
-    #[\Override]
+    #[Override]
     public static function pluginName()
     {
         return 'mysql';
     }
 
-    /**
-     * {@inheritDoc}
-     */
     public function __construct(Builder $builder, Build $build, array $options = [])
     {
         parent::__construct($builder, $build, $options);
@@ -93,7 +101,7 @@ class Mysql extends Plugin
         }
 
         if (!empty($buildSettings['mysql']['port'])) {
-            $this->port = (int)$this->builder->interpolate($buildSettings['mysql']['port'], true);
+            $this->port = (int) $this->builder->interpolate($buildSettings['mysql']['port'], true);
         }
 
         if (!empty($buildSettings['mysql']['dbname'])) {
@@ -104,7 +112,7 @@ class Mysql extends Plugin
             $this->charset = $this->builder->interpolate($buildSettings['mysql']['charset'], true);
         }
 
-        if (!empty($buildSettings['mysql']['options']) && \is_array($buildSettings['mysql']['options'])) {
+        if (!empty($buildSettings['mysql']['options']) && is_array($buildSettings['mysql']['options'])) {
             $this->pdoOptions = $buildSettings['mysql']['options'];
         }
 
@@ -112,35 +120,36 @@ class Mysql extends Plugin
             $this->user = $this->builder->interpolate($buildSettings['mysql']['user'], true);
         }
 
-        if (\array_key_exists('password', $buildSettings['mysql'])) {
+        if (array_key_exists('password', $buildSettings['mysql'])) {
             $this->password = $this->builder->interpolate($buildSettings['mysql']['password'], true);
         }
 
-        if (!empty($this->options['queries']) && \is_array($this->options['queries'])) {
+        if (!empty($this->options['queries']) && is_array($this->options['queries'])) {
             foreach ($this->options['queries'] as $query) {
                 $this->queries[] = $this->builder->interpolate($query, true);
             }
         }
 
-        if (!empty($this->options['imports']) && \is_array($this->options['imports'])) {
+        if (!empty($this->options['imports']) && is_array($this->options['imports'])) {
             $this->imports = $this->options['imports'];
         }
     }
 
     /**
-    * Connects to MySQL and runs a specified set of queries.
-    * @return bool
-    *
-    * @psalm-suppress TaintedInput
-    */
-    #[\Override]
+     * Connects to MySQL and runs a specified set of queries.
+     *
+     * @return bool
+     *
+     * @psalm-suppress TaintedInput
+     */
+    #[Override]
     public function execute()
     {
         try {
-            $pdoOptions = \array_merge([
-                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION
+            $pdoOptions = array_merge([
+                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             ], $this->pdoOptions);
-            $dsn     = \sprintf('mysql:host=%s;port=%s', $this->host, $this->port);
+            $dsn = sprintf('mysql:host=%s;port=%s', $this->host, $this->port);
 
             if (null !== $this->dbName) {
                 $dsn .= ';dbname=' . $this->dbName;
@@ -159,7 +168,7 @@ class Mysql extends Plugin
             foreach ($this->imports as $import) {
                 $this->executeFile($import);
             }
-        } catch (\Throwable $ex) {
+        } catch (Throwable $ex) {
             $this->builder->logFailure($ex->getMessage());
 
             return false;
@@ -180,8 +189,8 @@ class Mysql extends Plugin
         }
 
         $importFile = $this->builder->buildPath . $this->builder->interpolate($query['file'], true);
-        if (!\is_readable($importFile)) {
-            throw new RuntimeException(\sprintf('Cannot open SQL import file: %s', $importFile));
+        if (!is_readable($importFile)) {
+            throw new RuntimeException(sprintf('Cannot open SQL import file: %s', $importFile));
         }
 
         $database = isset($query['database']) ? $this->builder->interpolate($query['database'], true) : null;
@@ -195,7 +204,7 @@ class Mysql extends Plugin
     }
 
     /**
-     * Builds the MySQL import command required to import/execute the specified file
+     * Builds the MySQL import command required to import/execute the specified file.
      *
      * @param string $importFile Path to file, relative to the build root
      * @param string $database   If specified, this database is selected before execution
@@ -206,24 +215,24 @@ class Mysql extends Plugin
     {
         $decompression = [
             'bz2' => '| bzip2 --decompress',
-            'gz'  => '| gzip --decompress',
+            'gz' => '| gzip --decompress',
         ];
 
-        $extension        = \strtolower(\pathinfo($importFile, PATHINFO_EXTENSION));
+        $extension = strtolower(pathinfo($importFile, \PATHINFO_EXTENSION));
         $decompressionCmd = '';
-        if (\array_key_exists($extension, $decompression)) {
+        if (array_key_exists($extension, $decompression)) {
             $decompressionCmd = $decompression[$extension];
         }
 
         $args = [
-            ':import_file' => \escapeshellarg($importFile),
-            ':decomp_cmd'  => $decompressionCmd,
-            ':host'        => \escapeshellarg($this->host),
-            ':user'        => \escapeshellarg($this->user),
-            ':pass'        => (!$this->password) ? '' : '-p' . \escapeshellarg($this->password),
-            ':database'    => ($database === null) ? '' : \escapeshellarg($database),
+            ':import_file' => escapeshellarg($importFile),
+            ':decomp_cmd' => $decompressionCmd,
+            ':host' => escapeshellarg($this->host),
+            ':user' => escapeshellarg($this->user),
+            ':pass' => (!$this->password) ? '' : '-p' . escapeshellarg($this->password),
+            ':database' => (null === $database) ? '' : escapeshellarg($database),
         ];
 
-        return \strtr('cat :import_file :decomp_cmd | mysql -h:host -u:user :pass :database', $args);
+        return strtr('cat :import_file :decomp_cmd | mysql -h:host -u:user :pass :database', $args);
     }
 }

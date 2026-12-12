@@ -1,8 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PHPCensor\Plugin;
 
 use Exception;
+use Override;
 use PHPCensor\Builder;
 use PHPCensor\Common\Exception\InvalidArgumentException;
 use PHPCensor\Model\Build;
@@ -11,11 +14,14 @@ use PHPCensor\Plugin\Util\TestResultParsers\Codeception as Parser;
 use PHPCensor\ZeroConfigPluginInterface;
 use Symfony\Component\Yaml\Parser as YamlParser;
 
+use function array_unshift;
+use function file_exists;
+use function file_get_contents;
+use function rtrim;
+use function sprintf;
+
 /**
  * Codeception Plugin - Enables full acceptance, unit, and functional testing.
- *
- * @package    PHP Censor
- * @subpackage Application
  *
  * @author Don Gilbert <don@dongilbert.net>
  * @author Igor Timoshenko <contact@igortimoshenko.com>
@@ -30,14 +36,14 @@ class Codeception extends Plugin implements ZeroConfigPluginInterface
     protected $args = '';
 
     /**
-     * @var string $ymlConfigFile The path of a yml config for Codeception
+     * @var string The path of a yml config for Codeception
      */
     protected $ymlConfigFile;
 
     /**
-     * default sub-path for report.xml file
+     * default sub-path for report.xml file.
      *
-     * @var array $path The path to the report.xml file
+     * @var array The path to the report.xml file
      */
     protected $outputPath = [
         'tests/_output',
@@ -47,15 +53,12 @@ class Codeception extends Plugin implements ZeroConfigPluginInterface
     /**
      * @return string
      */
-    #[\Override]
+    #[Override]
     public static function pluginName()
     {
         return 'codeception';
     }
 
-    /**
-     * {@inheritDoc}
-     */
     public function __construct(Builder $builder, Build $build, array $options = [])
     {
         parent::__construct($builder, $build, $options);
@@ -67,38 +70,34 @@ class Codeception extends Plugin implements ZeroConfigPluginInterface
         }
 
         if (isset($options['args'])) {
-            $this->args = (string)$options['args'];
+            $this->args = (string) $options['args'];
         }
 
         if (isset($options['output_path'])) {
-            \array_unshift($this->outputPath, $options['output_path']);
+            array_unshift($this->outputPath, $options['output_path']);
         }
 
         $this->executable = $this->findBinary(['codecept', 'codecept.phar']);
     }
 
-    /**
-     * {@inheritDoc}
-     */
-    #[\Override]
+    #[Override]
     public static function canExecuteOnStage($stage, Build $build)
     {
-        return (Build::STAGE_TEST === $stage && !\is_null(self::findConfigFile($build->getBuildPath())));
+        return Build::STAGE_TEST === $stage && null !== self::findConfigFile($build->getBuildPath());
     }
 
     /**
      * Try and find the codeception YML config file.
      *
-     *
      * @return string|null
      */
     public static function findConfigFile($buildPath)
     {
-        if (\file_exists($buildPath . 'codeception.yml')) {
+        if (file_exists($buildPath . 'codeception.yml')) {
             return $buildPath . 'codeception.yml';
         }
 
-        if (\file_exists($buildPath . 'codeception.dist.yml')) {
+        if (file_exists($buildPath . 'codeception.dist.yml')) {
             return $buildPath . 'codeception.dist.yml';
         }
 
@@ -106,13 +105,13 @@ class Codeception extends Plugin implements ZeroConfigPluginInterface
     }
 
     /**
-     * Runs Codeception tests
+     * Runs Codeception tests.
      */
-    #[\Override]
+    #[Override]
     public function execute()
     {
         if (empty($this->ymlConfigFile)) {
-            throw new InvalidArgumentException("No configuration file found");
+            throw new InvalidArgumentException('No configuration file found');
         }
 
         // Run any config files first. This can be either a single value or an array.
@@ -123,6 +122,7 @@ class Codeception extends Plugin implements ZeroConfigPluginInterface
      * Run tests from a Codeception config file.
      *
      * @return bool|mixed
+     *
      * @throws Exception
      *
      * @psalm-suppress TaintedInput
@@ -132,7 +132,7 @@ class Codeception extends Plugin implements ZeroConfigPluginInterface
         $codeception = $this->executable;
 
         if (!$codeception) {
-            $this->builder->logFailure(\sprintf('Could not find "%s" binary', 'codecept'));
+            $this->builder->logFailure(sprintf('Could not find "%s" binary', 'codecept'));
 
             return false;
         }
@@ -145,45 +145,45 @@ class Codeception extends Plugin implements ZeroConfigPluginInterface
         }
 
         $parser = new YamlParser();
-        $yaml   = \file_get_contents($this->ymlConfigFile);
-        $config = (array)$parser->parse($yaml);
+        $yaml = file_get_contents($this->ymlConfigFile);
+        $config = (array) $parser->parse($yaml);
 
         $trueReportXmlPath = null;
         if ($config && isset($config['paths']['log'])) {
-            $trueReportXmlPath = \rtrim((string) $config['paths']['log'], '/\\') . '/';
+            $trueReportXmlPath = rtrim((string) $config['paths']['log'], '/\\') . '/';
         }
 
-        if (!\file_exists($trueReportXmlPath . 'report.xml')) {
+        if (!file_exists($trueReportXmlPath . 'report.xml')) {
             foreach ($this->outputPath as $outputPath) {
-                $trueReportXmlPath = \rtrim((string) $outputPath, '/\\') . '/';
-                if (\file_exists($trueReportXmlPath . 'report.xml')) {
+                $trueReportXmlPath = rtrim((string) $outputPath, '/\\') . '/';
+                if (file_exists($trueReportXmlPath . 'report.xml')) {
                     break;
                 }
             }
         }
 
-        if (!\file_exists($trueReportXmlPath . 'report.xml')) {
+        if (!file_exists($trueReportXmlPath . 'report.xml')) {
             $this->builder->logFailure('"report.xml" file can not be found in configured "output_path!"');
 
             return false;
         }
 
-        $parser = new Parser($this->builder, ($trueReportXmlPath . 'report.xml'));
+        $parser = new Parser($this->builder, $trueReportXmlPath . 'report.xml');
         $output = $parser->parse();
 
         $meta = [
-            'tests'     => $parser->getTotalTests(),
+            'tests' => $parser->getTotalTests(),
             'timetaken' => $parser->getTotalTimeTaken(),
-            'failures'  => $parser->getTotalFailures(),
+            'failures' => $parser->getTotalFailures(),
         ];
 
         // NOTE: Codeception does not use stderr, so failure can only be detected
         // through tests
-        $success = $success && (\intval($meta['failures']) < 1);
+        $success = $success && ((int) $meta['failures'] < 1);
 
-        $this->build->storeMeta((self::pluginName() . '-meta'), $meta);
-        $this->build->storeMeta((self::pluginName() . '-data'), $output);
-        $this->build->storeMeta((self::pluginName() . '-errors'), $parser->getTotalFailures());
+        $this->build->storeMeta(self::pluginName() . '-meta', $meta);
+        $this->build->storeMeta(self::pluginName() . '-data', $output);
+        $this->build->storeMeta(self::pluginName() . '-errors', $parser->getTotalFailures());
 
         return $success;
     }

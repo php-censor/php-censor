@@ -6,14 +6,19 @@ namespace Tests\PHPCensor;
 
 use PHPCensor\Common\Exception\RuntimeException;
 use PHPCensor\View;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * @internal
+ */
+#[CoversNothing]
 class ViewTest extends TestCase
 {
     public function testSimpleView(): void
     {
         $view = new View('simple', ROOT_DIR . 'tests/data/View/');
-        self::assertTrue($view->render() === 'Hello');
+        $this->assertTrue('Hello' === $view->render());
     }
 
     public function testInvalidView(): void
@@ -28,9 +33,9 @@ class ViewTest extends TestCase
         $view = new View('vars', ROOT_DIR . 'tests/data/View/');
         $view->who = 'World';
 
-        self::assertTrue(isset($view->who));
-        self::assertEquals('World', $view->who);
-        self::assertFalse(isset($view->what));
-        self::assertTrue($view->render() === 'Hello World');
+        $this->assertTrue(isset($view->who));
+        $this->assertSame('World', $view->who);
+        $this->assertFalse(isset($view->what));
+        $this->assertTrue('Hello World' === $view->render());
     }
 }

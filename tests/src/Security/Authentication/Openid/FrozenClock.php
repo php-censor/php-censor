@@ -4,20 +4,18 @@ declare(strict_types=1);
 
 namespace Tests\PHPCensor\Security\Authentication\Openid;
 
+use DateTimeImmutable;
+use Override;
 use Psr\Clock\ClockInterface;
 
-/**
- * @package    PHP Censor
- * @subpackage Application
- */
 final class FrozenClock implements ClockInterface
 {
-    public function __construct(private \DateTimeImmutable $now)
+    public function __construct(private DateTimeImmutable $now)
     {
     }
 
-    #[\Override]
-    public function now(): \DateTimeImmutable
+    #[Override]
+    public function now(): DateTimeImmutable
     {
         return $this->now;
     }

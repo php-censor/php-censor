@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\PHPCensor\Model;
 
+use Override;
+use PHPCensor\Common\Application\ConfigurationInterface;
 use PHPCensor\Common\Exception\InvalidArgumentException;
 use PHPCensor\DatabaseManager;
 use PHPCensor\Model;
@@ -16,37 +18,45 @@ use PHPCensor\Model\Project;
 use PHPCensor\Service\ProjectService;
 use PHPCensor\Store\ProjectStore;
 use PHPCensor\StoreRegistry;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
-use PHPCensor\Common\Application\ConfigurationInterface;
+use Throwable;
+use TypeError;
 
 /**
  * Unit tests for the Build model class.
  *
  * @author Dan Cryer <dan@block8.co.uk>
+ *
+ * @internal
  */
+#[CoversNothing]
 class BuildTest extends TestCase
 {
     private StoreRegistry $storeRegistry;
     private DatabaseManager $databaseManager;
     private ProjectService $projectService;
 
-    #[\Override]
+    #[Override]
     protected function setUp(): void
     {
-        $configuration   = $this->createStub(ConfigurationInterface::class);
+        $configuration = $this->createStub(ConfigurationInterface::class);
         $this->databaseManager = $this
             ->getStubBuilder(DatabaseManager::class)
             ->setConstructorArgs([$configuration])
-            ->getStub();
+            ->getStub()
+        ;
         $this->storeRegistry = $this
             ->getStubBuilder(StoreRegistry::class)
             ->setConstructorArgs([$this->databaseManager])
-            ->getStub();
+            ->getStub()
+        ;
 
         $projectStore = $this
             ->getStubBuilder(ProjectStore::class)
             ->setConstructorArgs([$this->databaseManager, $this->storeRegistry])
-            ->getStub();
+            ->getStub()
+        ;
 
         $this->projectService = new ProjectService($this->storeRegistry, $projectStore);
     }
@@ -55,47 +65,47 @@ class BuildTest extends TestCase
     {
         $build = new Build($this->storeRegistry);
 
-        self::assertInstanceOf(Model::class, $build);
-        self::assertInstanceOf(Build::class, $build);
+        $this->assertInstanceOf(Model::class, $build);
+        $this->assertInstanceOf(Build::class, $build);
 
         $build = new Build($this->storeRegistry, [
             'project_id' => 100,
-            'branch'     => 'master',
+            'branch' => 'master',
         ]);
 
-        self::assertEquals([
-            'id'                    => null,
-            'parent_id'             => null,
-            'project_id'            => 100,
-            'commit_id'             => null,
-            'status'                => null,
-            'log'                   => null,
-            'branch'                => 'master',
-            'tag'                   => null,
-            'create_date'           => null,
-            'start_date'            => null,
-            'finish_date'           => null,
-            'committer_email'       => null,
-            'commit_message'        => null,
-            'extra'                 => [],
-            'environment_id'        => null,
-            'source'                => Build::SOURCE_UNKNOWN,
-            'user_id'               => null,
-            'errors_total'          => null,
+        $this->assertSame([
+            'id' => null,
+            'parent_id' => null,
+            'project_id' => 100,
+            'commit_id' => null,
+            'status' => null,
+            'log' => null,
+            'branch' => 'master',
+            'tag' => null,
+            'create_date' => null,
+            'start_date' => null,
+            'finish_date' => null,
+            'committer_email' => null,
+            'commit_message' => null,
+            'extra' => [],
+            'environment_id' => null,
+            'source' => Build::SOURCE_UNKNOWN,
+            'user_id' => null,
+            'errors_total' => null,
             'errors_total_previous' => null,
-            'errors_new'            => null,
-            'test_coverage'          => null,
+            'errors_new' => null,
+            'test_coverage' => null,
             'test_coverage_previous' => null,
         ], $build->getDataArray());
 
         try {
             new Build($this->storeRegistry, [
                 'project_id' => 101,
-                'branch'     => 'dev',
-                'unknown'    => 'unknown',
+                'branch' => 'dev',
+                'unknown' => 'unknown',
             ]);
         } catch (InvalidArgumentException $e) {
-            self::assertEquals(
+            $this->assertSame(
                 'Model "PHPCensor\Model\Build" doesn\'t have field "unknown"',
                 $e->getMessage()
             );
@@ -103,27 +113,27 @@ class BuildTest extends TestCase
 
         $build = new Build($this->storeRegistry);
         $build->setLog('log');
-        self::assertEquals('log', $build->getLog());
+        $this->assertSame('log', $build->getLog());
 
         $build->setLog(null);
-        self::assertEquals(null, $build->getLog());
+        $this->assertNull($build->getLog());
 
         try {
             $build->setLog([]);
-        } catch (\Throwable $e) {
-            self::assertInstanceOf(
-                \TypeError::class,
+        } catch (Throwable $e) {
+            $this->assertInstanceOf(
+                TypeError::class,
                 $e
             );
         }
 
         $build->setSource(Build::SOURCE_WEBHOOK_PULL_REQUEST_CREATED);
-        self::assertEquals(Build::SOURCE_WEBHOOK_PULL_REQUEST_CREATED, $build->getSource());
+        $this->assertSame(Build::SOURCE_WEBHOOK_PULL_REQUEST_CREATED, $build->getSource());
 
         try {
             $build->setSource(50);
         } catch (InvalidArgumentException $e) {
-            self::assertStringStartsWith(
+            $this->assertStringStartsWith(
                 'Column "source" must be one of:',
                 $e->getMessage()
             );
@@ -131,39 +141,39 @@ class BuildTest extends TestCase
 
         try {
             $build->setId(null);
-        } catch (\Throwable $e) {
-            self::assertInstanceOf(
-                \TypeError::class,
+        } catch (Throwable $e) {
+            $this->assertInstanceOf(
+                TypeError::class,
                 $e
             );
         }
     }
 
-    public function testExecute_TestBaseBuildDefaults(): void
+    public function testExecuteTestBaseBuildDefaults(): void
     {
         $build = new Build($this->storeRegistry);
-        self::assertEquals('#', $build->getCommitLink());
-        self::assertEquals('#', $build->getBranchLink());
-        self::assertEquals(null, $build->getFileLinkTemplate());
+        $this->assertSame('#', $build->getCommitLink());
+        $this->assertSame('#', $build->getBranchLink());
+        $this->assertNull($build->getFileLinkTemplate());
     }
 
-    public function testExecute_TestIsSuccessful(): void
+    public function testExecuteTestIsSuccessful(): void
     {
         $build = new Build($this->storeRegistry);
         $build->setStatusPending();
-        self::assertFalse($build->isSuccessful());
+        $this->assertFalse($build->isSuccessful());
 
         $build->setStatusRunning();
-        self::assertFalse($build->isSuccessful());
+        $this->assertFalse($build->isSuccessful());
 
         $build->setStatusFailed();
-        self::assertFalse($build->isSuccessful());
+        $this->assertFalse($build->isSuccessful());
 
         $build->setStatusSuccess();
-        self::assertTrue($build->isSuccessful());
+        $this->assertTrue($build->isSuccessful());
     }
 
-    public function testExecute_TestBuildExtra(): void
+    public function testExecuteTestBuildExtra(): void
     {
         $info = [
             'item1' => 'Item One',
@@ -173,15 +183,15 @@ class BuildTest extends TestCase
         $build = new Build($this->storeRegistry);
         $build->setExtra($info);
 
-        self::assertEquals('Item One', $build->getExtra('item1'));
-        self::assertEquals(2, $build->getExtra('item2'));
-        self::assertNull($build->getExtra('item3'));
-        self::assertEquals($info, $build->getExtra());
+        $this->assertSame('Item One', $build->getExtra('item1'));
+        $this->assertSame(2, $build->getExtra('item2'));
+        $this->assertNull($build->getExtra('item3'));
+        $this->assertSame($info, $build->getExtra());
 
         $build->addExtraValue('item3', 'Item Three');
 
-        self::assertEquals('Item One', $build->getExtra('item1'));
-        self::assertEquals('Item Three', $build->getExtra('item3'));
+        $this->assertSame('Item One', $build->getExtra('item1'));
+        $this->assertSame('Item Three', $build->getExtra('item3'));
     }
 
     public function testGitBuildLinks(): void
@@ -195,22 +205,26 @@ class BuildTest extends TestCase
         $stub = $this->getStubBuilder(GitBuild::class)
             ->setConstructorArgs([$configuration, $this->storeRegistry])
             ->onlyMethods(['getProject', 'getCommitId', 'getBranch'])
-            ->getStub();
+            ->getStub()
+        ;
 
         $stub->method('getProject')
-            ->willReturn($project);
+            ->willReturn($project)
+        ;
 
         $stub->method('getCommitId')
-            ->willReturn('abcdef');
+            ->willReturn('abcdef')
+        ;
 
         $stub->method('getBranch')
-            ->willReturn('master');
+            ->willReturn('master')
+        ;
 
-        $this->assertEquals('#', $stub->getCommitLink());
+        $this->assertSame('#', $stub->getCommitLink());
 
-        $this->assertEquals('#', $stub->getBranchLink());
+        $this->assertSame('#', $stub->getBranchLink());
 
-        $this->assertEquals(null, $stub->getFileLinkTemplate());
+        $this->assertNull($stub->getFileLinkTemplate());
     }
 
     public function testGitHubBuildLinks(): void
@@ -225,36 +239,41 @@ class BuildTest extends TestCase
         $stub = $this->getStubBuilder(GithubBuild::class)
             ->setConstructorArgs([$configuration, $this->storeRegistry])
             ->onlyMethods(['getProject', 'getCommitId', 'getBranch', 'getTag'])
-            ->getStub();
+            ->getStub()
+        ;
 
         $stub->method('getProject')
-            ->willReturn($project);
+            ->willReturn($project)
+        ;
 
         $stub->method('getCommitId')
-            ->willReturn('abcdef');
+            ->willReturn('abcdef')
+        ;
 
         $stub->method('getBranch')
-            ->willReturn('master');
+            ->willReturn('master')
+        ;
 
         $stub->method('getTag')
-            ->willReturn('2.0.7');
+            ->willReturn('2.0.7')
+        ;
 
-        $this->assertEquals(
+        $this->assertSame(
             '//github.com/php-censor/php-censor/commit/abcdef',
             $stub->getCommitLink()
         );
 
-        $this->assertEquals(
+        $this->assertSame(
             '//github.com/php-censor/php-censor/tree/master',
             $stub->getBranchLink()
         );
 
-        $this->assertEquals(
+        $this->assertSame(
             '//github.com/php-censor/php-censor/blob/abcdef/{FILE}#L{LINE}-L{LINE_END}',
             $stub->getFileLinkTemplate()
         );
 
-        $this->assertEquals(
+        $this->assertSame(
             '//github.com/php-censor/php-censor/tree/2.0.7',
             $stub->getTagLink()
         );
@@ -272,28 +291,32 @@ class BuildTest extends TestCase
         $stub = $this->getStubBuilder(GitlabBuild::class)
             ->setConstructorArgs([$configuration, $this->storeRegistry])
             ->onlyMethods(['getProject', 'getCommitId', 'getBranch'])
-            ->getStub();
+            ->getStub()
+        ;
 
         $stub->method('getProject')
-            ->willReturn($project);
+            ->willReturn($project)
+        ;
 
         $stub->method('getCommitId')
-            ->willReturn('abcdef');
+            ->willReturn('abcdef')
+        ;
 
         $stub->method('getBranch')
-            ->willReturn('master');
+            ->willReturn('master')
+        ;
 
-        $this->assertEquals(
+        $this->assertSame(
             '//gitlab.com/php-censor/php-censor/commit/abcdef',
             $stub->getCommitLink()
         );
 
-        $this->assertEquals(
+        $this->assertSame(
             '//gitlab.com/php-censor/php-censor/tree/master',
             $stub->getBranchLink()
         );
 
-        $this->assertEquals(
+        $this->assertSame(
             '//gitlab.com/php-censor/php-censor/blob/abcdef/{FILE}#L{LINE}',
             $stub->getFileLinkTemplate()
         );
@@ -310,28 +333,32 @@ class BuildTest extends TestCase
         $stub = $this->getStubBuilder(GogsBuild::class)
             ->setConstructorArgs([$configuration, $this->storeRegistry])
             ->onlyMethods(['getProject', 'getCommitId', 'getBranch'])
-            ->getStub();
+            ->getStub()
+        ;
 
         $stub->method('getProject')
-            ->willReturn($project);
+            ->willReturn($project)
+        ;
 
         $stub->method('getCommitId')
-            ->willReturn('abcdef');
+            ->willReturn('abcdef')
+        ;
 
         $stub->method('getBranch')
-            ->willReturn('master');
+            ->willReturn('master')
+        ;
 
-        $this->assertEquals(
+        $this->assertSame(
             'https://gogs.repository/the-vendor/the-project/commit/abcdef',
             $stub->getCommitLink()
         );
 
-        $this->assertEquals(
+        $this->assertSame(
             'https://gogs.repository/the-vendor/the-project/src/master',
             $stub->getBranchLink()
         );
 
-        $this->assertEquals(
+        $this->assertSame(
             'https://gogs.repository/the-vendor/the-project/src/abcdef/{FILE}#L{LINE}',
             $stub->getFileLinkTemplate()
         );

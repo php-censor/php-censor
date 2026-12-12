@@ -1,13 +1,17 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PHPCensor\Helper\Xml;
 
+use Override;
 use php_user_filter;
 
+use function preg_replace;
+use function stream_bucket_append;
+use function stream_bucket_make_writeable;
+
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
 class Utf8CleanFilter extends php_user_filter
@@ -19,20 +23,19 @@ class Utf8CleanFilter extends php_user_filter
      * @param resource $out
      * @param int      $consumed
      * @param bool     $closing
-     *
      */
-    #[\Override]
+    #[Override]
     public function filter($in, $out, &$consumed, $closing): int
     {
-        while ($bucket = \stream_bucket_make_writeable($in)) {
+        while ($bucket = stream_bucket_make_writeable($in)) {
             // stream_bucket_make_writeable() returns a mutable bucket; Psalm's stub marks $data as readonly.
             /** @psalm-suppress InaccessibleProperty */
-            $bucket->data = \preg_replace(self::PATTERN, '', (string) $bucket->data);
-            $consumed     += $bucket->datalen;
+            $bucket->data = preg_replace(self::PATTERN, '', (string) $bucket->data);
+            $consumed += $bucket->datalen;
 
-            \stream_bucket_append($out, $bucket);
+            stream_bucket_append($out, $bucket);
         }
 
-        return PSFS_PASS_ON;
+        return \PSFS_PASS_ON;
     }
 }

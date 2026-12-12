@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'language_name' => 'Polski',
     'language' => 'Język',
@@ -35,7 +37,6 @@ PHP Censor',
     'login' => 'Login / Email Address',
     'password' => 'Hasło',
     'log_in' => 'Zaloguj się',
-
 
     // Top Nav
     'toggle_navigation' => 'Otwórz/zamknij nawigację',
@@ -91,7 +92,7 @@ od wybranego kodu źródłowego platformy hostingowej.',
     'gitlab' => 'GitLab',
     'git' => 'Git',
     'local' => 'Lokalna Ścieżka ',
-    'hg'    => 'Mercurial',
+    'hg' => 'Mercurial',
     'svn' => 'Subversion',
 
     'where_hosted' => 'Gdzie hostowany jest Twój projekt?',
@@ -150,7 +151,6 @@ Services</a> repozytoria Bitbucket.',
     'build_x_not_found' => 'Budowanie o ID %d nie istnieje.',
     'build_n' => 'Budowanie %d',
     'rebuild_now' => 'Przebuduj Teraz',
-
 
     'committed_by_x' => 'Commitowane przez %s',
     'commit_id_x' => 'Commit: %s',

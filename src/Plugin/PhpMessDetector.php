@@ -1,20 +1,30 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PHPCensor\Plugin;
 
 use Exception;
+use Override;
 use PHPCensor;
 use PHPCensor\Builder;
+use PHPCensor\Common\Exception\RuntimeException;
 use PHPCensor\Model\Build;
 use PHPCensor\Plugin;
 use PHPCensor\ZeroConfigPluginInterface;
-use PHPCensor\Common\Exception\RuntimeException;
+
+use function array_key_exists;
+use function count;
+use function implode;
+use function is_array;
+use function simplexml_load_string;
+use function sprintf;
+use function str_contains;
+use function str_replace;
+use function trim;
 
 /**
  * PHP Mess Detector Plugin - Allows PHP Mess Detector testing.
- *
- * @package    PHP Censor
- * @subpackage Application
  *
  * @author Dan Cryer <dan@block8.co.uk>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
@@ -29,6 +39,7 @@ class PhpMessDetector extends Plugin implements ZeroConfigPluginInterface
     /**
      * Array of PHPMD rules. Can be one of the builtins (codesize, unusedcode, naming, design, controversial)
      * or a filename (detected by checking for a / in it), either absolute or relative to the project root.
+     *
      * @var array
      */
     protected $rules = ['codesize', 'unusedcode', 'naming'];
@@ -37,15 +48,12 @@ class PhpMessDetector extends Plugin implements ZeroConfigPluginInterface
     /**
      * @return string
      */
-    #[\Override]
+    #[Override]
     public static function pluginName()
     {
         return 'php_mess_detector';
     }
 
-    /**
-     * {@inheritDoc}
-     */
     public function __construct(Builder $builder, Build $build, array $options = [])
     {
         parent::__construct($builder, $build, $options);
@@ -54,8 +62,8 @@ class PhpMessDetector extends Plugin implements ZeroConfigPluginInterface
             $this->allowedWarnings = -1;
         }
 
-        if (\array_key_exists('allowed_warnings', $options)) {
-            $this->allowedWarnings = (int)$options['allowed_warnings'];
+        if (array_key_exists('allowed_warnings', $options)) {
+            $this->allowedWarnings = (int) $options['allowed_warnings'];
         }
 
         $this->executable = $this->findBinary(['phpmd', 'phpmd.phar']);
@@ -65,10 +73,7 @@ class PhpMessDetector extends Plugin implements ZeroConfigPluginInterface
         }
     }
 
-    /**
-     * {@inheritDoc}
-     */
-    #[\Override]
+    #[Override]
     public static function canExecuteOnStage($stage, Build $build)
     {
         if (Build::STAGE_TEST === $stage) {
@@ -81,7 +86,7 @@ class PhpMessDetector extends Plugin implements ZeroConfigPluginInterface
     /**
      * Runs PHP Mess Detector in a specified directory.
      */
-    #[\Override]
+    #[Override]
     public function execute()
     {
         if (!$this->tryAndProcessRules()) {
@@ -92,8 +97,8 @@ class PhpMessDetector extends Plugin implements ZeroConfigPluginInterface
 
         $this->executePhpMd($phpmdBinaryPath);
 
-        $errorCount = $this->processReport(\trim($this->builder->getLastOutput()));
-        $this->build->storeMeta((self::pluginName() . '-warnings'), $errorCount);
+        $errorCount = $this->processReport(trim($this->builder->getLastOutput()));
+        $this->build->storeMeta(self::pluginName() . '-warnings', $errorCount);
 
         return $this->wasLastExecSuccessful($errorCount);
     }
@@ -101,9 +106,9 @@ class PhpMessDetector extends Plugin implements ZeroConfigPluginInterface
     /**
      * Override a default setting.
      */
-    protected function overrideSetting($options, $key)
+    protected function overrideSetting($options, $key): void
     {
-        if (isset($options[$key]) && \is_array($options[$key])) {
+        if (isset($options[$key]) && is_array($options[$key])) {
             $this->{$key} = $options[$key];
         }
     }
@@ -111,14 +116,13 @@ class PhpMessDetector extends Plugin implements ZeroConfigPluginInterface
     /**
      * Process PHPMD's XML output report.
      *
-     *
      * @return int
      *
      * @throws Exception
      */
     protected function processReport($xmlString)
     {
-        $xml = \simplexml_load_string((string) $xmlString);
+        $xml = simplexml_load_string((string) $xmlString);
 
         if (false === $xml) {
             $this->builder->log($xmlString);
@@ -129,20 +133,20 @@ class PhpMessDetector extends Plugin implements ZeroConfigPluginInterface
         $warnings = 0;
 
         foreach ($xml->file as $file) {
-            $fileName = (string)$file['name'];
-            $fileName = \str_replace($this->builder->buildPath, '', $fileName);
+            $fileName = (string) $file['name'];
+            $fileName = str_replace($this->builder->buildPath, '', $fileName);
 
             foreach ($file->violation as $violation) {
-                $warnings++;
+                ++$warnings;
 
                 $this->build->reportError(
                     $this->builder,
                     self::pluginName(),
-                    (string)$violation,
+                    (string) $violation,
                     PHPCensor\Model\BuildError::SEVERITY_HIGH,
                     $fileName,
-                    (int)$violation['beginline'],
-                    (int)$violation['endline']
+                    (int) $violation['beginline'],
+                    (int) $violation['endline']
                 );
             }
         }
@@ -152,18 +156,19 @@ class PhpMessDetector extends Plugin implements ZeroConfigPluginInterface
 
     /**
      * Try and process the rules parameter from .php-censor.yml.
+     *
      * @return bool
      */
     protected function tryAndProcessRules()
     {
-        if (!empty($this->rules) && !\is_array($this->rules)) {
+        if (!empty($this->rules) && !is_array($this->rules)) {
             $this->builder->logFailure('The "rules" option must be an array.');
 
             return false;
         }
 
         foreach ($this->rules as &$rule) {
-            if (\str_contains((string) $rule, '/')) {
+            if (str_contains((string) $rule, '/')) {
                 $rule = $this->builder->buildPath . $rule;
             }
         }
@@ -174,23 +179,23 @@ class PhpMessDetector extends Plugin implements ZeroConfigPluginInterface
     /**
      * Execute PHP Mess Detector.
      */
-    protected function executePhpMd($binaryPath)
+    protected function executePhpMd($binaryPath): void
     {
         $cmd = 'cd "%s" && ' . Builder::PHP_CLI_TAG . ' ' . $binaryPath . ' "%s" xml %s %s %s';
 
         $ignore = '';
-        if (\is_array($this->ignore) && \count($this->ignore) > 0) {
+        if (is_array($this->ignore) && count($this->ignore) > 0) {
             $ignoreArray = [];
             foreach ($this->ignore as $ignoreItem) {
-                $ignoreArray[] = /*$this->builder->buildPath .*/ $ignoreItem;
+                $ignoreArray[] = /* $this->builder->buildPath . */ $ignoreItem;
             }
 
-            $ignore = \sprintf(' --exclude "%s"', \implode(',', $ignoreArray));
+            $ignore = sprintf(' --exclude "%s"', implode(',', $ignoreArray));
         }
 
         $suffixes = '';
-        if (\is_array($this->suffixes) && \count($this->suffixes) > 0) {
-            $suffixes = ' --suffixes ' . \implode(',', $this->suffixes);
+        if (is_array($this->suffixes) && count($this->suffixes) > 0) {
+            $suffixes = ' --suffixes ' . implode(',', $this->suffixes);
         }
 
         if (!$this->build->isDebug()) {
@@ -202,7 +207,7 @@ class PhpMessDetector extends Plugin implements ZeroConfigPluginInterface
             $cmd,
             $this->builder->buildPath,
             $this->directory,
-            \implode(',', $this->rules),
+            implode(',', $this->rules),
             $ignore,
             $suffixes
         );

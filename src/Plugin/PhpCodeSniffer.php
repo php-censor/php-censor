@@ -1,21 +1,30 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PHPCensor\Plugin;
 
 use Exception;
-use PHPCensor;
+use Override;
 use PHPCensor\Builder;
+use PHPCensor\Common\Exception\RuntimeException;
 use PHPCensor\Model\Build;
 use PHPCensor\Model\BuildError;
 use PHPCensor\Plugin;
 use PHPCensor\ZeroConfigPluginInterface;
-use PHPCensor\Common\Exception\RuntimeException;
+
+use function count;
+use function file_exists;
+use function implode;
+use function is_array;
+use function is_int;
+use function json_decode;
+use function sprintf;
+use function str_replace;
+use function trim;
 
 /**
  * PHP Code Sniffer Plugin - Allows PHP Code Sniffer testing.
- *
- * @package    PHP Censor
- * @subpackage Application
  *
  * @author Dan Cryer <dan@block8.co.uk>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
@@ -70,15 +79,12 @@ class PhpCodeSniffer extends Plugin implements ZeroConfigPluginInterface
     /**
      * @return string
      */
-    #[\Override]
+    #[Override]
     public static function pluginName()
     {
         return 'php_code_sniffer';
     }
 
-    /**
-     * {@inheritDoc}
-     */
     public function __construct(Builder $builder, Build $build, array $options = [])
     {
         parent::__construct($builder, $build, $options);
@@ -87,14 +93,14 @@ class PhpCodeSniffer extends Plugin implements ZeroConfigPluginInterface
 
         if (isset($options['zero_config']) && $options['zero_config']) {
             $this->allowedWarnings = -1;
-            $this->allowedErrors   = -1;
+            $this->allowedErrors = -1;
         }
 
-        if (!empty($options['allowed_errors']) && \is_int($options['allowed_errors'])) {
+        if (!empty($options['allowed_errors']) && is_int($options['allowed_errors'])) {
             $this->allowedErrors = $options['allowed_errors'];
         }
 
-        if (!empty($options['allowed_warnings']) && \is_int($options['allowed_warnings'])) {
+        if (!empty($options['allowed_warnings']) && is_int($options['allowed_warnings'])) {
             $this->allowedWarnings = $options['allowed_warnings'];
         }
 
@@ -114,23 +120,20 @@ class PhpCodeSniffer extends Plugin implements ZeroConfigPluginInterface
             $this->standard = $options['standard'];
         }
 
-        if (isset($options['severity']) && \is_int($options['severity'])) {
+        if (isset($options['severity']) && is_int($options['severity'])) {
             $this->severity = $options['severity'];
         }
 
-        if (isset($options['error_severity']) && \is_int($options['error_severity'])) {
+        if (isset($options['error_severity']) && is_int($options['error_severity'])) {
             $this->errorSeverity = $options['error_severity'];
         }
 
-        if (isset($options['warning_severity']) && \is_int($options['warning_severity'])) {
+        if (isset($options['warning_severity']) && is_int($options['warning_severity'])) {
             $this->warningSeverity = $options['warning_severity'];
         }
     }
 
-    /**
-     * {@inheritDoc}
-     */
-    #[\Override]
+    #[Override]
     public static function canExecuteOnStage($stage, Build $build)
     {
         if (Build::STAGE_TEST === $stage) {
@@ -143,7 +146,7 @@ class PhpCodeSniffer extends Plugin implements ZeroConfigPluginInterface
     /**
      * Runs PHP Code Sniffer in a specified directory, to a specified standard.
      */
-    #[\Override]
+    #[Override]
     public function execute()
     {
         [$ignore, $standard, $suffixes, $severity, $errorSeverity, $warningSeverity] = $this->getFlags();
@@ -169,14 +172,14 @@ class PhpCodeSniffer extends Plugin implements ZeroConfigPluginInterface
             $warningSeverity
         );
 
-        $output                  = $this->builder->getLastOutput();
+        $output = $this->builder->getLastOutput();
         [$errors, $warnings] = $this->processReport($output);
 
         $this->builder->logExecOutput(true);
 
         $success = true;
-        $this->build->storeMeta((self::pluginName() . '-warnings'), $warnings);
-        $this->build->storeMeta((self::pluginName() . '-errors'), $errors);
+        $this->build->storeMeta(self::pluginName() . '-warnings', $warnings);
+        $this->build->storeMeta(self::pluginName() . '-errors', $errors);
 
         if (-1 !== $this->allowedWarnings && $warnings > $this->allowedWarnings) {
             $success = false;
@@ -191,25 +194,26 @@ class PhpCodeSniffer extends Plugin implements ZeroConfigPluginInterface
 
     /**
      * Process options and produce an arguments string for PHPCS.
+     *
      * @return array
      */
     protected function getFlags()
     {
         $ignore = '';
-        if (\count($this->ignore)) {
-            $ignore = \sprintf(' --ignore="%s"', \implode(',', $this->ignore));
+        if (count($this->ignore)) {
+            $ignore = sprintf(' --ignore="%s"', implode(',', $this->ignore));
         }
 
         $standardPath = $this->normalizePath($this->standard);
-        if (\file_exists($standardPath)) {
+        if (file_exists($standardPath)) {
             $standard = ' --standard=' . $standardPath;
         } else {
             $standard = ' --standard=' . $this->standard;
         }
 
         $suffixes = '';
-        if (\count($this->suffixes)) {
-            $suffixes = ' --extensions=' . \implode(',', $this->suffixes);
+        if (count($this->suffixes)) {
+            $suffixes = ' --extensions=' . implode(',', $this->suffixes);
         }
 
         $severity = '';
@@ -232,24 +236,26 @@ class PhpCodeSniffer extends Plugin implements ZeroConfigPluginInterface
 
     /**
      * Process the PHPCS output report.
+     *
      * @return array
+     *
      * @throws Exception
      */
     protected function processReport($output)
     {
-        $data = \json_decode(\trim((string) $output), true);
+        $data = json_decode(trim((string) $output), true);
 
-        if (!\is_array($data)) {
+        if (!is_array($data)) {
             $this->builder->log($output);
 
             throw new RuntimeException('Could not process the report generated by PHP Code Sniffer.');
         }
 
-        $errors   = $data['totals']['errors'];
+        $errors = $data['totals']['errors'];
         $warnings = $data['totals']['warnings'];
 
         foreach ($data['files'] as $fileName => $file) {
-            $fileName = \str_replace($this->builder->buildPath, '', (string) $fileName);
+            $fileName = str_replace($this->builder->buildPath, '', (string) $fileName);
 
             foreach ($file['messages'] as $message) {
                 $this->build->reportError(
@@ -258,7 +264,7 @@ class PhpCodeSniffer extends Plugin implements ZeroConfigPluginInterface
                     'PHPCS: ' . $message['message'],
                     'ERROR' === $message['type'] ? BuildError::SEVERITY_HIGH : BuildError::SEVERITY_LOW,
                     $fileName,
-                    (int)$message['line']
+                    (int) $message['line']
                 );
             }
         }

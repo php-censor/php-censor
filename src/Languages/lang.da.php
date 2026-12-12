@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'language_name' => 'Dansk',
     'language' => 'Sprog',
@@ -35,7 +37,6 @@ PHP Censor',
     'login' => 'Login / Email Address',
     'password' => 'Adgangskode',
     'log_in' => 'Log ind',
-
 
     // Top Nav
     'toggle_navigation' => 'Vis/skjul navigation',
@@ -90,7 +91,7 @@ i din foretrukne hosting-platform.',
     'gitlab' => 'GitLab',
     'git' => 'Git',
     'local' => 'Lokalt filsystem',
-    'hg'    => 'Mercurial',
+    'hg' => 'Mercurial',
 
     'where_hosted' => 'Hvor er dit projekt hosted?',
     'choose_github' => 'Vælg et GitHub-repository:',
@@ -148,7 +149,6 @@ Services</a> sektionen under dit Bitbucket-repository.',
     'build_x_not_found' => 'Build med ID %d findes ikke.',
     'build_n' => 'Build %d',
     'rebuild_now' => 'Gentag Build',
-
 
     'committed_by_x' => 'Committed af %s',
     'commit_id_x' => 'Commit: %s',

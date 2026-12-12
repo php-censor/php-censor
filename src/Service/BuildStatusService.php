@@ -7,12 +7,11 @@ namespace PHPCensor\Service;
 use Exception;
 use PHPCensor\Model\Build;
 use PHPCensor\Model\Project;
-use function GuzzleHttp\Psr7\str;
+
+use function defined;
+use function in_array;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dan Cryer <dan@block8.co.uk>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
@@ -31,12 +30,12 @@ class BuildStatusService
         private readonly string $branch,
         private readonly Project $project,
         private readonly ?Build $build = null,
-        bool $isParent = false
+        bool $isParent = false,
     ) {
         if ($this->build) {
             $this->loadParentBuild($isParent);
         }
-        if (\defined('APP_URL')) {
+        if (defined('APP_URL')) {
             $this->setUrl(APP_URL);
         }
     }
@@ -56,11 +55,11 @@ class BuildStatusService
      */
     protected function loadParentBuild(bool $isParent = true): void
     {
-        if ($isParent === false && !$this->isFinished()) {
+        if (false === $isParent && !$this->isFinished()) {
             $lastFinishedBuild = $this->project->getLatestBuild($this->branch, $this->finishedStatusIds);
 
             if ($lastFinishedBuild) {
-                $this->prevService = new BuildStatusService(
+                $this->prevService = new self(
                     $this->branch,
                     $this->project,
                     $lastFinishedBuild,
@@ -72,9 +71,10 @@ class BuildStatusService
 
     public function getActivity(): string
     {
-        if (\in_array($this->build->getStatus(), $this->finishedStatusIds, true)) {
+        if (in_array($this->build->getStatus(), $this->finishedStatusIds, true)) {
             return 'Sleeping';
-        } elseif ($this->build->getStatus() === Build::STATUS_PENDING) {
+        }
+        if (Build::STATUS_PENDING === $this->build->getStatus()) {
             return 'Pending';
         }
 
@@ -88,7 +88,7 @@ class BuildStatusService
 
     public function isFinished(): bool
     {
-        if (\in_array($this->build->getStatus(), $this->finishedStatusIds, true)) {
+        if (in_array($this->build->getStatus(), $this->finishedStatusIds, true)) {
             return true;
         }
 
@@ -99,7 +99,8 @@ class BuildStatusService
     {
         if ($this->isFinished()) {
             return $this->build;
-        } elseif ($this->prevService) {
+        }
+        if ($this->prevService) {
             return $this->prevService->getBuild();
         }
 
@@ -109,7 +110,7 @@ class BuildStatusService
     public function getLastBuildLabel(): string
     {
         if ($buildInfo = $this->getFinishedBuildInfo()) {
-            return (string)$buildInfo->getId();
+            return (string) $buildInfo->getId();
         }
 
         return '';
@@ -117,7 +118,7 @@ class BuildStatusService
 
     public function getLastBuildTime(): string
     {
-        $dateFormat = 'Y-m-d\\TH:i:sO';
+        $dateFormat = 'Y-m-d\TH:i:sO';
         if ($buildInfo = $this->getFinishedBuildInfo()) {
             return ($buildInfo->getFinishDate()) ? $buildInfo->getFinishDate()->format($dateFormat) : '';
         }
@@ -150,12 +151,12 @@ class BuildStatusService
         }
 
         return [
-            'name'            => $this->getName(),
-            'activity'        => $this->getActivity(),
-            'lastBuildLabel'  => $this->getLastBuildLabel(),
+            'name' => $this->getName(),
+            'activity' => $this->getActivity(),
+            'lastBuildLabel' => $this->getLastBuildLabel(),
             'lastBuildStatus' => $this->getLastBuildStatus(),
-            'lastBuildTime'   => $this->getLastBuildTime(),
-            'webUrl'          => $this->getBuildUrl(),
+            'lastBuildTime' => $this->getLastBuildTime(),
+            'webUrl' => $this->getBuildUrl(),
         ];
     }
 }

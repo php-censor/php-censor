@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace PHPCensor;
 
+use PHPCensor\Common\Application\ConfigurationInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use PHPCensor\Common\Application\ConfigurationInterface;
 use Symfony\Component\HttpFoundation\Session\Session;
 
+use function call_user_func_array;
+use function method_exists;
+
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dan Cryer <dan@block8.co.uk>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
@@ -22,7 +22,7 @@ abstract class Controller
         protected ConfigurationInterface $configuration,
         protected StoreRegistry $storeRegistry,
         protected Request $request,
-        protected Session $session
+        protected Session $session,
     ) {
     }
 
@@ -33,7 +33,7 @@ abstract class Controller
 
     public function hasAction(string $name): bool
     {
-        if (\method_exists($this, $name)) {
+        if (method_exists($this, $name)) {
             return true;
         }
 
@@ -46,7 +46,7 @@ abstract class Controller
      */
     public function handleAction(string $action, array $actionParams): Response|string|array
     {
-        $result = \call_user_func_array([$this, $action], $actionParams);
+        $result = call_user_func_array([$this, $action], $actionParams);
         if (!$result) {
             $result = '';
         }
@@ -57,9 +57,7 @@ abstract class Controller
     /**
      * Get a specific incoming request parameter.
      *
-     * @param mixed  $default Default return value (if key does not exist)
-     *
-     * @return mixed
+     * @param mixed $default Default return value (if key does not exist)
      */
     public function getParam(string $key, mixed $default = null)
     {

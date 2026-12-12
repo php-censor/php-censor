@@ -5,19 +5,28 @@ declare(strict_types=1);
 namespace Tests\PHPCensor\Service;
 
 use DateTime;
+use Override;
+use PHPCensor\Common\Application\ConfigurationInterface;
 use PHPCensor\DatabaseManager;
 use PHPCensor\Model\Build;
 use PHPCensor\Model\Project;
 use PHPCensor\Service\BuildStatusService;
 use PHPCensor\StoreRegistry;
+use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use PHPCensor\Common\Application\ConfigurationInterface;
+
+use function date_default_timezone_get;
+use function date_default_timezone_set;
 
 /**
  * Unit tests for the ProjectService class.
  *
  * @author Dan Cryer <dan@block8.co.uk>
+ *
+ * @internal
  */
+#[CoversNothing]
 class BuildStatusServiceTest extends TestCase
 {
     private const string BRANCH = 'master';
@@ -26,18 +35,20 @@ class BuildStatusServiceTest extends TestCase
     private string $timezone;
     private StoreRegistry $storeRegistry;
 
-    #[\Override]
+    #[Override]
     protected function setUp(): void
     {
-        $configuration   = $this->createStub(ConfigurationInterface::class);
+        $configuration = $this->createStub(ConfigurationInterface::class);
         $databaseManager = $this
             ->getStubBuilder(DatabaseManager::class)
             ->setConstructorArgs([$configuration])
-            ->getStub();
+            ->getStub()
+        ;
         $this->storeRegistry = $this
             ->getStubBuilder(StoreRegistry::class)
             ->setConstructorArgs([$databaseManager])
-            ->getStub();
+            ->getStub()
+        ;
 
         $project = new Project($this->storeRegistry);
         $project->setId(3);
@@ -45,53 +56,53 @@ class BuildStatusServiceTest extends TestCase
         $project->setTitle('Test');
 
         $this->project = $project;
-        $this->timezone = \date_default_timezone_get();
+        $this->timezone = date_default_timezone_get();
 
-        \date_default_timezone_set('UTC');
+        date_default_timezone_set('UTC');
     }
 
-    #[\Override]
+    #[Override]
     protected function tearDown(): void
     {
-        \date_default_timezone_set($this->timezone);
+        date_default_timezone_set($this->timezone);
     }
 
     protected function getBuild(int $configId, bool $setProject = true): ?Build
     {
         $config = [
             1 => [
-                'status'         => Build::STATUS_RUNNING,
-                'id'             => 77,
+                'status' => Build::STATUS_RUNNING,
+                'id' => 77,
                 'finishDateTime' => null,
-                'startedDate'    => '2014-10-25 21:20:02',
-                'previousBuild'  => null,
+                'startedDate' => '2014-10-25 21:20:02',
+                'previousBuild' => null,
             ],
             2 => [
-                'status'         => Build::STATUS_RUNNING,
-                'id'             => 78,
+                'status' => Build::STATUS_RUNNING,
+                'id' => 78,
                 'finishDateTime' => null,
-                'startedDate'    => '2014-10-25 21:20:02',
-                'previousBuild'  => 4,
+                'startedDate' => '2014-10-25 21:20:02',
+                'previousBuild' => 4,
             ],
             3 => [
-                'status'         => Build::STATUS_SUCCESS,
-                'id'             => 7,
+                'status' => Build::STATUS_SUCCESS,
+                'id' => 7,
                 'finishDateTime' => '2014-10-25 21:50:02',
-                'startedDate'    => '2014-10-25 21:20:02',
-                'previousBuild'  => null,
+                'startedDate' => '2014-10-25 21:20:02',
+                'previousBuild' => null,
             ],
             4 => [
-                'status'         => Build::STATUS_FAILED,
-                'id'             => 13,
+                'status' => Build::STATUS_FAILED,
+                'id' => 13,
                 'finishDateTime' => '2014-10-13 13:13:13',
-                'previousBuild'  => null,
+                'previousBuild' => null,
             ],
             5 => [
-                'status'         => Build::STATUS_PENDING,
-                'id'             => 1000,
+                'status' => Build::STATUS_PENDING,
+                'id' => 1000,
                 'finishDateTime' => '2014-12-25 21:12:21',
-                'previousBuild'  => 3,
-            ]
+                'previousBuild' => 3,
+            ],
         ];
 
         if (!isset($config[$configId])) {
@@ -124,13 +135,15 @@ class BuildStatusServiceTest extends TestCase
             ->getStubBuilder(Project::class)
             ->setConstructorArgs([$this->storeRegistry])
             ->onlyMethods(['getLatestBuild'])
-            ->getStub();
+            ->getStub()
+        ;
 
         $prevBuild = ($prevBuildId) ? $this->getBuild($prevBuildId, false) : null;
 
         $project
             ->method('getLatestBuild')
-            ->willReturn($prevBuild);
+            ->willReturn($prevBuild)
+        ;
 
         /* @var $project Project */
 
@@ -145,7 +158,7 @@ class BuildStatusServiceTest extends TestCase
         return $project;
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('finishedProvider')]
+    #[DataProvider('provideFinishedCases')]
     public function testFinished(int $buildConfigId, array $expectedResult): void
     {
         $build = $this->getBuild($buildConfigId);
@@ -153,65 +166,65 @@ class BuildStatusServiceTest extends TestCase
         $service = new BuildStatusService(self::BRANCH, $this->project, $build);
         $service->setUrl('http://php-censor.local/');
 
-        self::assertEquals($expectedResult, $service->toArray());
+        $this->assertSame($expectedResult, $service->toArray());
     }
 
-    public static function finishedProvider(): array
+    public static function provideFinishedCases(): iterable
     {
         return [
             'buildingStatus' => [
                 1,
                 [
-                    'name'            => 'Test / master',
-                    'activity'        => 'Building',
-                    'lastBuildLabel'  => '',
+                    'name' => 'Test / master',
+                    'activity' => 'Building',
+                    'lastBuildLabel' => '',
                     'lastBuildStatus' => '',
-                    'lastBuildTime'   => '',
-                    'webUrl'          => 'http://php-censor.local/build/view/77',
+                    'lastBuildTime' => '',
+                    'webUrl' => 'http://php-censor.local/build/view/77',
                 ],
             ],
             'buildingStatusWithPrev' => [
                 2,
                 [
-                    'name'            => 'Test / master',
-                    'activity'        => 'Building',
-                    'lastBuildLabel'  => 13,
+                    'name' => 'Test / master',
+                    'activity' => 'Building',
+                    'lastBuildLabel' => 13,
                     'lastBuildStatus' => 'Failure',
-                    'lastBuildTime'   => '2014-10-13T13:13:13+0000',
-                    'webUrl'          => 'http://php-censor.local/build/view/78',
+                    'lastBuildTime' => '2014-10-13T13:13:13+0000',
+                    'webUrl' => 'http://php-censor.local/build/view/78',
                 ],
             ],
             'successStatus' => [
                 3,
                 [
-                    'name'            => 'Test / master',
-                    'activity'        => 'Sleeping',
-                    'lastBuildLabel'  => 7,
+                    'name' => 'Test / master',
+                    'activity' => 'Sleeping',
+                    'lastBuildLabel' => 7,
                     'lastBuildStatus' => 'Success',
-                    'lastBuildTime'   => '2014-10-25T21:50:02+0000',
-                    'webUrl'          => 'http://php-censor.local/build/view/7',
+                    'lastBuildTime' => '2014-10-25T21:50:02+0000',
+                    'webUrl' => 'http://php-censor.local/build/view/7',
                 ],
             ],
             'failureStatus' => [
                 4,
                 [
-                    'name'            => 'Test / master',
-                    'activity'        => 'Sleeping',
-                    'lastBuildLabel'  => 13,
+                    'name' => 'Test / master',
+                    'activity' => 'Sleeping',
+                    'lastBuildLabel' => 13,
                     'lastBuildStatus' => 'Failure',
-                    'lastBuildTime'   => '2014-10-13T13:13:13+0000',
-                    'webUrl'          => 'http://php-censor.local/build/view/13',
+                    'lastBuildTime' => '2014-10-13T13:13:13+0000',
+                    'webUrl' => 'http://php-censor.local/build/view/13',
                 ],
             ],
             'pendingStatus' => [
                 5,
                 [
-                    'name'            => 'Test / master',
-                    'activity'        => 'Pending',
-                    'lastBuildLabel'  => 7,
+                    'name' => 'Test / master',
+                    'activity' => 'Pending',
+                    'lastBuildLabel' => 7,
                     'lastBuildStatus' => 'Success',
-                    'lastBuildTime'   => '2014-10-25T21:50:02+0000',
-                    'webUrl'          => 'http://php-censor.local/build/view/1000',
+                    'lastBuildTime' => '2014-10-25T21:50:02+0000',
+                    'webUrl' => 'http://php-censor.local/build/view/1000',
                 ],
             ],
             'pendingStatusWithoutBuild' => [

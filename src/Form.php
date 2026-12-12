@@ -4,16 +4,15 @@ declare(strict_types=1);
 
 namespace PHPCensor;
 
+use Override;
 use PHPCensor\Form\FieldSet;
+use Stringable;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dan Cryer <dan@block8.co.uk>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
-class Form extends FieldSet implements \Stringable
+class Form extends FieldSet implements Stringable
 {
     protected string $action = '';
 
@@ -39,7 +38,7 @@ class Form extends FieldSet implements \Stringable
         $this->method = $method;
     }
 
-    #[\Override]
+    #[Override]
     protected function onPreRender(View &$view): void
     {
         $view->action = $this->getAction();
@@ -48,7 +47,7 @@ class Form extends FieldSet implements \Stringable
         parent::onPreRender($view);
     }
 
-    #[\Override]
+    #[Override]
     public function __toString(): string
     {
         return $this->render();

@@ -9,9 +9,6 @@ use PHPCensor\Traits\Model\HasCreateDateTrait;
 use PHPCensor\Traits\Model\HasUserIdTrait;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
 class Secret extends Model
@@ -20,16 +17,16 @@ class Secret extends Model
     use HasUserIdTrait;
 
     protected array $data = [
-        'id'          => null,
-        'name'        => null,
-        'value'       => null,
+        'id' => null,
+        'name' => null,
+        'value' => null,
         'create_date' => null,
-        'user_id'     => null,
+        'user_id' => null,
     ];
 
     protected array $dataTypes = [
         'create_date' => 'datetime',
-        'user_id'     => 'integer',
+        'user_id' => 'integer',
     ];
 
     public function getName(): ?string

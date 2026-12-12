@@ -6,8 +6,15 @@ namespace Tests\PHPCensor;
 
 use PHPCensor\Common\Exception\RuntimeException;
 use PHPCensor\Form;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
+use function str_contains;
+
+/**
+ * @internal
+ */
+#[CoversNothing]
 class FormTest extends TestCase
 {
     public function testFormBasics(): void
@@ -16,8 +23,8 @@ class FormTest extends TestCase
         $f->setAction('/');
         $f->setMethod('POST');
 
-        self::assertTrue($f->getAction() === '/');
-        self::assertTrue($f->getMethod() === 'POST');
+        $this->assertTrue('/' === $f->getAction());
+        $this->assertTrue('POST' === $f->getMethod());
     }
 
     public function testElementBasics(): void
@@ -28,17 +35,17 @@ class FormTest extends TestCase
         $f->setClass('element-class');
         $f->setContainerClass('container-class');
 
-        self::assertTrue($f->getName() === 'element-name');
-        self::assertTrue($f->getId() === 'element-id');
-        self::assertTrue($f->getLabel() === 'element-label');
-        self::assertTrue($f->getClass() === 'element-class');
-        self::assertTrue($f->getContainerClass() === 'container-class');
+        $this->assertTrue('element-name' === $f->getName());
+        $this->assertTrue('element-id' === $f->getId());
+        $this->assertTrue('element-label' === $f->getLabel());
+        $this->assertTrue('element-class' === $f->getClass());
+        $this->assertTrue('container-class' === $f->getContainerClass());
 
         $output = $f->render();
 
-        self::assertTrue(\is_string($output));
-        self::assertTrue(!empty($output));
-        self::assertTrue(\str_contains($output, 'container-class'));
+        $this->assertIsString($output);
+        $this->assertTrue(!empty($output));
+        $this->assertTrue(str_contains($output, 'container-class'));
     }
 
     public function testInputBasics(): void
@@ -47,11 +54,11 @@ class FormTest extends TestCase
 
         $f->setValue('input-value');
         $f->setRequired(true);
-        $f->setValidator(fn($value) => $value === 'input-value');
+        $f->setValidator(static fn ($value) => 'input-value' === $value);
 
-        self::assertTrue($f->getValue() === 'input-value');
-        self::assertTrue($f->getRequired() === true);
-        self::assertTrue(\is_callable($f->getValidator()));
+        $this->assertTrue('input-value' === $f->getValue());
+        $this->assertTrue(true === $f->getRequired());
+        $this->assertIsCallable($f->getValidator());
     }
 
     public function testInputCreate(): void
@@ -62,9 +69,9 @@ class FormTest extends TestCase
             true
         );
 
-        self::assertEquals('input-name', $text->getName());
-        self::assertEquals('input-label', $text->getLabel());
-        self::assertTrue($text->getRequired());
+        $this->assertSame('input-name', $text->getName());
+        $this->assertSame('input-label', $text->getLabel());
+        $this->assertTrue($text->getRequired());
     }
 
     public function testInputValidation(): void
@@ -72,29 +79,29 @@ class FormTest extends TestCase
         $f = new Form\Element\Text();
         $f->setRequired(true);
 
-        self::assertFalse($f->validate());
+        $this->assertFalse($f->validate());
 
         $f->setRequired(false);
         $f->setPattern('input-value');
 
-        self::assertFalse($f->validate());
+        $this->assertFalse($f->validate());
 
         $f->setValue('input-value');
 
-        self::assertTrue($f->validate());
+        $this->assertTrue($f->validate());
 
-        $f->setValidator(function ($item): void {
-            if ($item !== 'input-value') {
+        $f->setValidator(static function ($item): void {
+            if ('input-value' !== $item) {
                 throw new RuntimeException('Invalid input value.');
             }
         });
 
-        self::assertTrue($f->validate());
+        $this->assertTrue($f->validate());
 
         $f->setValue('fail');
         $f->setPattern('');
 
-        self::assertFalse($f->validate());
+        $this->assertFalse($f->validate());
     }
 
     public function testInputValidationWithCustomError(): void
@@ -104,12 +111,12 @@ class FormTest extends TestCase
         $f->setValue('input-value');
         $f->setError('Error!');
 
-        self::assertFalse($f->validate());
+        $this->assertFalse($f->validate());
     }
 
     public function testFieldSetBasics(): void
     {
-        $f  = new Form\FieldSet();
+        $f = new Form\FieldSet();
         $f2 = new Form\FieldSet('group');
         $f3 = new Form\FieldSet();
 
@@ -126,87 +133,87 @@ class FormTest extends TestCase
         $f->addField($f2);
         $f->addField($f3);
 
-        self::assertFalse($f->validate());
+        $this->assertFalse($f->validate());
 
         $f->setValues(['group' => ['one' => 'ONE', 'two' => 'TWO'], 'three' => 'THREE']);
 
         $values = $f->getValues();
-        self::assertTrue(\is_array($values));
-        self::assertTrue(\array_key_exists('group', $values));
-        self::assertTrue(\array_key_exists('one', $values['group']));
-        self::assertTrue(\array_key_exists('three', $values));
-        self::assertTrue($values['group']['one'] === 'ONE');
-        self::assertTrue($values['group']['two'] === 'TWO');
-        self::assertTrue($values['three'] === 'THREE');
-        self::assertTrue($f->validate());
+        $this->assertIsArray($values);
+        $this->assertArrayHasKey('group', $values);
+        $this->assertArrayHasKey('one', $values['group']);
+        $this->assertArrayHasKey('three', $values);
+        $this->assertTrue('ONE' === $values['group']['one']);
+        $this->assertTrue('TWO' === $values['group']['two']);
+        $this->assertTrue('THREE' === $values['three']);
+        $this->assertTrue($f->validate());
 
         $html = $f->render();
-        self::assertTrue(\str_contains($html, 'one'));
-        self::assertTrue(\str_contains($html, 'two'));
+        $this->assertTrue(str_contains($html, 'one'));
+        $this->assertTrue(str_contains($html, 'two'));
 
         $children = $f->getChildren();
-        self::assertEquals(2, \count($children));
-        self::assertEquals($f2, $children[$f2->getName()]);
-        self::assertEquals($f3, $children[$f3->getName()]);
+        $this->assertCount(2, $children);
+        $this->assertSame($f2, $children[$f2->getName()]);
+        $this->assertSame($f3, $children[$f3->getName()]);
 
         $child = $f->getChild($f3->getName());
-        self::assertEquals($f3, $child);
+        $this->assertSame($f3, $child);
     }
 
     public function testElements(): void
     {
         $e = new Form\Element\Button();
-        self::assertTrue($e->validate());
-        self::assertTrue(\str_contains($e->render(), 'button'));
+        $this->assertTrue($e->validate());
+        $this->assertTrue(str_contains($e->render(), 'button'));
 
         $e = new Form\Element\Checkbox();
         $e->setCheckedValue('ten');
-        self::assertTrue($e->getCheckedValue() === 'ten');
-        self::assertTrue(\str_contains($e->render(), 'checkbox'));
-        self::assertTrue(!\str_contains($e->render(), 'checked'));
+        $this->assertTrue('ten' === $e->getCheckedValue());
+        $this->assertTrue(str_contains($e->render(), 'checkbox'));
+        $this->assertTrue(!str_contains($e->render(), 'checked'));
 
         $e->setValue(true);
-        self::assertTrue(\str_contains($e->render(), 'checked'));
+        $this->assertTrue(str_contains($e->render(), 'checked'));
 
         $e->setValue('ten');
-        self::assertTrue(\str_contains($e->render(), 'checked'));
+        $this->assertTrue(str_contains($e->render(), 'checked'));
 
         $e->setValue('fail');
-        self::assertTrue(!\str_contains($e->render(), 'checked'));
+        $this->assertTrue(!str_contains($e->render(), 'checked'));
 
         $e = new Form\Element\CheckboxGroup();
-        self::assertTrue(\str_contains($e->render(), 'group'));
+        $this->assertTrue(str_contains($e->render(), 'group'));
 
         $e = new Form\ControlGroup();
-        self::assertTrue(\str_contains($e->render(), 'group'));
+        $this->assertTrue(str_contains($e->render(), 'group'));
 
         $e = new Form\Element\Email();
-        self::assertTrue(\str_contains($e->render(), 'email'));
+        $this->assertTrue(str_contains($e->render(), 'email'));
 
         $e = new Form\Element\Select();
         $e->setOptions(['key' => 'Val']);
         $html = $e->render();
-        self::assertTrue(\str_contains($html, 'select'));
-        self::assertTrue(\str_contains($html, 'option'));
-        self::assertTrue(\str_contains($html, 'key'));
-        self::assertTrue(\str_contains($html, 'Val'));
+        $this->assertTrue(str_contains($html, 'select'));
+        $this->assertTrue(str_contains($html, 'option'));
+        $this->assertTrue(str_contains($html, 'key'));
+        $this->assertTrue(str_contains($html, 'Val'));
 
         $e = new Form\Element\Submit();
-        self::assertTrue($e->validate());
-        self::assertTrue(\str_contains($e->render(), 'submit'));
+        $this->assertTrue($e->validate());
+        $this->assertTrue(str_contains($e->render(), 'submit'));
 
         $e = new Form\Element\Text();
         $e->setValue('test');
-        self::assertTrue(\str_contains($e->render(), 'test'));
+        $this->assertTrue(str_contains($e->render(), 'test'));
 
         $e = new Form\Element\TextArea();
         $e->setRows(10);
-        self::assertTrue(\str_contains($e->render(), '10'));
+        $this->assertTrue(str_contains($e->render(), '10'));
 
         $e = new Form\Element\Url();
-        self::assertTrue(\str_contains($e->render(), 'url'));
+        $this->assertTrue(str_contains($e->render(), 'url'));
 
         $e = new Form\Element\Password();
-        self::assertTrue(\str_contains($e->render(), 'password'));
+        $this->assertTrue(str_contains($e->render(), 'password'));
     }
 }

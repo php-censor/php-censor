@@ -7,16 +7,20 @@ namespace PHPCensor\Logging;
 use Monolog\Handler\AbstractProcessingHandler;
 use Monolog\Level;
 use Monolog\LogRecord;
+use Override;
 use PHPCensor\Model\Build;
 use PHPCensor\Model\Secret;
 use PHPCensor\Store\BuildStore;
 use PHPCensor\Store\SecretStore;
 
+use function array_keys;
+use function sprintf;
+use function str_replace;
+use function time;
+use function trim;
+
 /**
  * Class BuildDBLogHandler writes the build log to the database.
- *
- * @package    PHP Censor
- * @subpackage Application
  *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
@@ -39,34 +43,34 @@ class BuildDBLogHandler extends AbstractProcessingHandler
         protected BuildStore $buildStore,
         protected Build $build,
         int|string|Level $level = Level::Info,
-        bool $bubble = true
+        bool $bubble = true,
     ) {
         parent::__construct($level, $bubble);
 
         // We want to add to any existing saved log information.
-        $this->logValue = (string)$build->getLog();
+        $this->logValue = (string) $build->getLog();
     }
 
-    #[\Override]
+    #[Override]
     public function __destruct()
     {
         $this->flushData();
     }
 
     /**
-     * Flush buffered data
+     * Flush buffered data.
      */
     protected function flushData(): void
     {
         $this->build->setLog($this->logValue);
         $this->buildStore->save($this->build);
 
-        $this->flushTimestamp = \time();
+        $this->flushTimestamp = time();
     }
 
     private function sanitize(string $message): string
     {
-        return \str_replace([
+        return str_replace([
             '\/',
             '//',
             $this->build->getBuildPath(),
@@ -86,28 +90,28 @@ class BuildDBLogHandler extends AbstractProcessingHandler
         /** @var Secret $secret */
         foreach ($secrets['items'] as $secret) {
             $value = $secret->getValue();
-            $name  = '%' . \sprintf('SECRET:%s', $secret->getName()) . '%';
-            if (\trim($value)) {
+            $name = '%' . sprintf('SECRET:%s', $secret->getName()) . '%';
+            if (trim($value)) {
                 $replace[$name] = $secret->getValue();
             }
         }
 
-        return \str_replace($replace, \array_keys($replace), $message);
+        return str_replace($replace, array_keys($replace), $message);
     }
 
     /**
      * Write a log entry to the build log.
      */
-    #[\Override]
+    #[Override]
     protected function write(LogRecord $record): void
     {
         $this->logValue .= $this->sanitize(
             $this->sanitizeSecrets(
                 $record->message
             )
-        ) . PHP_EOL;
+        ) . \PHP_EOL;
 
-        if ($this->flushTimestamp < (\time() - $this->flushDelay)) {
+        if ($this->flushTimestamp < (time() - $this->flushDelay)) {
             $this->flushData();
         }
     }

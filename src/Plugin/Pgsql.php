@@ -1,18 +1,23 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PHPCensor\Plugin;
 
-use Exception;
+use Override;
 use PDO;
 use PHPCensor\Builder;
 use PHPCensor\Model\Build;
 use PHPCensor\Plugin;
+use Throwable;
+
+use function array_key_exists;
+use function array_merge;
+use function is_array;
+use function sprintf;
 
 /**
  * PgSQL Plugin - Provides access to a PgSQL database.
- *
- * @package    PHP Censor
- * @subpackage Application
  *
  * @author Dan Cryer <dan@block8.co.uk>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
@@ -57,15 +62,12 @@ class Pgsql extends Plugin
     /**
      * @return string
      */
-    #[\Override]
+    #[Override]
     public static function pluginName()
     {
         return 'pgsql';
     }
 
-    /**
-     * {@inheritDoc}
-     */
     public function __construct(Builder $builder, Build $build, array $options = [])
     {
         parent::__construct($builder, $build, $options);
@@ -77,14 +79,14 @@ class Pgsql extends Plugin
         }
 
         if (!empty($buildSettings['pgsql']['port'])) {
-            $this->port = (int)$this->builder->interpolate($buildSettings['pgsql']['port'], true);
+            $this->port = (int) $this->builder->interpolate($buildSettings['pgsql']['port'], true);
         }
 
         if (!empty($buildSettings['pgsql']['dbname'])) {
             $this->dbName = $this->builder->interpolate($buildSettings['pgsql']['dbname'], true);
         }
 
-        if (!empty($buildSettings['pgsql']['options']) && \is_array($buildSettings['pgsql']['options'])) {
+        if (!empty($buildSettings['pgsql']['options']) && is_array($buildSettings['pgsql']['options'])) {
             $this->pdoOptions = $buildSettings['pgsql']['options'];
         }
 
@@ -92,11 +94,11 @@ class Pgsql extends Plugin
             $this->user = $this->builder->interpolate($buildSettings['pgsql']['user'], true);
         }
 
-        if (\array_key_exists('password', $buildSettings['pgsql'])) {
+        if (array_key_exists('password', $buildSettings['pgsql'])) {
             $this->password = $this->builder->interpolate($buildSettings['pgsql']['password'], true);
         }
 
-        if (!empty($this->options['queries']) && \is_array($this->options['queries'])) {
+        if (!empty($this->options['queries']) && is_array($this->options['queries'])) {
             foreach ($this->options['queries'] as $query) {
                 $this->queries[] = $this->builder->interpolate($query, true);
             }
@@ -105,18 +107,19 @@ class Pgsql extends Plugin
 
     /**
      * Connects to PgSQL and runs a specified set of queries.
+     *
      * @return bool
      *
      * @psalm-suppress TaintedInput
      */
-    #[\Override]
+    #[Override]
     public function execute()
     {
         try {
-            $pdoOptions = \array_merge([
-                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION
+            $pdoOptions = array_merge([
+                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             ], $this->pdoOptions);
-            $dsn     = \sprintf('pgsql:host=%s;port=%s', $this->host, $this->port);
+            $dsn = sprintf('pgsql:host=%s;port=%s', $this->host, $this->port);
 
             if (null !== $this->dbName) {
                 $dsn .= ';dbname=' . $this->dbName;
@@ -127,7 +130,7 @@ class Pgsql extends Plugin
             foreach ($this->queries as $query) {
                 $pdo->query($query);
             }
-        } catch (\Throwable $ex) {
+        } catch (Throwable $ex) {
             $this->builder->logFailure($ex->getMessage());
 
             return false;

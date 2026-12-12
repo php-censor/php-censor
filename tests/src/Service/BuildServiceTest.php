@@ -6,6 +6,7 @@ namespace Tests\PHPCensor\Service;
 
 use DateTime;
 use Exception;
+use Override;
 use PHPCensor\BuildFactory;
 use PHPCensor\Common\Application\ConfigurationInterface;
 use PHPCensor\DatabaseManager;
@@ -16,60 +17,77 @@ use PHPCensor\Store\BuildStore;
 use PHPCensor\Store\EnvironmentStore;
 use PHPCensor\Store\ProjectStore;
 use PHPCensor\StoreRegistry;
+use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Yaml\Exception\ParseException;
+
+use function file_exists;
+use function file_put_contents;
+use function unlink;
 
 /**
  * Unit tests for the ProjectService class.
  *
  * @author Dan Cryer <dan@block8.co.uk>
+ *
+ * @internal
  */
+#[CoversNothing]
 class BuildServiceTest extends TestCase
 {
     private BuildService $testedService;
     private BuildStore $buildStore;
     /**
-     * @var ConfigurationInterface&\PHPUnit\Framework\MockObject\Stub
+     * @var ConfigurationInterface&Stub
      */
-    private \PHPUnit\Framework\MockObject\Stub $configuration;
+    private Stub $configuration;
     private DatabaseManager $databaseManager;
     private StoreRegistry $storeRegistry;
     private EnvironmentStore $environmentStore;
     private BuildFactory $buildFactory;
 
-    #[\Override]
+    #[Override]
     protected function setUp(): void
     {
-        $this->configuration   = $this->createStub(ConfigurationInterface::class);
+        $this->configuration = $this->createStub(ConfigurationInterface::class);
         $this->databaseManager = $this
             ->getStubBuilder(DatabaseManager::class)
             ->setConstructorArgs([$this->configuration])
-            ->getStub();
+            ->getStub()
+        ;
         $this->storeRegistry = $this
             ->getStubBuilder(StoreRegistry::class)
             ->setConstructorArgs([$this->databaseManager])
-            ->getStub();
+            ->getStub()
+        ;
         $this->buildStore = $this
             ->getStubBuilder(BuildStore::class)
             ->setConstructorArgs([$this->databaseManager, $this->storeRegistry])
-            ->getStub();
+            ->getStub()
+        ;
         $this->buildStore
             ->method('save')
-            ->willReturnArgument(0);
+            ->willReturnArgument(0)
+        ;
 
         $this->environmentStore = $this
             ->getStubBuilder(EnvironmentStore::class)
             ->setConstructorArgs([$this->databaseManager, $this->storeRegistry])
-            ->getStub();
+            ->getStub()
+        ;
         $this->environmentStore
             ->method('getByProjectId')
-            ->willReturn(['items' => [], 'count' => 0]);
+            ->willReturn(['items' => [], 'count' => 0])
+        ;
 
         $projectStore = $this
             ->getStubBuilder(ProjectStore::class)
             ->setConstructorArgs([$this->databaseManager, $this->storeRegistry])
-            ->getStub();
+            ->getStub()
+        ;
 
         $this->buildFactory = new BuildFactory(
             $this->configuration,
@@ -85,17 +103,19 @@ class BuildServiceTest extends TestCase
         );
     }
 
-    public function testExecute_CreateBasicBuild(): void
+    public function testExecuteCreateBasicBuild(): void
     {
         $project = $this
             ->getStubBuilder(Project::class)
             ->setConstructorArgs([$this->storeRegistry])
             ->onlyMethods(['getEnvironmentStore'])
-            ->getStub();
+            ->getStub()
+        ;
 
         $project
             ->method('getEnvironmentStore')
-            ->willReturn($this->environmentStore);
+            ->willReturn($this->environmentStore)
+        ;
 
         $project->setType('github');
         $project->setDefaultBranch('master');
@@ -103,21 +123,21 @@ class BuildServiceTest extends TestCase
 
         $returnValue = $this->testedService->createBuild($project, null);
 
-        self::assertEquals(101, $returnValue->getProjectId());
-        self::assertEquals(Build::STATUS_PENDING, $returnValue->getStatus());
-        self::assertNull($returnValue->getStartDate());
-        self::assertNull($returnValue->getFinishDate());
-        self::assertNull($returnValue->getLog());
-        self::assertEquals(null, $returnValue->getCommitMessage());
-        self::assertNull($returnValue->getCommitterEmail());
-        self::assertEquals(['branches' => []], $returnValue->getExtra());
-        self::assertEquals('master', $returnValue->getBranch());
-        self::assertInstanceOf('DateTime', $returnValue->getCreateDate());
-        self::assertEquals('', $returnValue->getCommitId());
-        self::assertEquals(Build::SOURCE_UNKNOWN, $returnValue->getSource());
+        $this->assertSame(101, $returnValue->getProjectId());
+        $this->assertSame(Build::STATUS_PENDING, $returnValue->getStatus());
+        $this->assertNull($returnValue->getStartDate());
+        $this->assertNull($returnValue->getFinishDate());
+        $this->assertNull($returnValue->getLog());
+        $this->assertNull($returnValue->getCommitMessage());
+        $this->assertNull($returnValue->getCommitterEmail());
+        $this->assertSame(['branches' => []], $returnValue->getExtra());
+        $this->assertSame('master', $returnValue->getBranch());
+        $this->assertInstanceOf('DateTime', $returnValue->getCreateDate());
+        $this->assertSame('', $returnValue->getCommitId());
+        $this->assertSame(Build::SOURCE_UNKNOWN, $returnValue->getSource());
     }
 
-    public function testExecute_CreateBuildWithOptions(): void
+    public function testExecuteCreateBuildWithOptions(): void
     {
         $returnValue = $this->testedService->createBuild(
             $this->createProjectForCommitterTest(),
@@ -129,25 +149,14 @@ class BuildServiceTest extends TestCase
             'test'
         );
 
-        self::assertEquals('testbranch', $returnValue->getBranch());
-        self::assertEquals('123', $returnValue->getCommitId());
-        self::assertEquals('test', $returnValue->getCommitMessage());
-        self::assertEquals('test@example.com', $returnValue->getCommitterEmail());
+        $this->assertSame('testbranch', $returnValue->getBranch());
+        $this->assertSame('123', $returnValue->getCommitId());
+        $this->assertSame('test', $returnValue->getCommitMessage());
+        $this->assertSame('test@example.com', $returnValue->getCommitterEmail());
     }
 
-    public static function invalidCommitterEmailProvider(): array
-    {
-        return [
-            'html img onerror' => ['<img src=x onerror=alert(1)>'],
-            'script tag'       => ['<script>alert(1)</script>@example.com'],
-            'email with html'  => ['test@example.com<svg onload=alert(1)>'],
-            'not an email'     => ['John Doe'],
-            'whitespace'       => ['   '],
-        ];
-    }
-
-    #[\PHPUnit\Framework\Attributes\DataProvider('invalidCommitterEmailProvider')]
-    public function testExecute_CreateBuildWithInvalidCommitterEmail(string $committerEmail): void
+    #[DataProvider('provideExecuteCreateBuildWithInvalidCommitterEmailCases')]
+    public function testExecuteCreateBuildWithInvalidCommitterEmail(string $committerEmail): void
     {
         $returnValue = $this->testedService->createBuild(
             $this->createProjectForCommitterTest(),
@@ -159,10 +168,21 @@ class BuildServiceTest extends TestCase
             'test'
         );
 
-        self::assertNull($returnValue->getCommitterEmail());
-        self::assertEquals('testbranch', $returnValue->getBranch());
-        self::assertEquals('123', $returnValue->getCommitId());
-        self::assertEquals('test', $returnValue->getCommitMessage());
+        $this->assertNull($returnValue->getCommitterEmail());
+        $this->assertSame('testbranch', $returnValue->getBranch());
+        $this->assertSame('123', $returnValue->getCommitId());
+        $this->assertSame('test', $returnValue->getCommitMessage());
+    }
+
+    public static function provideExecuteCreateBuildWithInvalidCommitterEmailCases(): iterable
+    {
+        return [
+            'html img onerror' => ['<img src=x onerror=alert(1)>'],
+            'script tag' => ['<script>alert(1)</script>@example.com'],
+            'email with html' => ['test@example.com<svg onload=alert(1)>'],
+            'not an email' => ['John Doe'],
+            'whitespace' => ['   '],
+        ];
     }
 
     private function createProjectForCommitterTest(): Project
@@ -171,11 +191,13 @@ class BuildServiceTest extends TestCase
             ->getStubBuilder(Project::class)
             ->setConstructorArgs([$this->storeRegistry])
             ->onlyMethods(['getEnvironmentStore'])
-            ->getStub();
+            ->getStub()
+        ;
 
         $project
             ->method('getEnvironmentStore')
-            ->willReturn($this->environmentStore);
+            ->willReturn($this->environmentStore)
+        ;
 
         $project->setType('hg');
         $project->setId(101);
@@ -183,17 +205,19 @@ class BuildServiceTest extends TestCase
         return $project;
     }
 
-    public function testExecute_CreateBuildWithExtra(): void
+    public function testExecuteCreateBuildWithExtra(): void
     {
         $project = $this
             ->getStubBuilder(Project::class)
             ->setConstructorArgs([$this->storeRegistry])
             ->onlyMethods(['getEnvironmentStore'])
-            ->getStub();
+            ->getStub()
+        ;
 
         $project
             ->method('getEnvironmentStore')
-            ->willReturn($this->environmentStore);
+            ->willReturn($this->environmentStore)
+        ;
 
         $project->setType('bitbucket');
         $project->setDefaultBranch('master');
@@ -212,13 +236,13 @@ class BuildServiceTest extends TestCase
             ['item1' => 1001]
         );
 
-        self::assertEquals(1001, $returnValue->getExtra('item1'));
+        $this->assertSame(1001, $returnValue->getExtra('item1'));
     }
 
     /**
      * @throws Exception
      */
-    public function testExecute_CreateDuplicateBuild(): void
+    public function testExecuteCreateDuplicateBuild(): void
     {
         $build = new Build($this->storeRegistry);
         $build->setId(1);
@@ -236,37 +260,40 @@ class BuildServiceTest extends TestCase
 
         $returnValue = $this->testedService->createDuplicateBuild($build, Build::SOURCE_MANUAL_REBUILD_CONSOLE);
 
-        self::assertNotEquals($build->getId(), $returnValue->getId());
-        self::assertEquals($build->getProjectId(), $returnValue->getProjectId());
-        self::assertEquals($build->getCommitId(), $returnValue->getCommitId());
-        self::assertNotEquals($build->getStatus(), $returnValue->getStatus());
-        self::assertEquals(Build::STATUS_PENDING, $returnValue->getStatus());
-        self::assertNull($returnValue->getLog());
-        self::assertEquals($build->getBranch(), $returnValue->getBranch());
-        self::assertNotEquals($build->getCreateDate(), $returnValue->getCreateDate());
-        self::assertNull($returnValue->getStartDate());
-        self::assertNull($returnValue->getFinishDate());
-        self::assertEquals('test', $returnValue->getCommitMessage());
-        self::assertEquals('test@example.com', $returnValue->getCommitterEmail());
-        self::assertEquals($build->getExtra('item1'), $returnValue->getExtra('item1'));
-        self::assertEquals(Build::SOURCE_MANUAL_REBUILD_CONSOLE, $returnValue->getSource());
-        self::assertEquals($build->getId(), $returnValue->getParentId());
+        $this->assertNotSame($build->getId(), $returnValue->getId());
+        $this->assertSame($build->getProjectId(), $returnValue->getProjectId());
+        $this->assertSame($build->getCommitId(), $returnValue->getCommitId());
+        $this->assertNotSame($build->getStatus(), $returnValue->getStatus());
+        $this->assertSame(Build::STATUS_PENDING, $returnValue->getStatus());
+        $this->assertNull($returnValue->getLog());
+        $this->assertSame($build->getBranch(), $returnValue->getBranch());
+        $this->assertNotSame($build->getCreateDate(), $returnValue->getCreateDate());
+        $this->assertNull($returnValue->getStartDate());
+        $this->assertNull($returnValue->getFinishDate());
+        $this->assertSame('test', $returnValue->getCommitMessage());
+        $this->assertSame('test@example.com', $returnValue->getCommitterEmail());
+        $this->assertSame($build->getExtra('item1'), $returnValue->getExtra('item1'));
+        $this->assertSame(Build::SOURCE_MANUAL_REBUILD_CONSOLE, $returnValue->getSource());
+        $this->assertSame($build->getId(), $returnValue->getParentId());
     }
 
-    public function testExecute_DeleteBuild(): void
+    public function testExecuteDeleteBuild(): void
     {
         $store = $this
             ->getMockBuilder(BuildStore::class)
             ->setConstructorArgs([$this->databaseManager, $this->storeRegistry])
-            ->getMock();
+            ->getMock()
+        ;
         $store->expects($this->once())
             ->method('delete')
-            ->willReturn(true);
+            ->willReturn(true)
+        ;
 
         $projectStore = $this
             ->getStubBuilder(ProjectStore::class)
             ->setConstructorArgs([$this->databaseManager, $this->storeRegistry])
-            ->getStub();
+            ->getStub()
+        ;
 
         $service = new BuildService(
             $this->configuration,
@@ -277,20 +304,20 @@ class BuildServiceTest extends TestCase
         );
         $build = new Build($this->storeRegistry);
 
-        self::assertEquals(false, $service->deleteBuild($build));
+        $this->assertFalse($service->deleteBuild($build));
 
         $build->setId(22);
-        self::assertEquals(true, $service->deleteBuild($build));
+        $this->assertTrue($service->deleteBuild($build));
     }
 
     public function testCreatePeriodicalBuildsWithInvalidConfigLogsError(): void
     {
         $configPath = APP_DIR . 'periodical.yml';
-        if (\file_exists($configPath)) {
-            self::markTestSkipped('"app/periodical.yml" already exists.');
+        if (file_exists($configPath)) {
+            $this->markTestSkipped('"app/periodical.yml" already exists.');
         }
 
-        \file_put_contents($configPath, "projects: [invalid\n");
+        file_put_contents($configPath, "projects: [invalid\n");
 
         try {
             $logger = $this->createMock(LoggerInterface::class);
@@ -300,13 +327,14 @@ class BuildServiceTest extends TestCase
                 ->with(
                     $this->stringContains('Invalid periodical builds config'),
                     $this->callback(
-                        fn (array $context): bool => ($context['exception'] ?? null) instanceof ParseException
+                        static fn (array $context): bool => ($context['exception'] ?? null) instanceof ParseException
                     )
-                );
+                )
+            ;
 
             $this->testedService->createPeriodicalBuilds($logger);
         } finally {
-            \unlink($configPath);
+            unlink($configPath);
         }
     }
 }

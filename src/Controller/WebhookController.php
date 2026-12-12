@@ -4,17 +4,18 @@ declare(strict_types=1);
 
 namespace PHPCensor\Controller;
 
+use DateTime;
 use Exception;
 use GuzzleHttp\Client;
+use Override;
 use PHPCensor\BuildFactory;
-use PHPCensor\Controller;
-use PHPCensor\Exception\HttpException\ForbiddenException;
-use PHPCensor\Exception\HttpException\NotFoundException;
 use PHPCensor\Common\Exception\InvalidArgumentException;
 use PHPCensor\Common\Exception\RuntimeException;
+use PHPCensor\Controller;
+use PHPCensor\Exception\HttpException;
+use PHPCensor\Exception\HttpException\ForbiddenException;
+use PHPCensor\Exception\HttpException\NotFoundException;
 use PHPCensor\Helper\Lang;
-use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\HttpFoundation\Response;
 use PHPCensor\Model\Build;
 use PHPCensor\Model\Build\BitbucketBuild;
 use PHPCensor\Model\Build\BitbucketServerBuild;
@@ -26,11 +27,32 @@ use PHPCensor\Store\BuildStore;
 use PHPCensor\Store\EnvironmentStore;
 use PHPCensor\Store\ProjectStore;
 use PHPCensor\Store\WebhookRequestStore;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Response;
+use Throwable;
+
+use function array_diff;
+use function array_key_exists;
+use function array_merge;
+use function array_search;
+use function array_unique;
+use function end;
+use function file_get_contents;
+use function implode;
+use function in_array;
+use function is_array;
+use function json_decode;
+use function json_encode;
+use function parse_url;
+use function sprintf;
+use function str_contains;
+use function str_replace;
+use function str_starts_with;
+use function strpos;
+use function substr;
+use function trim;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dan Cryer <dan@block8.co.uk>
  * @author Sami Tikka <stikka@iki.fi>
  * @author Alex Russell <alex@clevercherry.com>
@@ -54,11 +76,11 @@ class WebhookController extends Controller
     /**
      * Initialise the controller, set up stores and services.
      */
-    #[\Override]
+    #[Override]
     public function init(): void
     {
-        $this->buildStore          = $this->storeRegistry->get('Build');
-        $this->projectStore        = $this->storeRegistry->get('Project');
+        $this->buildStore = $this->storeRegistry->get('Build');
+        $this->projectStore = $this->storeRegistry->get('Project');
         $this->webhookRequestStore = $this->storeRegistry->get('WebhookRequest');
 
         $this->buildFactory = new BuildFactory(
@@ -74,13 +96,13 @@ class WebhookController extends Controller
             $this->projectStore
         );
 
-        $this->logRequests = (bool)$this->configuration->get('php-censor.webhook.log_requests', false);
+        $this->logRequests = (bool) $this->configuration->get('php-censor.webhook.log_requests', false);
     }
 
     /**
      * Handle the action, Ensuring to return a JsonResponse.
      */
-    #[\Override]
+    #[Override]
     public function handleAction(string $action, array $actionParams): Response
     {
         $response = new JsonResponse();
@@ -91,7 +113,7 @@ class WebhookController extends Controller
                 unset($data['responseCode']);
             }
             $response->setData($data);
-        } catch (\Throwable $ex) {
+        } catch (Throwable $ex) {
             $response->setStatusCode(500);
             $response->setData(['status' => 'failed', 'error' => $ex->getMessage()]);
         }
@@ -106,7 +128,7 @@ class WebhookController extends Controller
      *
      * @throws NotFoundException
      * @throws RuntimeException
-     * @throws \PHPCensor\Exception\HttpException
+     * @throws HttpException
      */
     protected function createBuild(
         int $source,
@@ -117,7 +139,7 @@ class WebhookController extends Controller
         string $committer,
         string $commitMessage,
         ?array $extra = null,
-        ?string $environment = null
+        ?string $environment = null,
     ): array {
         if ($project->getArchived()) {
             throw new NotFoundException(Lang::get('project_x_not_found', $project->getId()));
@@ -127,20 +149,20 @@ class WebhookController extends Controller
         $builds = $this->buildStore->getByProjectAndCommit($project->getId(), $commitId);
 
         $ignoreEnvironments = [];
-        $ignoreTags         = [];
+        $ignoreTags = [];
         if ($builds['count']) {
             foreach ($builds['items'] as $build) {
-                /** @var Build $build */
+                /* @var Build $build */
                 $ignoreEnvironments[$build->getId()] = $build->getEnvironmentId();
-                $ignoreTags[$build->getId()]         = $build->getTag();
+                $ignoreTags[$build->getId()] = $build->getTag();
             }
         }
 
         // Check if this branch is to be built.
         if ($project->getDefaultBranchOnly() && ($branch !== $project->getDefaultBranch())) {
             return [
-                'status'  => 'ignored',
-                'message' => 'The branch is not a branch by default. Build is allowed only for the branch by default.'
+                'status' => 'ignored',
+                'message' => 'The branch is not a branch by default. Build is allowed only for the branch by default.',
             ];
         }
 
@@ -149,12 +171,12 @@ class WebhookController extends Controller
             $createdBuilds = [];
 
             /** @var EnvironmentStore $environmentStore */
-            $environmentStore  = $this->storeRegistry->get('Environment');
+            $environmentStore = $this->storeRegistry->get('Environment');
             $environmentObject = $environmentStore->getByNameAndProjectId($environment, $project->getId());
             if ($environment && $environmentObject) {
                 if (
-                    !\in_array($environmentObject->getId(), $ignoreEnvironments, true) ||
-                    ($tag && !\in_array($tag, $ignoreTags, true))
+                    !in_array($environmentObject->getId(), $ignoreEnvironments, true)
+                    || ($tag && !in_array($tag, $ignoreTags, true))
                 ) {
                     // If not, create a new build job for it:
                     $build = $this->buildService->createBuild(
@@ -171,128 +193,126 @@ class WebhookController extends Controller
                     );
 
                     $createdBuilds[] = [
-                        'id'          => $build->getID(),
+                        'id' => $build->getID(),
                         'environment' => $environmentObject->getId(),
                     ];
                 } else {
-                    $duplicates[] = \array_search($environmentObject->getId(), $ignoreEnvironments, true);
+                    $duplicates[] = array_search($environmentObject->getId(), $ignoreEnvironments, true);
                 }
 
                 if (!empty($createdBuilds)) {
                     if (empty($duplicates)) {
                         return ['status' => 'ok', 'builds' => $createdBuilds];
-                    } else {
-                        return [
-                            'status'  => 'ok',
-                            'builds'  => $createdBuilds,
-                            'message' => \sprintf(
-                                'For this commit some builds already exists (%s)',
-                                \implode(', ', $duplicates)
-                            )
-                        ];
                     }
-                } else {
+
                     return [
-                        'status'  => 'ignored',
-                        'message' => \sprintf(
-                            'For this commit already created builds (%s)',
-                            \implode(', ', $duplicates)
-                        )
+                        'status' => 'ok',
+                        'builds' => $createdBuilds,
+                        'message' => sprintf(
+                            'For this commit some builds already exists (%s)',
+                            implode(', ', $duplicates)
+                        ),
                     ];
                 }
-            } else {
-                $environmentIds = $project->getEnvironmentsNamesByBranch($branch);
-                // use base branch from project
-                if (!empty($environmentIds)) {
-                    $duplicates = [];
-                    foreach ($environmentIds as $environmentId) {
-                        if (
-                            !\in_array($environmentId, $ignoreEnvironments, true) ||
-                            ($tag && !\in_array($tag, $ignoreTags, true))
-                        ) {
-                            // If not, create a new build job for it:
-                            $build = $this->buildService->createBuild(
-                                $project,
-                                $environmentId,
-                                $commitId,
-                                $project->getDefaultBranch(),
-                                $tag,
-                                $committer,
-                                $commitMessage,
-                                $source,
-                                null,
-                                $extra
-                            );
 
-                            $createdBuilds[] = [
-                                'id'          => $build->getID(),
-                                'environment' => $environmentId,
-                            ];
-                        } else {
-                            $duplicates[] = \array_search($environmentId, $ignoreEnvironments, true);
-                        }
-                    }
-
-                    if (!empty($createdBuilds)) {
-                        if (empty($duplicates)) {
-                            return ['status' => 'ok', 'builds' => $createdBuilds];
-                        } else {
-                            return [
-                                'status'  => 'ok',
-                                'builds'  => $createdBuilds,
-                                'message' => \sprintf(
-                                    'For this commit some builds already exists (%s)',
-                                    \implode(', ', $duplicates)
-                                )
-                            ];
-                        }
-                    } else {
-                        return [
-                            'status'  => 'ignored',
-                            'message' => \sprintf(
-                                'For this commit already created builds (%s)',
-                                \implode(', ', $duplicates)
-                            )
-                        ];
-                    }
-                } else {
-                    return ['status' => 'ignored', 'message' => 'Branch not assigned to any environment'];
-                }
-            }
-        } else {
-            $environmentId = null;
-            if (!\in_array($environmentId, $ignoreEnvironments, true) ||
-                ($tag && !\in_array($tag, $ignoreTags, true))) {
-                $build = $this->buildService->createBuild(
-                    $project,
-                    null,
-                    $commitId,
-                    $branch,
-                    $tag,
-                    $committer,
-                    $commitMessage,
-                    $source,
-                    null,
-                    $extra
-                );
-
-                return ['status' => 'ok', 'buildID' => $build->getID()];
-            } else {
                 return [
-                    'status'  => 'ignored',
-                    'message' => \sprintf(
-                        'Duplicate of build #%d',
-                        \array_search($environmentId, $ignoreEnvironments, true)
+                    'status' => 'ignored',
+                    'message' => sprintf(
+                        'For this commit already created builds (%s)',
+                        implode(', ', $duplicates)
                     ),
                 ];
             }
+            $environmentIds = $project->getEnvironmentsNamesByBranch($branch);
+            // use base branch from project
+            if (!empty($environmentIds)) {
+                $duplicates = [];
+                foreach ($environmentIds as $environmentId) {
+                    if (
+                        !in_array($environmentId, $ignoreEnvironments, true)
+                        || ($tag && !in_array($tag, $ignoreTags, true))
+                    ) {
+                        // If not, create a new build job for it:
+                        $build = $this->buildService->createBuild(
+                            $project,
+                            $environmentId,
+                            $commitId,
+                            $project->getDefaultBranch(),
+                            $tag,
+                            $committer,
+                            $commitMessage,
+                            $source,
+                            null,
+                            $extra
+                        );
+
+                        $createdBuilds[] = [
+                            'id' => $build->getID(),
+                            'environment' => $environmentId,
+                        ];
+                    } else {
+                        $duplicates[] = array_search($environmentId, $ignoreEnvironments, true);
+                    }
+                }
+
+                if (!empty($createdBuilds)) {
+                    if (empty($duplicates)) {
+                        return ['status' => 'ok', 'builds' => $createdBuilds];
+                    }
+
+                    return [
+                        'status' => 'ok',
+                        'builds' => $createdBuilds,
+                        'message' => sprintf(
+                            'For this commit some builds already exists (%s)',
+                            implode(', ', $duplicates)
+                        ),
+                    ];
+                }
+
+                return [
+                    'status' => 'ignored',
+                    'message' => sprintf(
+                        'For this commit already created builds (%s)',
+                        implode(', ', $duplicates)
+                    ),
+                ];
+            }
+
+            return ['status' => 'ignored', 'message' => 'Branch not assigned to any environment'];
         }
+        $environmentId = null;
+        if (!in_array($environmentId, $ignoreEnvironments, true)
+            || ($tag && !in_array($tag, $ignoreTags, true))) {
+            $build = $this->buildService->createBuild(
+                $project,
+                null,
+                $commitId,
+                $branch,
+                $tag,
+                $committer,
+                $commitMessage,
+                $source,
+                null,
+                $extra
+            );
+
+            return ['status' => 'ok', 'buildID' => $build->getID()];
+        }
+
+        return [
+            'status' => 'ignored',
+            'message' => sprintf(
+                'Duplicate of build #%d',
+                array_search($environmentId, $ignoreEnvironments, true)
+            ),
+        ];
     }
 
     /**
      * Fetch a project and check its type.
      *
-     * @throws Exception If the project does not exist or is not of the expected type.
+     * @throws Exception if the project does not exist or is not of the expected type
      */
     protected function fetchProject(int $projectId, array $expectedType): Project
     {
@@ -303,7 +323,7 @@ class WebhookController extends Controller
         /** @var Project $project */
         $project = $this->projectStore->getById($projectId);
 
-        if (!\in_array($project->getType(), $expectedType, true)) {
+        if (!in_array($project->getType(), $expectedType, true)) {
             throw new NotFoundException('Wrong project type: ' . $project->getType());
         }
 
@@ -313,7 +333,7 @@ class WebhookController extends Controller
     protected function logWebhookRequest(
         int $projectId,
         string $webhookType,
-        string $payload
+        string $payload,
     ): void {
         try {
             if ($this->logRequests) {
@@ -322,16 +342,16 @@ class WebhookController extends Controller
                 $webhookRequest->setProjectId($projectId);
                 $webhookRequest->setWebhookType($webhookType);
                 $webhookRequest->setPayload($payload);
-                $webhookRequest->setCreateDate(new \DateTime());
+                $webhookRequest->setCreateDate(new DateTime());
 
                 $this->webhookRequestStore->save($webhookRequest);
             }
-        } catch (\Throwable) {
+        } catch (Throwable) {
         }
     }
 
     /**
-     * Called by POSTing to /webhook/git/<project_id>?branch=<branch>&commit=<commit>
+     * Called by POSTing to /webhook/git/<project_id>?branch=<branch>&commit=<commit>.
      *
      * @throws Exception
      */
@@ -344,13 +364,13 @@ class WebhookController extends Controller
         ]);
 
         $payload = [
-            'branch'         => $this->getParam('branch', $project->getDefaultBranch()),
-            'environment'    => $this->getParam('environment'),
-            'commit'         => (string)$this->getParam('commit', ''),
-            'commit_message' => (string)$this->getParam('message', ''),
-            'committer'      => (string)$this->getParam('committer', ''),
+            'branch' => $this->getParam('branch', $project->getDefaultBranch()),
+            'environment' => $this->getParam('environment'),
+            'commit' => (string) $this->getParam('commit', ''),
+            'commit_message' => (string) $this->getParam('message', ''),
+            'committer' => (string) $this->getParam('committer', ''),
         ];
-        $payloadJson = \json_encode($payload);
+        $payloadJson = json_encode($payload);
 
         $this->logWebhookRequest(
             $project->getId(),
@@ -372,7 +392,7 @@ class WebhookController extends Controller
     }
 
     /**
-     * Called by POSTing to /webhook/hg/<project_id>?branch=<branch>&commit=<commit>
+     * Called by POSTing to /webhook/hg/<project_id>?branch=<branch>&commit=<commit>.
      *
      * @throws Exception
      */
@@ -384,13 +404,13 @@ class WebhookController extends Controller
         ]);
 
         $payload = [
-            'branch'         => $this->getParam('branch', $project->getDefaultBranch()),
-            'environment'    => $this->getParam('environment'),
-            'commit'         => (string)$this->getParam('commit', ''),
-            'commit_message' => (string)$this->getParam('message', ''),
-            'committer'      => (string)$this->getParam('committer', ''),
+            'branch' => $this->getParam('branch', $project->getDefaultBranch()),
+            'environment' => $this->getParam('environment'),
+            'commit' => (string) $this->getParam('commit', ''),
+            'commit_message' => (string) $this->getParam('message', ''),
+            'committer' => (string) $this->getParam('committer', ''),
         ];
-        $payloadJson = \json_encode($payload);
+        $payloadJson = json_encode($payload);
 
         $this->logWebhookRequest(
             $project->getId(),
@@ -412,7 +432,7 @@ class WebhookController extends Controller
     }
 
     /**
-     * Called by POSTing to /webhook/svn/<project_id>?branch=<branch>&commit=<commit>
+     * Called by POSTing to /webhook/svn/<project_id>?branch=<branch>&commit=<commit>.
      *
      * @author Sylvain Lévesque <slevesque@gezere.com>
      *
@@ -421,17 +441,17 @@ class WebhookController extends Controller
     public function svn(int $projectId): array
     {
         $project = $this->fetchProject($projectId, [
-            Project::TYPE_SVN
+            Project::TYPE_SVN,
         ]);
 
         $payload = [
-            'branch'         => $this->getParam('branch', $project->getDefaultBranch()),
-            'environment'    => $this->getParam('environment'),
-            'commit'         => (string)$this->getParam('commit', ''),
-            'commit_message' => (string)$this->getParam('message', ''),
-            'committer'      => (string)$this->getParam('committer', ''),
+            'branch' => $this->getParam('branch', $project->getDefaultBranch()),
+            'environment' => $this->getParam('environment'),
+            'commit' => (string) $this->getParam('commit', ''),
+            'commit_message' => (string) $this->getParam('message', ''),
+            'committer' => (string) $this->getParam('committer', ''),
         ];
-        $payloadJson = \json_encode($payload);
+        $payloadJson = json_encode($payload);
 
         $this->logWebhookRequest(
             $project->getId(),
@@ -475,11 +495,11 @@ class WebhookController extends Controller
                 $payloadJson
             );
 
-            return $this->bitbucketService(\json_decode((string) $payloadJson, true), $project);
+            return $this->bitbucketService(json_decode((string) $payloadJson, true), $project);
         }
 
-        $payloadJson = \file_get_contents("php://input");
-        $payload     = \json_decode($payloadJson, true);
+        $payloadJson = file_get_contents('php://input');
+        $payload = json_decode($payloadJson, true);
 
         if ($payloadJson) {
             $this->logWebhookRequest(
@@ -507,7 +527,7 @@ class WebhookController extends Controller
         // Invalid event from bitbucket
         return [
             'status' => 'failed',
-            'commits' => []
+            'commits' => [],
         ];
     }
 
@@ -517,15 +537,15 @@ class WebhookController extends Controller
     protected function bitbucketCommitRequest(Project $project, array $payload): array
     {
         $results = [];
-        $status  = 'failed';
+        $status = 'failed';
         foreach ($payload['push']['changes'] as $commit) {
             if (!empty($commit['new'])) {
                 try {
                     $email = $commit['new']['target']['author']['raw'];
-                    if (\str_contains((string) $email, '>')) {
+                    if (str_contains((string) $email, '>')) {
                         // In order not to lose email if it is RAW, w/o "<>" symbols
-                        $email = \substr((string) $email, 0, \strpos((string) $email, '>'));
-                        $email = \substr($email, \strpos($email, '<') + 1);
+                        $email = substr((string) $email, 0, strpos((string) $email, '>'));
+                        $email = substr($email, strpos($email, '<') + 1);
                     }
 
                     $results[$commit['new']['target']['hash']] = $this->createBuild(
@@ -538,7 +558,7 @@ class WebhookController extends Controller
                         $commit['new']['target']['message']
                     );
                     $status = 'ok';
-                } catch (\Throwable $ex) {
+                } catch (Throwable $ex) {
                     $results[$commit['new']['target']['hash']] = ['status' => 'failed', 'error' => $ex->getMessage()];
                 }
             }
@@ -554,19 +574,19 @@ class WebhookController extends Controller
      */
     protected function bitbucketPullRequest(Project $project, array $payload): array
     {
-        $triggerType = \trim((string) $_SERVER['HTTP_X_EVENT_KEY']);
+        $triggerType = trim((string) $_SERVER['HTTP_X_EVENT_KEY']);
 
-        if (!\array_key_exists(
+        if (!array_key_exists(
             $triggerType,
             BitbucketBuild::$pullrequestTriggersToSources
         )) {
             return [
-                'status'  => 'ignored',
-                'message' => 'Trigger type "' . $triggerType . '" is not supported.'
+                'status' => 'ignored',
+                'message' => 'Trigger type "' . $triggerType . '" is not supported.',
             ];
         }
 
-        $username    = $this->configuration->get('php-censor.bitbucket.username');
+        $username = $this->configuration->get('php-censor.bitbucket.username');
         $appPassword = $this->configuration->get('php-censor.bitbucket.app_password');
 
         if (empty($username) || empty($appPassword)) {
@@ -575,9 +595,9 @@ class WebhookController extends Controller
 
         $commitsUrl = $payload['pullrequest']['links']['commits']['href'];
 
-        $parsedUrl = \parse_url($commitsUrl);
+        $parsedUrl = parse_url($commitsUrl);
         if (
-            !\is_array($parsedUrl)
+            !is_array($parsedUrl)
             || ($parsedUrl['scheme'] ?? '') !== 'https'
             || ($parsedUrl['host'] ?? '') !== 'api.bitbucket.org'
         ) {
@@ -598,31 +618,31 @@ class WebhookController extends Controller
         }
 
         $results = [];
-        $status  = 'failed';
-        $commits = \json_decode((string)$commitsResponse->getBody(), true)['values'];
+        $status = 'failed';
+        $commits = json_decode((string) $commitsResponse->getBody(), true)['values'];
         foreach ($commits as $commit) {
             // Skip all but the current HEAD commit ID:
             $id = $commit['hash'];
-            if (!\str_starts_with((string) $id, (string) $payload['pullrequest']['source']['commit']['hash'])) {
+            if (!str_starts_with((string) $id, (string) $payload['pullrequest']['source']['commit']['hash'])) {
                 $results[$id] = ['status' => 'ignored', 'message' => 'not branch head'];
 
                 continue;
             }
 
             try {
-                $branch    = $payload['pullrequest']['destination']['branch']['name'];
+                $branch = $payload['pullrequest']['destination']['branch']['name'];
                 $committer = $commit['author']['raw'];
-                if (\str_contains((string) $committer, '>')) {
+                if (str_contains((string) $committer, '>')) {
                     // In order not to lose email if it is RAW, w/o "<>" symbols
-                    $committer = \substr((string) $committer, 0, \strpos((string) $committer, '>'));
-                    $committer = \substr($committer, \strpos($committer, '<') + 1);
+                    $committer = substr((string) $committer, 0, strpos((string) $committer, '>'));
+                    $committer = substr($committer, strpos($committer, '<') + 1);
                 }
-                $message   = $commit['message'];
+                $message = $commit['message'];
 
                 $extra = [
                     'pull_request_number' => $payload['pullrequest']['id'],
-                    'remote_branch'       => $payload['pullrequest']['source']['branch']['name'],
-                    'remote_reference'    => $payload['pullrequest']['source']['repository']['full_name'],
+                    'remote_branch' => $payload['pullrequest']['source']['branch']['name'],
+                    'remote_reference' => $payload['pullrequest']['source']['repository']['full_name'],
                 ];
 
                 $results[$id] = $this->createBuild(
@@ -636,7 +656,7 @@ class WebhookController extends Controller
                     $extra
                 );
                 $status = 'ok';
-            } catch (\Throwable $ex) {
+            } catch (Throwable $ex) {
                 $results[$id] = ['status' => 'failed', 'error' => $ex->getMessage()];
             }
         }
@@ -651,28 +671,28 @@ class WebhookController extends Controller
      */
     protected function bitbucketSvrPullRequest(Project $project, array $payload): array
     {
-        $triggerType = \trim((string) $_SERVER['HTTP_X_EVENT_KEY']);
+        $triggerType = trim((string) $_SERVER['HTTP_X_EVENT_KEY']);
 
-        if (!\array_key_exists(
+        if (!array_key_exists(
             $triggerType,
             BitbucketServerBuild::$pullrequestTriggersToSources
         )) {
             return [
-                'status'  => 'ignored',
-                'message' => 'Trigger type "' . $triggerType . '" is not supported.'
+                'status' => 'ignored',
+                'message' => 'Trigger type "' . $triggerType . '" is not supported.',
             ];
         }
 
         try {
-            $branch    = $payload['pullRequest']['toRef']['displayId'];
+            $branch = $payload['pullRequest']['toRef']['displayId'];
             $committer = $payload['pullRequest']['author']['user']['emailAddress'];
-            $message   = $payload['pullRequest']['description'];
-            $id        = $payload['pullRequest']['fromRef']['latestCommit'];
+            $message = $payload['pullRequest']['description'];
+            $id = $payload['pullRequest']['fromRef']['latestCommit'];
 
             $extra = [
                 'pull_request_number' => $payload['pullRequest']['id'],
-                'remote_branch'       => $payload['pullrequest']['fromRef']['displayId'],
-                'remote_reference'    => $payload['pullrequest']['fromRef']['repository']['project']['name'],
+                'remote_branch' => $payload['pullrequest']['fromRef']['displayId'],
+                'remote_reference' => $payload['pullrequest']['fromRef']['repository']['project']['name'],
             ];
 
             $results = [];
@@ -688,7 +708,7 @@ class WebhookController extends Controller
                 $extra
             );
             $status = 'ok';
-        } catch (\Throwable $ex) {
+        } catch (Throwable $ex) {
             $results[$id] = ['status' => 'failed', 'error' => $ex->getMessage()];
         }
 
@@ -701,12 +721,12 @@ class WebhookController extends Controller
     protected function bitbucketService(array $payload, Project $project): array
     {
         $results = [];
-        $status  = 'failed';
+        $status = 'failed';
         foreach ($payload['commits'] as $commit) {
             try {
                 $email = $commit['raw_author'];
-                $email = \substr((string) $email, 0, \strpos((string) $email, '>'));
-                $email = \substr($email, \strpos($email, '<') + 1);
+                $email = substr((string) $email, 0, strpos((string) $email, '>'));
+                $email = substr($email, strpos($email, '<') + 1);
 
                 $results[$commit['raw_node']] = $this->createBuild(
                     Build::SOURCE_WEBHOOK_PUSH,
@@ -718,7 +738,7 @@ class WebhookController extends Controller
                     $commit['message']
                 );
                 $status = 'ok';
-            } catch (\Throwable $ex) {
+            } catch (Throwable $ex) {
                 $results[$commit['raw_node']] = ['status' => 'failed', 'error' => $ex->getMessage()];
             }
         }
@@ -738,7 +758,7 @@ class WebhookController extends Controller
 
         switch ($_SERVER['CONTENT_TYPE']) {
             case 'application/json':
-                $payloadJson = \file_get_contents('php://input');
+                $payloadJson = file_get_contents('php://input');
 
                 break;
             case 'application/x-www-form-urlencoded':
@@ -747,9 +767,9 @@ class WebhookController extends Controller
                 break;
             default:
                 return [
-                    'status'       => 'failed',
-                    'error'        => 'Content type not supported.',
-                    'responseCode' => 401
+                    'status' => 'failed',
+                    'error' => 'Content type not supported.',
+                    'responseCode' => 401,
                 ];
         }
 
@@ -761,15 +781,15 @@ class WebhookController extends Controller
             );
         }
 
-        $payload = \json_decode((string) $payloadJson, true);
+        $payload = json_decode((string) $payloadJson, true);
 
         // Handle Pull Request webhooks:
-        if (\array_key_exists('pull_request', $payload)) {
+        if (array_key_exists('pull_request', $payload)) {
             return $this->githubPullRequest($project, $payload);
         }
 
         // Handle Push (and Tag) webhooks:
-        if (\array_key_exists('head_commit', $payload)) {
+        if (array_key_exists('head_commit', $payload)) {
             return $this->githubCommitRequest($project, $payload);
         }
 
@@ -782,16 +802,16 @@ class WebhookController extends Controller
     protected function githubCommitRequest(Project $project, array $payload): array
     {
         // Github sends a payload when you close a pull request with a non-existent commit. We don't want this.
-        if (\array_key_exists('after', $payload) &&
-            $payload['after'] === '0000000000000000000000000000000000000000') {
+        if (array_key_exists('after', $payload)
+            && '0000000000000000000000000000000000000000' === $payload['after']) {
             return ['status' => 'ignored'];
         }
 
         if (isset($payload['head_commit']) && $payload['head_commit']) {
-            $isTag   = (\str_starts_with((string) $payload['ref'], 'refs/tags/')) ? true : false;
-            $commit  = $payload['head_commit'];
+            $isTag = (str_starts_with((string) $payload['ref'], 'refs/tags/')) ? true : false;
+            $commit = $payload['head_commit'];
             $results = [];
-            $status  = 'failed';
+            $status = 'failed';
 
             if (!$commit['distinct']) {
                 $results[$commit['id']] = ['status' => 'ignored'];
@@ -799,11 +819,11 @@ class WebhookController extends Controller
                 try {
                     $tag = null;
                     if ($isTag) {
-                        $tag       = \str_replace('refs/tags/', '', (string) $payload['ref']);
-                        $branch    = \str_replace('refs/heads/', '', (string) $payload['base_ref']);
+                        $tag = str_replace('refs/tags/', '', (string) $payload['ref']);
+                        $branch = str_replace('refs/heads/', '', (string) $payload['base_ref']);
                         $committer = $payload['pusher']['email'];
                     } else {
-                        $branch    = \str_replace('refs/heads/', '', (string) $payload['ref']);
+                        $branch = str_replace('refs/heads/', '', (string) $payload['ref']);
                         $committer = $commit['committer']['email'];
                     }
 
@@ -818,7 +838,7 @@ class WebhookController extends Controller
                     );
 
                     $status = 'ok';
-                } catch (\Throwable $ex) {
+                } catch (Throwable $ex) {
                     $results[$commit['id']] = ['status' => 'failed', 'error' => $ex->getMessage()];
                 }
             }
@@ -836,20 +856,20 @@ class WebhookController extends Controller
      */
     protected function githubPullRequest(Project $project, array $payload): array
     {
-        $triggerType = \trim((string) $payload['action']);
+        $triggerType = trim((string) $payload['action']);
 
-        if (!\array_key_exists(
+        if (!array_key_exists(
             $triggerType,
             GithubBuild::$pullrequestTriggersToSources
         )) {
             return [
-                'status'  => 'ignored',
-                'message' => 'Trigger type "' . $triggerType . '" is not supported.'
+                'status' => 'ignored',
+                'message' => 'Trigger type "' . $triggerType . '" is not supported.',
             ];
         }
 
         $headers = [];
-        $token   = $this->configuration->get('php-censor.github.token');
+        $token = $this->configuration->get('php-censor.github.token');
 
         if (!empty($token)) {
             $headers['Authorization'] = 'token ' . $token;
@@ -857,28 +877,28 @@ class WebhookController extends Controller
 
         $url = $payload['pull_request']['commits_url'];
 
-        $parsedUrl = \parse_url($url);
+        $parsedUrl = parse_url($url);
         if (
-            !\is_array($parsedUrl)
+            !is_array($parsedUrl)
             || ($parsedUrl['scheme'] ?? '') !== 'https'
             || ($parsedUrl['host'] ?? '') !== 'api.github.com'
         ) {
             throw new ForbiddenException('Invalid commits URL: host must be api.github.com over HTTPS.');
         }
 
-        //for large pull requests, allow grabbing more then the default number of commits
+        // for large pull requests, allow grabbing more then the default number of commits
         $customPerPage = $this->configuration->get('php-censor.github.per_page');
-        $params        = [];
+        $params = [];
         if ($customPerPage) {
             $params['per_page'] = $customPerPage;
         }
 
-        $client   = new Client();
+        $client = new Client();
         // The commits URL is validated above to be https://api.github.com; Psalm cannot follow that check.
         /** @psalm-suppress TaintedInput */
         $response = $client->get($url, [
             'headers' => $headers,
-            'query'   => $params,
+            'query' => $params,
         ]);
         $status = $response->getStatusCode();
 
@@ -888,8 +908,8 @@ class WebhookController extends Controller
         }
 
         $results = [];
-        $status  = 'failed';
-        $commits = \json_decode((string)$response->getBody(), true);
+        $status = 'failed';
+        $commits = json_decode((string) $response->getBody(), true);
         foreach ($commits as $commit) {
             // Skip all but the current HEAD commit ID:
             $id = $commit['sha'];
@@ -900,14 +920,14 @@ class WebhookController extends Controller
             }
 
             try {
-                $branch    = \str_replace('refs/heads/', '', (string) $payload['pull_request']['base']['ref']);
+                $branch = str_replace('refs/heads/', '', (string) $payload['pull_request']['base']['ref']);
                 $committer = $commit['commit']['author']['email'];
-                $message   = $commit['commit']['message'];
+                $message = $commit['commit']['message'];
 
                 $extra = [
                     'pull_request_number' => $payload['number'],
-                    'remote_branch'       => $payload['pull_request']['head']['ref'],
-                    'remote_reference'    => $payload['pull_request']['head']['repo']['full_name'],
+                    'remote_branch' => $payload['pull_request']['head']['ref'],
+                    'remote_reference' => $payload['pull_request']['head']['repo']['full_name'],
                 ];
 
                 $results[$id] = $this->createBuild(
@@ -921,7 +941,7 @@ class WebhookController extends Controller
                     $extra
                 );
                 $status = 'ok';
-            } catch (\Throwable $ex) {
+            } catch (Throwable $ex) {
                 $results[$id] = ['status' => 'failed', 'error' => $ex->getMessage()];
             }
         }
@@ -941,7 +961,7 @@ class WebhookController extends Controller
             Project::TYPE_GIT,
         ]);
 
-        $payloadJson = \file_get_contents("php://input");
+        $payloadJson = file_get_contents('php://input');
 
         if ($payloadJson) {
             $this->logWebhookRequest(
@@ -951,14 +971,14 @@ class WebhookController extends Controller
             );
         }
 
-        $payload = \json_decode($payloadJson, true);
+        $payload = json_decode($payloadJson, true);
 
         // build on merge request events
-        if (isset($payload['object_kind']) && $payload['object_kind'] === 'merge_request') {
+        if (isset($payload['object_kind']) && 'merge_request' === $payload['object_kind']) {
             $attributes = $payload['object_attributes'];
-            if ($attributes['state'] === 'opened' || $attributes['state'] === 'reopened') {
-                $branch    = $attributes['source_branch'];
-                $commit    = $attributes['last_commit'];
+            if ('opened' === $attributes['state'] || 'reopened' === $attributes['state']) {
+                $branch = $attributes['source_branch'];
+                $commit = $attributes['last_commit'];
                 $committer = $commit['author']['email'];
 
                 return $this->createBuild(
@@ -974,16 +994,16 @@ class WebhookController extends Controller
         }
 
         // build on push events
-        if (isset($payload['commits']) && \is_array($payload['commits'])) {
+        if (isset($payload['commits']) && is_array($payload['commits'])) {
             // If we have a list of commits, then add them all as builds to be tested:
 
             $results = [];
-            $status  = 'failed';
+            $status = 'failed';
 
-            $commit = \end($payload['commits']);
+            $commit = end($payload['commits']);
             try {
-                $branch                 = \str_replace('refs/heads/', '', (string) $payload['ref']);
-                $committer              = $commit['author']['email'];
+                $branch = str_replace('refs/heads/', '', (string) $payload['ref']);
+                $committer = $commit['author']['email'];
                 $results[$commit['id']] = $this->createBuild(
                     Build::SOURCE_WEBHOOK_PUSH,
                     $project,
@@ -994,7 +1014,7 @@ class WebhookController extends Controller
                     $commit['message']
                 );
                 $status = 'ok';
-            } catch (\Throwable $ex) {
+            } catch (Throwable $ex) {
                 $results[$commit['id']] = ['status' => 'failed', 'error' => $ex->getMessage()];
             }
 
@@ -1020,7 +1040,7 @@ class WebhookController extends Controller
 
         $payloadJson = match ($contentType) {
             'application/x-www-form-urlencoded' => $this->getParam('payload'),
-            default => \file_get_contents('php://input'),
+            default => file_get_contents('php://input'),
         };
 
         if ($payloadJson) {
@@ -1031,14 +1051,14 @@ class WebhookController extends Controller
             );
         }
 
-        $payload = \json_decode((string) $payloadJson, true);
+        $payload = json_decode((string) $payloadJson, true);
 
         // Handle Push web hooks:
-        if (\array_key_exists('commits', $payload)) {
+        if (array_key_exists('commits', $payload)) {
             return $this->gogsCommitRequest($project, $payload);
         }
 
-        if (\array_key_exists('pull_request', $payload)) {
+        if (array_key_exists('pull_request', $payload)) {
             return $this->gogsPullRequest($project, $payload);
         }
 
@@ -1050,13 +1070,13 @@ class WebhookController extends Controller
      */
     protected function gogsCommitRequest(Project $project, array $payload): array
     {
-        if (isset($payload['commits']) && \is_array($payload['commits'])) {
+        if (isset($payload['commits']) && is_array($payload['commits'])) {
             // If we have a list of commits, then add them all as builds to be tested:
             $results = [];
-            $status  = 'failed';
+            $status = 'failed';
             foreach ($payload['commits'] as $commit) {
                 try {
-                    $branch = \str_replace('refs/heads/', '', (string) $payload['ref']);
+                    $branch = str_replace('refs/heads/', '', (string) $payload['ref']);
                     $committer = $commit['author']['email'];
                     $results[$commit['id']] = $this->createBuild(
                         Build::SOURCE_WEBHOOK_PUSH,
@@ -1068,7 +1088,7 @@ class WebhookController extends Controller
                         $commit['message']
                     );
                     $status = 'ok';
-                } catch (\Throwable $ex) {
+                } catch (Throwable $ex) {
                     $results[$commit['id']] = ['status' => 'failed', 'error' => $ex->getMessage()];
                 }
             }
@@ -1087,43 +1107,43 @@ class WebhookController extends Controller
     protected function gogsPullRequest(Project $project, array $payload): array
     {
         $pullRequest = $payload['pull_request'];
-        $headBranch  = $pullRequest['head_branch'];
+        $headBranch = $pullRequest['head_branch'];
 
-        $action          = $payload['action'];
-        $activeActions   = ['opened', 'reopened', 'label_updated', 'label_cleared'];
+        $action = $payload['action'];
+        $activeActions = ['opened', 'reopened', 'label_updated', 'label_cleared'];
         $inactiveActions = ['closed'];
 
-        $state          = $pullRequest['state'];
-        $activeStates   = ['open'];
+        $state = $pullRequest['state'];
+        $activeStates = ['open'];
         $inactiveStates = ['closed'];
 
-        if (!\in_array($action, $activeActions, true) && !\in_array($action, $inactiveActions, true)) {
+        if (!in_array($action, $activeActions, true) && !in_array($action, $inactiveActions, true)) {
             return ['status' => 'ignored', 'message' => 'Action ' . $action . ' ignored'];
         }
-        if (!\in_array($state, $activeStates, true) && !\in_array($state, $inactiveStates, true)) {
+        if (!in_array($state, $activeStates, true) && !in_array($state, $inactiveStates, true)) {
             return ['status' => 'ignored', 'message' => 'State ' . $state . ' ignored'];
         }
 
         $envs = [];
 
         // Get environment form labels
-        if (\in_array($action, $activeActions, true) && \in_array($state, $activeStates, true)) {
-            if (isset($pullRequest['labels']) && \is_array($pullRequest['labels'])) {
+        if (in_array($action, $activeActions, true) && in_array($state, $activeStates, true)) {
+            if (isset($pullRequest['labels']) && is_array($pullRequest['labels'])) {
                 foreach ($pullRequest['labels'] as $label) {
-                    if (\str_starts_with((string) $label['name'], 'env:')) {
-                        $envs[] = \substr((string) $label['name'], 4);
+                    if (str_starts_with((string) $label['name'], 'env:')) {
+                        $envs[] = substr((string) $label['name'], 4);
                     }
                 }
             }
         }
 
         $envsUpdated = [];
-        $envObjects  = $project->getEnvironmentsObjects();
-        $store       = $this->storeRegistry->get('Environment');
+        $envObjects = $project->getEnvironmentsObjects();
+        $store = $this->storeRegistry->get('Environment');
         foreach ($envObjects['items'] as $environment) {
             $branches = $environment->getBranches();
-            if (\in_array($environment->getName(), $envs, true)) {
-                if (!\in_array($headBranch, $branches, true)) {
+            if (in_array($environment->getName(), $envs, true)) {
+                if (!in_array($headBranch, $branches, true)) {
                     // Add branch to environment
                     $branches[] = $headBranch;
                     $environment->setBranches($branches);
@@ -1131,9 +1151,9 @@ class WebhookController extends Controller
                     $envsUpdated[] = $environment->getId();
                 }
             } else {
-                if (\in_array($headBranch, $branches, true)) {
+                if (in_array($headBranch, $branches, true)) {
                     // Remove branch from environment
-                    $branches = \array_diff($branches, [$headBranch]);
+                    $branches = array_diff($branches, [$headBranch]);
                     $environment->setBranches($branches);
                     $store->save($environment);
                     $envsUpdated[] = $environment->getId();
@@ -1144,10 +1164,10 @@ class WebhookController extends Controller
         if ('closed' === $state && $pullRequest['merged']) {
             // update base branch environments
             $environmentIds = $project->getEnvironmentsNamesByBranch($pullRequest['base_branch']);
-            $envsUpdated    = \array_merge($envsUpdated, $environmentIds);
+            $envsUpdated = array_merge($envsUpdated, $environmentIds);
         }
 
-        $envsUpdated = \array_unique($envsUpdated);
+        $envsUpdated = array_unique($envsUpdated);
         if (!empty($envsUpdated)) {
             foreach ($envsUpdated as $environmentId) {
                 $this->buildService->createBuild(
@@ -1162,7 +1182,7 @@ class WebhookController extends Controller
                 );
             }
 
-            return ['status' => 'ok', 'message' => 'Branch environments updated ' . \implode(', ', $envsUpdated)];
+            return ['status' => 'ok', 'message' => 'Branch environments updated ' . implode(', ', $envsUpdated)];
         }
 
         return ['status' => 'ignored', 'message' => 'Branch environments not changed'];

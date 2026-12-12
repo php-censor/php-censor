@@ -1,41 +1,42 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PHPCensor\Plugin;
 
 use Exception;
+use Override;
 use PHPCensor\Builder;
 use PHPCensor\Common\Exception\RuntimeException;
 use PHPCensor\Model\Build;
 use PHPCensor\Plugin;
 
+use function file_exists;
+use function implode;
+use function is_string;
+
 /**
  * Phing Plugin - Provides access to Phing functionality.
- *
- * @package    PHP Censor
- * @subpackage Application
  *
  * @author Pavel Pavlov <ppavlov@alera.ru>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
 class Phing extends Plugin
 {
-    protected $buildFile  = 'build.xml';
-    protected $targets    = ['build'];
+    protected $buildFile = 'build.xml';
+    protected $targets = ['build'];
     protected $properties = [];
     protected $propertyFile;
 
     /**
      * @return string
      */
-    #[\Override]
+    #[Override]
     public static function pluginName()
     {
         return 'phing';
     }
 
-    /**
-     * {@inheritDoc}
-     */
     public function __construct(Builder $builder, Build $build, array $options = [])
     {
         parent::__construct($builder, $build, $options);
@@ -63,9 +64,9 @@ class Phing extends Plugin
     }
 
     /**
-     * Executes Phing and runs a specified targets
+     * Executes Phing and runs a specified targets.
      */
-    #[\Override]
+    #[Override]
     public function execute()
     {
         $phingExecutable = $this->executable;
@@ -82,7 +83,7 @@ class Phing extends Plugin
         $cmd[] = $this->targetsToString();
         $cmd[] = '2>&1';
 
-        return $this->builder->executeCommand(\implode(' ', $cmd), $this->directory, $this->targets);
+        return $this->builder->executeCommand(implode(' ', $cmd), $this->directory, $this->targets);
     }
 
     /**
@@ -95,11 +96,12 @@ class Phing extends Plugin
 
     /**
      * Converts an array of targets into a string.
+     *
      * @return string
      */
     private function targetsToString()
     {
-        return \implode(' ', $this->targets);
+        return implode(' ', $this->targets);
     }
 
     /**
@@ -107,7 +109,7 @@ class Phing extends Plugin
      */
     public function setTargets(array|string $targets)
     {
-        if (\is_string($targets)) {
+        if (is_string($targets)) {
             $targets = [$targets];
         }
 
@@ -123,13 +125,13 @@ class Phing extends Plugin
     }
 
     /**
-     *
      * @return $this
+     *
      * @throws Exception
      */
     public function setBuildFile(mixed $buildFile)
     {
-        if (!\file_exists($this->directory . $buildFile)) {
+        if (!file_exists($this->directory . $buildFile)) {
             throw new RuntimeException('Specified build file does not exist.');
         }
 
@@ -138,6 +140,7 @@ class Phing extends Plugin
 
     /**
      * Get phing build file path.
+     *
      * @return string
      */
     public function getBuildFilePath()
@@ -145,9 +148,6 @@ class Phing extends Plugin
         return $this->directory . $this->buildFile;
     }
 
-    /**
-     * @return mixed
-     */
     public function getProperties()
     {
         return $this->properties;
@@ -158,7 +158,7 @@ class Phing extends Plugin
      */
     public function propertiesToString()
     {
-        /**
+        /*
          * fix the problem when execute phing out of the build dir
          * @ticket 748
          */
@@ -170,7 +170,7 @@ class Phing extends Plugin
             $propertiesString[] = '-D' . $name . '="' . $value . '"';
         }
 
-        return \implode(' ', $propertiesString);
+        return implode(' ', $propertiesString);
     }
 
     /**
@@ -178,7 +178,7 @@ class Phing extends Plugin
      */
     public function setProperties(array|string $properties)
     {
-        if (\is_string($properties)) {
+        if (is_string($properties)) {
             $properties = [$properties];
         }
 
@@ -197,11 +197,12 @@ class Phing extends Plugin
      * @param string $propertyFile
      *
      * @return $this
+     *
      * @throws Exception
      */
     public function setPropertyFile($propertyFile)
     {
-        if (!\file_exists($this->directory . '/' . $propertyFile)) {
+        if (!file_exists($this->directory . '/' . $propertyFile)) {
             throw new RuntimeException('Specified property file does not exist.');
         }
 

@@ -1,19 +1,20 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PHPCensor\Model\Build;
 
 use Exception;
+use Override;
 use PHPCensor\Builder;
-use PHPCensor\Common\Application\ConfigurationInterface;
 use PHPCensor\Model\Build;
-use PHPCensor\StoreRegistry;
 use Psr\Log\LogLevel;
 
+use function escapeshellarg;
+use function trim;
+
 /**
- * Remote Git Build Model
- *
- * @package    PHP Censor
- * @subpackage Application
+ * Remote Git Build Model.
  *
  * @author Dan Cryer <dan@block8.co.uk>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
@@ -39,10 +40,10 @@ class GitBuild extends TypedBuild
      *
      * @throws Exception
      */
-    #[\Override]
+    #[Override]
     public function createWorkingCopy(Builder $builder, $buildPath)
     {
-        $key = \trim($this->getProject()->getSshPrivateKey());
+        $key = trim($this->getProject()->getSshPrivateKey());
 
         if (!empty($key)) {
             $success = $this->cloneBySsh($builder, $buildPath);
@@ -76,8 +77,8 @@ class GitBuild extends TypedBuild
             foreach ($branches as $branch) {
                 $success = $builder->executeCommand(
                     $cmd,
-                    \escapeshellarg($buildPath),
-                    \escapeshellarg('origin/' . $branch)
+                    escapeshellarg($buildPath),
+                    escapeshellarg('origin/' . $branch)
                 );
                 if (!$success) {
                     $builder->log('Fail merge branch origin/' . $branch, LogLevel::ERROR);
@@ -103,16 +104,16 @@ class GitBuild extends TypedBuild
         $cmd = 'cd .. && git clone --recursive ';
 
         $buildSettings = $builder->getConfig('build_settings');
-        if ($buildSettings && isset($buildSettings['clone_depth']) && (0 < (int)$buildSettings['clone_depth'])) {
-            $cmd .= ' --depth ' . \intval($buildSettings['clone_depth']) . ' ';
+        if ($buildSettings && isset($buildSettings['clone_depth']) && (0 < (int) $buildSettings['clone_depth'])) {
+            $cmd .= ' --depth ' . (int) $buildSettings['clone_depth'] . ' ';
         }
 
         $cmd .= ' -b %s %s %s';
         $success = $builder->executeCommand(
             $cmd,
-            \escapeshellarg($this->getBranch()),
-            \escapeshellarg($this->getCloneUrl()),
-            \escapeshellarg($cloneTo)
+            escapeshellarg($this->getBranch()),
+            escapeshellarg($this->getCloneUrl()),
+            escapeshellarg($cloneTo)
         );
 
         if ($success) {
@@ -131,7 +132,7 @@ class GitBuild extends TypedBuild
      */
     protected function cloneBySsh(Builder $builder, $cloneTo)
     {
-        $keyFile       = $this->writeSshKey();
+        $keyFile = $this->writeSshKey();
         $gitSshWrapper = null;
 
         try {
@@ -141,8 +142,8 @@ class GitBuild extends TypedBuild
             $cmd = 'cd .. && git clone --recursive ';
 
             $buildSettings = $builder->getConfig('build_settings');
-            if ($buildSettings && isset($buildSettings['clone_depth']) && (0 < (int)$buildSettings['clone_depth'])) {
-                $cmd .= ' --depth ' . \intval($buildSettings['clone_depth']) . ' ';
+            if ($buildSettings && isset($buildSettings['clone_depth']) && (0 < (int) $buildSettings['clone_depth'])) {
+                $cmd .= ' --depth ' . (int) $buildSettings['clone_depth'] . ' ';
             }
 
             $cmd .= ' -b %s %s %s';
@@ -150,14 +151,14 @@ class GitBuild extends TypedBuild
 
             $success = $builder->executeCommand(
                 $cmd,
-                \escapeshellarg($this->getBranch()),
-                \escapeshellarg($this->getCloneUrl()),
-                \escapeshellarg($cloneTo),
+                escapeshellarg($this->getBranch()),
+                escapeshellarg($this->getCloneUrl()),
+                escapeshellarg($cloneTo),
             );
 
             if ($success) {
                 $extra = [
-                    'git_ssh_wrapper' => $gitSshWrapper
+                    'git_ssh_wrapper' => $gitSshWrapper,
                 ];
 
                 $success = $this->postCloneSetup($builder, $cloneTo, $extra);
@@ -179,31 +180,31 @@ class GitBuild extends TypedBuild
      */
     protected function postCloneSetup(Builder $builder, $cloneTo, ?array $extra = null)
     {
-        $success  = true;
+        $success = true;
         $commitId = $this->getCommitId();
-        $chdir    = 'cd %s';
+        $chdir = 'cd %s';
 
         if (empty($this->getEnvironmentId()) && !empty($commitId)) {
-            $cmd     = $chdir . ' && git checkout %s --quiet';
+            $cmd = $chdir . ' && git checkout %s --quiet';
             $success = $builder->executeCommand(
                 $cmd,
-                \escapeshellarg($cloneTo),
-                \escapeshellarg($commitId)
+                escapeshellarg($cloneTo),
+                escapeshellarg($commitId)
             );
         }
 
         // Always update the commit hash with the actual HEAD hash
-        if ($builder->executeCommand($chdir . ' && git rev-parse HEAD', \escapeshellarg($cloneTo))) {
-            $commitId = \trim($builder->getLastOutput());
+        if ($builder->executeCommand($chdir . ' && git rev-parse HEAD', escapeshellarg($cloneTo))) {
+            $commitId = trim($builder->getLastOutput());
 
             $this->setCommitId($commitId);
 
-            if ($builder->executeCommand($chdir . ' && git log -1 --pretty=format:%%s %s', $cloneTo, \escapeshellarg($commitId))) {
-                $this->setCommitMessage(\trim($builder->getLastOutput()));
+            if ($builder->executeCommand($chdir . ' && git log -1 --pretty=format:%%s %s', $cloneTo, escapeshellarg($commitId))) {
+                $this->setCommitMessage(trim($builder->getLastOutput()));
             }
 
-            if ($builder->executeCommand($chdir . ' && git log -1 --pretty=format:%%ae %s', $cloneTo, \escapeshellarg($commitId))) {
-                $this->setCommitterEmail(\trim($builder->getLastOutput()));
+            if ($builder->executeCommand($chdir . ' && git log -1 --pretty=format:%%ae %s', $cloneTo, escapeshellarg($commitId))) {
+                $this->setCommitterEmail(trim($builder->getLastOutput()));
             }
         }
 

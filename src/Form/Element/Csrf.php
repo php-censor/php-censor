@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace PHPCensor\Form\Element;
 
+use Override;
 use PHPCensor\View;
 use Symfony\Component\HttpFoundation\Session\Session;
 
+use function base64_encode;
+use function random_bytes;
+use function rtrim;
+use function strtr;
+
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dan Cryer <dan@block8.co.uk>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
@@ -18,12 +21,12 @@ class Csrf extends Hidden
 {
     public function __construct(
         private readonly Session $session,
-        ?string $name = null
+        ?string $name = null,
     ) {
         parent::__construct($name);
     }
 
-    #[\Override]
+    #[Override]
     public function validate(): bool
     {
         $tokens = $this->session->get('csrf_tokens');
@@ -36,13 +39,13 @@ class Csrf extends Hidden
         return true;
     }
 
-    #[\Override]
+    #[Override]
     protected function onPreRender(View &$view): void
     {
         parent::onPreRender($view);
 
         $this->setValue(
-            \rtrim(\strtr(\base64_encode(\random_bytes(32)), '+/', '-_'), '=')
+            rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=')
         );
 
         $view->value = $this->getValue();

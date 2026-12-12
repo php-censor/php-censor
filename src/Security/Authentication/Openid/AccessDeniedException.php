@@ -6,9 +6,6 @@ namespace PHPCensor\Security\Authentication\Openid;
 
 /**
  * Policy refusal: carries a language key for the user and a reason for the logs.
- *
- * @package    PHP Censor
- * @subpackage Application
  */
 class AccessDeniedException extends OpenidException
 {

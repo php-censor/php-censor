@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace PHPCensor\Form\Element;
 
+use Override;
 use PHPCensor\Form\Input;
 use PHPCensor\View;
 
+use function is_bool;
+
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dan Cryer <dan@block8.co.uk>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
@@ -18,14 +18,8 @@ class Checkbox extends Input
 {
     protected bool $checked = false;
 
-    /**
-     * @var mixed
-     */
     protected $checkedValue;
 
-    /**
-     * @return mixed
-     */
     public function getCheckedValue()
     {
         return $this->checkedValue;
@@ -38,38 +32,35 @@ class Checkbox extends Input
         return $this;
     }
 
-    /**
-     * @param mixed $value
-     */
-    #[\Override]
+    #[Override]
     public function setValue($value): self
     {
-        if (\is_bool($value) && $value === true) {
-            $this->value   = $this->getCheckedValue();
+        if (is_bool($value) && true === $value) {
+            $this->value = $this->getCheckedValue();
             $this->checked = true;
 
             return $this;
         }
 
         if ($value === $this->getCheckedValue()) {
-            $this->value   = $this->getCheckedValue();
+            $this->value = $this->getCheckedValue();
             $this->checked = true;
 
             return $this;
         }
 
-        $this->value   = $value;
+        $this->value = $value;
         $this->checked = false;
 
         return $this;
     }
 
-    #[\Override]
+    #[Override]
     protected function onPreRender(View &$view): void
     {
         parent::onPreRender($view);
 
         $view->checkedValue = $this->getCheckedValue();
-        $view->checked      = $this->checked;
+        $view->checked = $this->checked;
     }
 }

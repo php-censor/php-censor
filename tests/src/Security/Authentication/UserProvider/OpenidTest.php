@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\PHPCensor\Security\Authentication\UserProvider;
 
+use DateTimeImmutable;
+use Override;
 use PHPCensor\Model\User;
 use PHPCensor\Security\Authentication\Openid\AccessDeniedException;
 use PHPCensor\Security\Authentication\Openid\AccountResolver;
@@ -15,27 +17,35 @@ use PHPCensor\Security\Authentication\UserProvider\Openid;
 use PHPCensor\Store\UserIdentityStore;
 use PHPCensor\Store\UserStore;
 use PHPCensor\StoreRegistry;
+use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
 use Prophecy\Prophecy\ObjectProphecy;
 use Psr\Log\AbstractLogger;
+use ReflectionMethod;
+use Stringable;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 use Tests\PHPCensor\Security\Authentication\Openid\FrozenClock;
 
+use function implode;
+use function json_encode;
+use function strlen;
+
 /**
- * @package    PHP Censor
- * @subpackage Application
+ * @internal
  */
+#[CoversNothing]
 class OpenidTest extends TestCase
 {
     use ProphecyTrait;
 
-    private const string ISSUER       = 'https://idp.test/app/';
-    private const string KEY          = 'authentik';
-    private const string SESSION_KEY  = 'php-censor-openid.authentik';
+    private const string ISSUER = 'https://idp.test/app/';
+    private const string KEY = 'authentik';
+    private const string SESSION_KEY = 'php-censor-openid.authentik';
     private const string REDIRECT_URI = 'https://ci.test/session/openid-callback/authentik';
 
     /** @var ObjectProphecy<Client> */
@@ -49,17 +59,17 @@ class OpenidTest extends TestCase
     private FrozenClock $clock;
     private SpyLogger $logger;
 
-    #[\Override]
+    #[Override]
     protected function setUp(): void
     {
         parent::setUp();
 
         $this->storeRegistry = $this->prophesize(StoreRegistry::class)->reveal();
-        $this->client        = $this->prophesize(Client::class);
-        $this->resolver      = $this->prophesize(AccountResolver::class);
-        $this->session       = new Session(new MockArraySessionStorage());
-        $this->clock         = new FrozenClock(new \DateTimeImmutable('2026-12-07 12:00:00'));
-        $this->logger        = new SpyLogger();
+        $this->client = $this->prophesize(Client::class);
+        $this->resolver = $this->prophesize(AccountResolver::class);
+        $this->session = new Session(new MockArraySessionStorage());
+        $this->clock = new FrozenClock(new DateTimeImmutable('2026-12-07 12:00:00'));
+        $this->logger = new SpyLogger();
 
         $this->client->getMetadata()->willReturn(new ProviderMetadata(
             self::ISSUER,
@@ -92,10 +102,10 @@ class OpenidTest extends TestCase
     private function baseConfig(): array
     {
         return [
-            'type'           => 'openid',
-            'issuer'         => self::ISSUER,
-            'client_id'      => 'php-censor',
-            'client_secret'  => 's3cr3t-value',
+            'type' => 'openid',
+            'issuer' => self::ISSUER,
+            'client_id' => 'php-censor',
+            'client_secret' => 's3cr3t-value',
             'allow_any_user' => true,
         ];
     }
@@ -106,10 +116,10 @@ class OpenidTest extends TestCase
     private function storeState(array $override = []): void
     {
         $this->session->set(self::SESSION_KEY, $override + [
-            'state'         => 'the-state',
-            'nonce'         => 'the-nonce',
+            'state' => 'the-state',
+            'nonce' => 'the-nonce',
             'code_verifier' => 'the-verifier',
-            'created_at'    => $this->clock->now()->getTimestamp(),
+            'created_at' => $this->clock->now()->getTimestamp(),
         ]);
     }
 
@@ -129,11 +139,13 @@ class OpenidTest extends TestCase
         $this->client
             ->exchangeCode('the-code', self::REDIRECT_URI, 'the-verifier')
             ->shouldBeCalledOnce()
-            ->willReturn(['id_token' => 'the-id-token', 'access_token' => 'the-access-token']);
+            ->willReturn(['id_token' => 'the-id-token', 'access_token' => 'the-access-token'])
+        ;
         $this->client
             ->validateIdToken('the-id-token', 'the-nonce')
             ->shouldBeCalledOnce()
-            ->willReturn($idClaims);
+            ->willReturn($idClaims)
+        ;
     }
 
     private function assertCallbackFails(Openid $provider, Request $request, string $exception = OpenidException::class): void
@@ -143,27 +155,27 @@ class OpenidTest extends TestCase
 
         try {
             $provider->handleCallback($request, self::REDIRECT_URI, $this->session);
-            self::fail('Expected ' . $exception);
+            $this->fail('Expected ' . $exception);
         } catch (OpenidException $e) {
-            self::assertInstanceOf($exception, $e);
+            $this->assertInstanceOf($exception, $e);
         }
 
-        self::assertFalse($this->session->has(self::SESSION_KEY));
+        $this->assertFalse($this->session->has(self::SESSION_KEY));
     }
 
     public function testImplementsRedirectProviderInterface(): void
     {
         $provider = $this->provider(['label' => 'Example SSO']);
 
-        self::assertInstanceOf(RedirectProviderInterface::class, $provider);
-        self::assertSame(self::KEY, $provider->getKey());
-        self::assertSame('Example SSO', $provider->getLabel());
-        self::assertNull($provider->provisionUser('someone'));
+        $this->assertInstanceOf(RedirectProviderInterface::class, $provider);
+        $this->assertSame(self::KEY, $provider->getKey());
+        $this->assertSame('Example SSO', $provider->getLabel());
+        $this->assertNull($provider->provisionUser('someone'));
     }
 
     public function testLabelDefaultsToKey(): void
     {
-        self::assertSame(self::KEY, $this->provider()->getLabel());
+        $this->assertSame(self::KEY, $this->provider()->getLabel());
     }
 
     public function testAuthorizationUrlStoresStateInSession(): void
@@ -177,19 +189,20 @@ class OpenidTest extends TestCase
                 Argument::type('string'),
             )
             ->shouldBeCalledOnce()
-            ->will(fn (array $args): string => 'https://idp.test/authorize?state=' . $args[2] . '&nonce=' . $args[3] . '&v=' . $args[4]);
+            ->will(static fn (array $args): string => 'https://idp.test/authorize?state=' . $args[2] . '&nonce=' . $args[3] . '&v=' . $args[4])
+        ;
 
         $url = $this->provider()->getAuthorizationUrl(self::REDIRECT_URI, $this->session);
 
         $stored = $this->session->get(self::SESSION_KEY);
-        self::assertIsArray($stored);
-        self::assertSame($this->clock->now()->getTimestamp(), $stored['created_at']);
+        $this->assertIsArray($stored);
+        $this->assertSame($this->clock->now()->getTimestamp(), $stored['created_at']);
         foreach (['state', 'nonce', 'code_verifier'] as $field) {
-            self::assertIsString($stored[$field]);
-            self::assertGreaterThanOrEqual(43, \strlen($stored[$field]));
+            $this->assertIsString($stored[$field]);
+            $this->assertGreaterThanOrEqual(43, strlen($stored[$field]));
         }
-        self::assertNotSame($stored['state'], $stored['nonce']);
-        self::assertSame(
+        $this->assertNotSame($stored['state'], $stored['nonce']);
+        $this->assertSame(
             'https://idp.test/authorize?state=' . $stored['state'] . '&nonce=' . $stored['nonce'] . '&v=' . $stored['code_verifier'],
             $url
         );
@@ -200,7 +213,8 @@ class OpenidTest extends TestCase
         $this->client
             ->buildAuthorizationUrl(self::REDIRECT_URI, ['openid', 'email', 'groups'], Argument::cetera())
             ->shouldBeCalledOnce()
-            ->willReturn('https://idp.test/authorize');
+            ->willReturn('https://idp.test/authorize')
+        ;
 
         $this->provider(['scopes' => ['openid', 'email', 'groups']])->getAuthorizationUrl(self::REDIRECT_URI, $this->session);
     }
@@ -216,9 +230,9 @@ class OpenidTest extends TestCase
         $this->assertCallbackFails($this->provider(), $this->callbackRequest());
 
         $this->session->set(self::SESSION_KEY, [
-            'state'         => 'the-state',
+            'state' => 'the-state',
             'code_verifier' => 'the-verifier',
-            'created_at'    => $this->clock->now()->getTimestamp(),
+            'created_at' => $this->clock->now()->getTimestamp(),
         ]);
         $this->assertCallbackFails($this->provider(), $this->callbackRequest());
     }
@@ -272,7 +286,7 @@ class OpenidTest extends TestCase
         $user = $this->prophesize(User::class)->reveal();
         $this->resolver->resolve(Argument::cetera())->willReturn($user);
 
-        self::assertSame($user, $this->provider()->handleCallback($this->callbackRequest(), self::REDIRECT_URI, $this->session));
+        $this->assertSame($user, $this->provider()->handleCallback($this->callbackRequest(), self::REDIRECT_URI, $this->session));
     }
 
     public function testCallbackStateCreatedInTheFutureFails(): void
@@ -286,11 +300,11 @@ class OpenidTest extends TestCase
     {
         $this->storeState();
         $this->assertCallbackFails($this->provider(), $this->callbackRequest([
-            'error'             => 'access_denied',
+            'error' => 'access_denied',
             'error_description' => 'secret-ish description',
         ]));
 
-        self::assertStringNotContainsString('secret-ish', $this->logger->all());
+        $this->assertStringNotContainsString('secret-ish', $this->logger->all());
     }
 
     public function testCallbackIdpErrorParamIsNotLoggedVerbatimWhenSuspicious(): void
@@ -298,7 +312,7 @@ class OpenidTest extends TestCase
         $this->storeState();
         $this->assertCallbackFails($this->provider(), $this->callbackRequest(['error' => "evil\nINJECTED log line"]));
 
-        self::assertStringNotContainsString('INJECTED', $this->logger->all());
+        $this->assertStringNotContainsString('INJECTED', $this->logger->all());
     }
 
     public function testCallbackIssParamMismatchFails(): void
@@ -329,10 +343,10 @@ class OpenidTest extends TestCase
             $this->session
         );
 
-        self::assertSame($user, $result);
-        self::assertFalse($this->session->has(self::SESSION_KEY));
-        self::assertStringNotContainsString('the-code', $this->logger->all());
-        self::assertStringNotContainsString('the-id-token', $this->logger->all());
+        $this->assertSame($user, $result);
+        $this->assertFalse($this->session->has(self::SESSION_KEY));
+        $this->assertStringNotContainsString('the-code', $this->logger->all());
+        $this->assertStringNotContainsString('the-id-token', $this->logger->all());
     }
 
     public function testCallbackAccessDeniedIsPropagatedAndLogged(): void
@@ -343,13 +357,13 @@ class OpenidTest extends TestCase
 
         try {
             $this->provider()->handleCallback($this->callbackRequest(), self::REDIRECT_URI, $this->session);
-            self::fail('Expected AccessDeniedException');
+            $this->fail('Expected AccessDeniedException');
         } catch (AccessDeniedException $e) {
-            self::assertSame('openid_error_not_allowed', $e->getLangKey());
+            $this->assertSame('openid_error_not_allowed', $e->getLangKey());
         }
 
-        self::assertStringContainsString('no allowed group', $this->logger->all());
-        self::assertStringNotContainsString('a@b.test', $this->logger->all());
+        $this->assertStringContainsString('no allowed group', $this->logger->all());
+        $this->assertStringNotContainsString('a@b.test', $this->logger->all());
     }
 
     public function testCallbackClientFailureIsPropagatedAndLogged(): void
@@ -363,8 +377,8 @@ class OpenidTest extends TestCase
         try {
             $this->provider()->handleCallback($this->callbackRequest(), self::REDIRECT_URI, $this->session);
         } finally {
-            self::assertStringContainsString('HTTP 400', $this->logger->all());
-            self::assertFalse($this->session->has(self::SESSION_KEY));
+            $this->assertStringContainsString('HTTP 400', $this->logger->all());
+            $this->assertFalse($this->session->has(self::SESSION_KEY));
         }
     }
 
@@ -373,22 +387,22 @@ class OpenidTest extends TestCase
         $this->storeState();
         $this->expectTokens(['iss' => self::ISSUER, 'sub' => 'abc', 'name' => 'From ID token']);
         $this->client->fetchUserInfo('the-access-token')->shouldBeCalledOnce()->willReturn([
-            'sub'            => 'abc',
-            'email'          => 'a@b.test',
+            'sub' => 'abc',
+            'email' => 'a@b.test',
             'email_verified' => true,
-            'name'           => 'From userinfo',
+            'name' => 'From userinfo',
         ]);
 
         $user = $this->prophesize(User::class)->reveal();
         $this->resolver->resolve([
-            'iss'            => self::ISSUER,
-            'sub'            => 'abc',
-            'name'           => 'From ID token',
-            'email'          => 'a@b.test',
+            'iss' => self::ISSUER,
+            'sub' => 'abc',
+            'name' => 'From ID token',
+            'email' => 'a@b.test',
             'email_verified' => true,
         ], self::ISSUER)->shouldBeCalledOnce()->willReturn($user);
 
-        self::assertSame($user, $this->provider()->handleCallback($this->callbackRequest(), self::REDIRECT_URI, $this->session));
+        $this->assertSame($user, $this->provider()->handleCallback($this->callbackRequest(), self::REDIRECT_URI, $this->session));
     }
 
     public function testUserInfoNotFetchedForGroupsWhenNoGroupConfig(): void
@@ -410,10 +424,12 @@ class OpenidTest extends TestCase
         $this->resolver
             ->resolve(['iss' => self::ISSUER, 'sub' => 'abc', 'email' => 'a@b.test', 'groups' => ['staff']], self::ISSUER)
             ->shouldBeCalledOnce()
-            ->willReturn($this->prophesize(User::class)->reveal());
+            ->willReturn($this->prophesize(User::class)->reveal())
+        ;
 
         $this->provider(['allow_any_user' => false, 'allowed_groups' => ['staff']])
-            ->handleCallback($this->callbackRequest(), self::REDIRECT_URI, $this->session);
+            ->handleCallback($this->callbackRequest(), self::REDIRECT_URI, $this->session)
+        ;
     }
 
     public function testUserInfoFetchedForGroupsWhenAdminGroupsConfigured(): void
@@ -424,10 +440,12 @@ class OpenidTest extends TestCase
         $this->resolver
             ->resolve(['iss' => self::ISSUER, 'sub' => 'abc', 'email' => 'a@b.test', 'roles' => ['ci-admins']], self::ISSUER)
             ->shouldBeCalledOnce()
-            ->willReturn($this->prophesize(User::class)->reveal());
+            ->willReturn($this->prophesize(User::class)->reveal())
+        ;
 
         $this->provider(['admin_groups' => ['ci-admins'], 'groups_claim' => 'roles'])
-            ->handleCallback($this->callbackRequest(), self::REDIRECT_URI, $this->session);
+            ->handleCallback($this->callbackRequest(), self::REDIRECT_URI, $this->session)
+        ;
     }
 
     public function testUserInfoNotFetchedWhenGroupsClaimPresentEvenEmpty(): void
@@ -439,7 +457,8 @@ class OpenidTest extends TestCase
         $this->resolver->resolve($claims, self::ISSUER)->shouldBeCalledOnce()->willReturn($this->prophesize(User::class)->reveal());
 
         $this->provider(['admin_groups' => ['ci-admins']])
-            ->handleCallback($this->callbackRequest(), self::REDIRECT_URI, $this->session);
+            ->handleCallback($this->callbackRequest(), self::REDIRECT_URI, $this->session)
+        ;
     }
 
     public function testNullGroupsClaimTreatedAsAbsent(): void
@@ -450,10 +469,12 @@ class OpenidTest extends TestCase
         $this->resolver
             ->resolve(['iss' => self::ISSUER, 'sub' => 'abc', 'email' => 'a@b.test', 'groups' => ['ci-admins']], self::ISSUER)
             ->shouldBeCalledOnce()
-            ->willReturn($this->prophesize(User::class)->reveal());
+            ->willReturn($this->prophesize(User::class)->reveal())
+        ;
 
         $this->provider(['admin_groups' => ['ci-admins']])
-            ->handleCallback($this->callbackRequest(), self::REDIRECT_URI, $this->session);
+            ->handleCallback($this->callbackRequest(), self::REDIRECT_URI, $this->session)
+        ;
     }
 
     public function testNonListGroupsClaimTreatedAsAbsent(): void
@@ -464,10 +485,12 @@ class OpenidTest extends TestCase
         $this->resolver
             ->resolve(['iss' => self::ISSUER, 'sub' => 'abc', 'email' => 'a@b.test', 'groups' => ['staff']], self::ISSUER)
             ->shouldBeCalledOnce()
-            ->willReturn($this->prophesize(User::class)->reveal());
+            ->willReturn($this->prophesize(User::class)->reveal())
+        ;
 
         $this->provider(['allow_any_user' => false, 'allowed_groups' => ['staff']])
-            ->handleCallback($this->callbackRequest(), self::REDIRECT_URI, $this->session);
+            ->handleCallback($this->callbackRequest(), self::REDIRECT_URI, $this->session)
+        ;
     }
 
     public function testLazyClientAndResolverAreBuiltWithoutNetwork(): void
@@ -480,12 +503,12 @@ class OpenidTest extends TestCase
         $provider->setPasswordProviderKeyChecker(static fn (?string $key): bool => 'internal' === $key);
 
         // Private builders: constructing the real objects performs no HTTP request.
-        $client   = new \ReflectionMethod(Openid::class, 'client')->invoke($provider);
-        $resolver = new \ReflectionMethod(Openid::class, 'resolver')->invoke($provider);
+        $client = new ReflectionMethod(Openid::class, 'client')->invoke($provider);
+        $resolver = new ReflectionMethod(Openid::class, 'resolver')->invoke($provider);
 
-        self::assertInstanceOf(Client::class, $client);
-        self::assertInstanceOf(AccountResolver::class, $resolver);
-        self::assertSame($client, new \ReflectionMethod(Openid::class, 'client')->invoke($provider));
+        $this->assertInstanceOf(Client::class, $client);
+        $this->assertInstanceOf(AccountResolver::class, $resolver);
+        $this->assertSame($client, new ReflectionMethod(Openid::class, 'client')->invoke($provider));
     }
 
     public function testUserInfoSkippedWhenEndpointNotAdvertised(): void
@@ -521,24 +544,14 @@ class OpenidTest extends TestCase
 
         $this->expectException(OpenidException::class);
         $this->provider(['admin_groups' => ['ci-admins']])
-            ->handleCallback($this->callbackRequest(), self::REDIRECT_URI, $this->session);
-    }
-
-    /**
-     * @return array<string, array{array<string, mixed>}>
-     */
-    public static function groupConfigs(): array
-    {
-        return [
-            'admin_groups'   => [['admin_groups' => ['ci-admins']]],
-            'allowed_groups' => [['allow_any_user' => false, 'allowed_groups' => ['staff']]],
-        ];
+            ->handleCallback($this->callbackRequest(), self::REDIRECT_URI, $this->session)
+        ;
     }
 
     /**
      * @param array<string, mixed> $config
      */
-    #[\PHPUnit\Framework\Attributes\DataProvider('groupConfigs')]
+    #[DataProvider('provideGroupsMissingFromIdTokenAndUserInfoFailsClosedCases')]
     public function testGroupsMissingFromIdTokenAndUserInfoFailsClosed(array $config): void
     {
         $this->storeState();
@@ -548,13 +561,24 @@ class OpenidTest extends TestCase
 
         try {
             $this->provider($config)->handleCallback($this->callbackRequest(), self::REDIRECT_URI, $this->session);
-            self::fail('Expected OpenidException');
+            $this->fail('Expected OpenidException');
         } catch (OpenidException $e) {
-            self::assertNotInstanceOf(AccessDeniedException::class, $e);
-            self::assertStringContainsString('groups claim', $e->getMessage());
+            $this->assertNotInstanceOf(AccessDeniedException::class, $e);
+            $this->assertStringContainsString('groups claim', $e->getMessage());
         }
 
-        self::assertStringContainsString('groups claim', $this->logger->all());
+        $this->assertStringContainsString('groups claim', $this->logger->all());
+    }
+
+    /**
+     * @return array<string, array{array<string, mixed>}>
+     */
+    public static function provideGroupsMissingFromIdTokenAndUserInfoFailsClosedCases(): iterable
+    {
+        return [
+            'admin_groups' => [['admin_groups' => ['ci-admins']]],
+            'allowed_groups' => [['allow_any_user' => false, 'allowed_groups' => ['staff']]],
+        ];
     }
 
     public function testMalformedGroupsInIdTokenAndUserInfoFailsClosed(): void
@@ -567,10 +591,10 @@ class OpenidTest extends TestCase
 
         try {
             $this->provider(['admin_groups' => ['ci-admins']])->handleCallback($this->callbackRequest(), self::REDIRECT_URI, $this->session);
-            self::fail('Expected OpenidException');
+            $this->fail('Expected OpenidException');
         } catch (OpenidException $e) {
-            self::assertNotInstanceOf(AccessDeniedException::class, $e);
-            self::assertStringContainsString('groups claim', $e->getMessage());
+            $this->assertNotInstanceOf(AccessDeniedException::class, $e);
+            $this->assertStringContainsString('groups claim', $e->getMessage());
         }
     }
 
@@ -583,7 +607,8 @@ class OpenidTest extends TestCase
 
         $this->expectException(OpenidException::class);
         $this->provider(['allow_any_user' => false, 'allowed_groups' => ['staff']])
-            ->handleCallback($this->callbackRequest(), self::REDIRECT_URI, $this->session);
+            ->handleCallback($this->callbackRequest(), self::REDIRECT_URI, $this->session)
+        ;
     }
 
     public function testMalformedGroupsInIdTokenFallsBackToUserInfoList(): void
@@ -594,10 +619,12 @@ class OpenidTest extends TestCase
         $this->resolver
             ->resolve(['iss' => self::ISSUER, 'sub' => 'abc', 'email' => 'a@b.test', 'groups' => ['ci-admins']], self::ISSUER)
             ->shouldBeCalledOnce()
-            ->willReturn($this->prophesize(User::class)->reveal());
+            ->willReturn($this->prophesize(User::class)->reveal())
+        ;
 
         $this->provider(['admin_groups' => ['ci-admins']])
-            ->handleCallback($this->callbackRequest(), self::REDIRECT_URI, $this->session);
+            ->handleCallback($this->callbackRequest(), self::REDIRECT_URI, $this->session)
+        ;
     }
 
     public function testUserInfoFetchFailurePropagates(): void
@@ -609,7 +636,8 @@ class OpenidTest extends TestCase
 
         $this->expectException(OpenidException::class);
         $this->provider(['admin_groups' => ['ci-admins']])
-            ->handleCallback($this->callbackRequest(), self::REDIRECT_URI, $this->session);
+            ->handleCallback($this->callbackRequest(), self::REDIRECT_URI, $this->session)
+        ;
     }
 
     public function testUserInfoSubMismatchFails(): void
@@ -638,23 +666,23 @@ class OpenidTest extends TestCase
     {
         $this->storeState();
         $this->expectTokens([
-            'iss'                => self::ISSUER,
-            'sub'                => 'abc',
+            'iss' => self::ISSUER,
+            'sub' => 'abc',
             'preferred_username' => 'id-user',
         ]);
         $this->client->fetchUserInfo('the-access-token')->willReturn([
-            'sub'                => 'abc',
-            'iss'                => 'https://evil.test/',
+            'sub' => 'abc',
+            'iss' => 'https://evil.test/',
             'preferred_username' => 'userinfo-user',
-            'email'              => 'a@b.test',
-            'locale'             => 'fr',
+            'email' => 'a@b.test',
+            'locale' => 'fr',
         ]);
         $this->resolver->resolve([
-            'iss'                => self::ISSUER,
-            'sub'                => 'abc',
+            'iss' => self::ISSUER,
+            'sub' => 'abc',
             'preferred_username' => 'id-user',
-            'locale'             => 'fr',
-            'email'              => 'a@b.test',
+            'locale' => 'fr',
+            'email' => 'a@b.test',
         ], self::ISSUER)->shouldBeCalledOnce()->willReturn($this->prophesize(User::class)->reveal());
 
         $this->provider()->handleCallback($this->callbackRequest(), self::REDIRECT_URI, $this->session);
@@ -666,20 +694,21 @@ class OpenidTest extends TestCase
         $this->storeState();
         $this->expectTokens(['iss' => self::ISSUER, 'sub' => 'abc', 'email' => 'id@b.test']);
         $this->client->fetchUserInfo('the-access-token')->willReturn([
-            'sub'            => 'abc',
-            'email'          => 'other@b.test',
+            'sub' => 'abc',
+            'email' => 'other@b.test',
             'email_verified' => true,
-            'groups'         => ['staff'],
+            'groups' => ['staff'],
         ]);
         $this->resolver->resolve([
-            'iss'    => self::ISSUER,
-            'sub'    => 'abc',
-            'email'  => 'id@b.test',
+            'iss' => self::ISSUER,
+            'sub' => 'abc',
+            'email' => 'id@b.test',
             'groups' => ['staff'],
         ], self::ISSUER)->shouldBeCalledOnce()->willReturn($this->prophesize(User::class)->reveal());
 
         $this->provider(['allow_any_user' => false, 'allowed_groups' => ['staff']])
-            ->handleCallback($this->callbackRequest(), self::REDIRECT_URI, $this->session);
+            ->handleCallback($this->callbackRequest(), self::REDIRECT_URI, $this->session)
+        ;
     }
 
     public function testEmailVerifiedFromIdTokenIgnoredWhenEmailComesFromUserInfo(): void
@@ -688,12 +717,12 @@ class OpenidTest extends TestCase
         $this->storeState();
         $this->expectTokens(['iss' => self::ISSUER, 'sub' => 'abc', 'email_verified' => true]);
         $this->client->fetchUserInfo('the-access-token')->willReturn([
-            'sub'   => 'abc',
+            'sub' => 'abc',
             'email' => 'a@b.test',
         ]);
         $this->resolver->resolve([
-            'iss'   => self::ISSUER,
-            'sub'   => 'abc',
+            'iss' => self::ISSUER,
+            'sub' => 'abc',
             'email' => 'a@b.test',
         ], self::ISSUER)->shouldBeCalledOnce()->willReturn($this->prophesize(User::class)->reveal());
 
@@ -706,10 +735,10 @@ class OpenidTest extends TestCase
         $this->provider(['allow_any_user' => false, 'allowed_domains' => ['example.com']])->checkRequirements();
         $this->provider(['allow_any_user' => false, 'allowed_groups' => ['staff']])->checkRequirements();
         $this->provider([
-            'scopes'       => ['openid', 'email'],
+            'scopes' => ['openid', 'email'],
             'groups_claim' => 'roles',
             'admin_groups' => ['admins'],
-            'label'        => 'SSO',
+            'label' => 'SSO',
         ])->checkRequirements();
 
         $this->expectNotToPerformAssertions();
@@ -755,10 +784,11 @@ class OpenidTest extends TestCase
 
         try {
             new Openid($this->storeRegistry, self::KEY, $config, $this->client->reveal(), $this->resolver->reveal(), $this->logger, $this->clock)
-                ->checkRequirements();
-            self::fail('Expected OpenidException');
+                ->checkRequirements()
+            ;
+            $this->fail('Expected OpenidException');
         } catch (OpenidException $e) {
-            self::assertStringContainsString('client_secret', $e->getMessage());
+            $this->assertStringContainsString('client_secret', $e->getMessage());
         }
     }
 
@@ -772,43 +802,45 @@ class OpenidTest extends TestCase
     {
         try {
             $this->provider(['issuer' => 'http://idp.test/', 'client_secret' => 'very-secret'])->checkRequirements();
-            self::fail('Expected OpenidException');
+            $this->fail('Expected OpenidException');
         } catch (OpenidException $e) {
-            self::assertStringNotContainsString('very-secret', $e->getMessage());
+            $this->assertStringNotContainsString('very-secret', $e->getMessage());
         }
-    }
-
-    /**
-     * @return array<string, array{0: string}>
-     */
-    public static function badKeys(): array
-    {
-        return [
-            'space'     => ['Bad Key'],
-            'numeric'   => ['123'],
-            'uppercase' => ['Authentik'],
-            'newline'   => ["authentik\n"],
-            'empty'     => [''],
-        ];
     }
 
     public function testCheckRequirementsReservedInternalKeyRefused(): void
     {
         try {
             new Openid($this->storeRegistry, 'internal', $this->baseConfig(), $this->client->reveal(), $this->resolver->reveal(), $this->logger, $this->clock)
-                ->checkRequirements();
-            self::fail('Expected OpenidException');
+                ->checkRequirements()
+            ;
+            $this->fail('Expected OpenidException');
         } catch (OpenidException $e) {
-            self::assertStringContainsString('reserved', $e->getMessage());
+            $this->assertStringContainsString('reserved', $e->getMessage());
         }
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('badKeys')]
+    #[DataProvider('provideCheckRequirementsBadKeyRefusedCases')]
     public function testCheckRequirementsBadKeyRefused(string $key): void
     {
         $this->expectException(OpenidException::class);
         new Openid($this->storeRegistry, $key, $this->baseConfig(), $this->client->reveal(), $this->resolver->reveal(), $this->logger, $this->clock)
-            ->checkRequirements();
+            ->checkRequirements()
+        ;
+    }
+
+    /**
+     * @return array<string, array{0: string}>
+     */
+    public static function provideCheckRequirementsBadKeyRefusedCases(): iterable
+    {
+        return [
+            'space' => ['Bad Key'],
+            'numeric' => ['123'],
+            'uppercase' => ['Authentik'],
+            'newline' => ["authentik\n"],
+            'empty' => [''],
+        ];
     }
 
     public function testCheckRequirementsNoAccessFilterRefused(): void
@@ -852,7 +884,7 @@ class OpenidTest extends TestCase
     {
         $provider = new Openid($this->storeRegistry, self::KEY, ['type' => 'openid', 'issuer' => ['x'], 'label' => 42]);
 
-        self::assertSame(self::KEY, $provider->getLabel());
+        $this->assertSame(self::KEY, $provider->getLabel());
     }
 }
 
@@ -864,14 +896,14 @@ class SpyLogger extends AbstractLogger
     /** @var list<string> */
     public array $lines = [];
 
-    #[\Override]
-    public function log($level, string|\Stringable $message, array $context = []): void
+    #[Override]
+    public function log($level, string|Stringable $message, array $context = []): void
     {
-        $this->lines[] = $level . ' ' . $message . ' ' . \json_encode($context);
+        $this->lines[] = $level . ' ' . $message . ' ' . json_encode($context);
     }
 
     public function all(): string
     {
-        return \implode("\n", $this->lines);
+        return implode("\n", $this->lines);
     }
 }

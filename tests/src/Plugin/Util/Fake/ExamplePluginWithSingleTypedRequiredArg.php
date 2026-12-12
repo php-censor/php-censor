@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\PHPCensor\Plugin\Util\Fake;
 
+use Override;
 use PHPCensor\Plugin;
 use stdClass;
 
 class ExamplePluginWithSingleTypedRequiredArg extends Plugin
 {
-    #[\Override]
+    #[Override]
     public static function pluginName(): string
     {
         return 'example_plugin_with_single_typed_required_arg';
@@ -22,7 +23,7 @@ class ExamplePluginWithSingleTypedRequiredArg extends Plugin
         $this->RequiredArgument = $requiredArgument;
     }
 
-    #[\Override]
+    #[Override]
     public function execute(): void
     {
     }

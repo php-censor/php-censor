@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace PHPCensor\Controller;
 
+use Override;
 use PHPCensor\Exception\HttpException;
-use Symfony\Component\HttpFoundation\Response;
 use PHPCensor\Store\BuildStore;
 use PHPCensor\Store\ProjectStore;
 use PHPCensor\View;
 use PHPCensor\WebController;
+use Symfony\Component\HttpFoundation\Response;
+
+use function array_keys;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
 class WidgetBuildErrorsController extends WebController
@@ -26,18 +26,18 @@ class WidgetBuildErrorsController extends WebController
     /**
      * Initialise the controller, set up stores and services.
      */
-    #[\Override]
+    #[Override]
     public function init(): void
     {
         parent::init();
 
-        $this->buildStore   = $this->storeRegistry->get('Build');
+        $this->buildStore = $this->storeRegistry->get('Build');
         $this->projectStore = $this->storeRegistry->get('Project');
     }
 
     /**
-    * Display dashboard.
-    */
+     * Display dashboard.
+     */
     public function index(): Response
     {
         $view = new View('WidgetBuildErrors/update');
@@ -70,7 +70,7 @@ class WidgetBuildErrorsController extends WebController
 
         if (!empty($builds['projects'])) {
             $view->builds = $builds['projects'];
-            $projects     = $this->projectStore->getByIds(\array_keys($builds['projects']));
+            $projects = $this->projectStore->getByIds(array_keys($builds['projects']));
 
             $viewProjects = [];
             foreach ($projects as $id => $project) {

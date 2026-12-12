@@ -1,18 +1,20 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PHPCensor\Plugin;
 
-use PHPCensor;
+use Override;
 use PHPCensor\Builder;
 use PHPCensor\Model\Build;
 use PHPCensor\Plugin;
 use PHPCensor\ZeroConfigPluginInterface;
 
+use function array_key_exists;
+use function file_exists;
+
 /**
  * Composer Plugin - Provides access to Composer functionality.
- *
- * @package    PHP Censor
- * @subpackage Application
  *
  * @author Dan Cryer <dan@block8.co.uk>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
@@ -28,52 +30,46 @@ class Composer extends Plugin implements ZeroConfigPluginInterface
     /**
      * @return string
      */
-    #[\Override]
+    #[Override]
     public static function pluginName()
     {
         return 'composer';
     }
 
-    /**
-     * {@inheritDoc}
-     */
     public function __construct(Builder $builder, Build $build, array $options = [])
     {
         parent::__construct($builder, $build, $options);
 
         $this->executable = $this->findBinary(['composer', 'composer.phar']);
 
-        if (\array_key_exists('action', $options)) {
+        if (array_key_exists('action', $options)) {
             $this->action = $options['action'];
         }
 
-        if (\array_key_exists('prefer_dist', $options)) {
-            $this->preferDist = (bool)$options['prefer_dist'];
+        if (array_key_exists('prefer_dist', $options)) {
+            $this->preferDist = (bool) $options['prefer_dist'];
         }
 
-        if (\array_key_exists('prefer_source', $options)) {
-            $this->preferDist   = false;
-            $this->preferSource = (bool)$options['prefer_source'];
+        if (array_key_exists('prefer_source', $options)) {
+            $this->preferDist = false;
+            $this->preferSource = (bool) $options['prefer_source'];
         }
 
-        if (\array_key_exists('no_dev', $options)) {
-            $this->noDev = (bool)$options['no_dev'];
+        if (array_key_exists('no_dev', $options)) {
+            $this->noDev = (bool) $options['no_dev'];
         }
 
-        if (\array_key_exists('ignore_platform_reqs', $options)) {
-            $this->ignorePlatformReqs = (bool)$options['ignore_platform_reqs'];
+        if (array_key_exists('ignore_platform_reqs', $options)) {
+            $this->ignorePlatformReqs = (bool) $options['ignore_platform_reqs'];
         }
     }
 
-    /**
-     * {@inheritDoc}
-     */
-    #[\Override]
+    #[Override]
     public static function canExecuteOnStage($stage, Build $build)
     {
         $path = $build->getBuildPath() . '/composer.json';
 
-        if (\file_exists($path) && Build::STAGE_SETUP === $stage) {
+        if (file_exists($path) && Build::STAGE_SETUP === $stage) {
             return true;
         }
 
@@ -81,9 +77,9 @@ class Composer extends Plugin implements ZeroConfigPluginInterface
     }
 
     /**
-     * Executes Composer and runs a specified command (e.g. install / update)
+     * Executes Composer and runs a specified command (e.g. install / update).
      */
-    #[\Override]
+    #[Override]
     public function execute()
     {
         $composerLocation = $this->executable;

@@ -1,16 +1,19 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PHPCensor\Plugin;
 
+use Override;
 use PHPCensor\Builder;
 use PHPCensor\Model\Build;
 use PHPCensor\Plugin;
 
+use function is_array;
+use function preg_replace;
+
 /**
  * Create a ZIP or TAR.GZ archive of the entire build.
- *
- * @package    PHP Censor
- * @subpackage Application
  *
  * @author Dan Cryer <dan@block8.co.uk>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
@@ -23,27 +26,24 @@ class PackageBuild extends Plugin
     /**
      * @return string
      */
-    #[\Override]
+    #[Override]
     public static function pluginName()
     {
         return 'package_build';
     }
 
-    /**
-     * {@inheritDoc}
-     */
     public function __construct(Builder $builder, Build $build, array $options = [])
     {
         parent::__construct($builder, $build, $options);
 
         $this->filename = $options['filename'] ?? 'build';
-        $this->format   = $options['format'] ?? 'zip';
+        $this->format = $options['format'] ?? 'zip';
     }
 
     /**
-    * Executes Composer and runs a specified command (e.g. install / update)
-    */
-    #[\Override]
+     * Executes Composer and runs a specified command (e.g. install / update).
+     */
+    #[Override]
     public function execute()
     {
         $path = $this->builder->buildPath;
@@ -52,9 +52,9 @@ class PackageBuild extends Plugin
             return false;
         }
 
-        $filename = \preg_replace('/([^a-zA-Z0-9_-]+)/', '', (string) $this->filename);
+        $filename = preg_replace('/([^a-zA-Z0-9_-]+)/', '', (string) $this->filename);
 
-        if (!\is_array($this->format)) {
+        if (!is_array($this->format)) {
             $this->format = [$this->format];
         }
 

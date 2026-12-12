@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PHPCensor\Plugin\Util;
 
 use Exception;
@@ -10,12 +12,26 @@ use PHPCensor\Model\Build;
 use PHPCensor\Plugin;
 use PHPCensor\Store\BuildStore;
 use PHPCensor\StoreRegistry;
+use Throwable;
+
+use function array_key_exists;
+use function array_keys;
+use function array_push;
+use function array_unshift;
+use function class_exists;
+use function is_array;
+use function json_encode;
+use function preg_match;
+use function sprintf;
+use function str_replace;
+use function str_starts_with;
+use function substr;
+use function time;
+use function ucfirst;
+use function ucwords;
 
 /**
  * Plugin Executor - Runs the configured plugins for a given build stage.
- *
- * @package    PHP Censor
- * @subpackage Application
  *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
@@ -25,7 +41,7 @@ class Executor
         protected StoreRegistry $storeRegistry,
         protected Factory $pluginFactory,
         protected BuildLogger $logger,
-        protected ?BuildStore $store = null
+        protected ?BuildStore $store = null,
     ) {
     }
 
@@ -39,11 +55,11 @@ class Executor
      */
     public function executePlugins($config, $stage)
     {
-        $success          = true;
+        $success = true;
         $pluginsToExecute = [];
 
         // If we have global plugins to execute for this stage, add them to the list to be executed:
-        if (\array_key_exists($stage, $config) && \is_array($config[$stage])) {
+        if (array_key_exists($stage, $config) && is_array($config[$stage])) {
             $pluginsToExecute[] = $config[$stage];
         }
 
@@ -64,17 +80,17 @@ class Executor
      */
     public function getBranchSpecificConfig($config, $branch): array|bool
     {
-        $configSections = \array_keys($config);
+        $configSections = array_keys($config);
 
         foreach ($configSections as $configSection) {
-            if (\str_starts_with($configSection, 'branch-')) {
+            if (str_starts_with($configSection, 'branch-')) {
                 if ($configSection === ('branch-' . $branch)) {
                     return $config[$configSection];
                 }
 
-                if (\str_starts_with($configSection, 'branch-regex:')) {
-                    $pattern = '#' . \substr($configSection, 13) . '#u';
-                    \preg_match($pattern, $branch, $matches);
+                if (str_starts_with($configSection, 'branch-regex:')) {
+                    $pattern = '#' . substr($configSection, 13) . '#u';
+                    preg_match($pattern, $branch, $matches);
                     if (!empty($matches[0])) {
                         return $config[$configSection];
                     }
@@ -96,8 +112,8 @@ class Executor
      */
     protected function getBranchSpecificPlugins($config, $stage, $pluginsToExecute)
     {
-        $build        = $this->pluginFactory->getBuild();
-        $branch       = $build->getBranch();
+        $build = $this->pluginFactory->getBuild();
+        $branch = $build->getBranch();
         $branchConfig = $this->getBranchSpecificConfig($config, $branch);
         if (!$branchConfig) {
             return $pluginsToExecute;
@@ -113,21 +129,21 @@ class Executor
         switch ($runOption) {
             // Replace standard plugin set for this stage with just the branch-specific ones:
             case 'replace':
-                $pluginsToExecute   = [];
+                $pluginsToExecute = [];
                 $pluginsToExecute[] = $plugins;
 
                 break;
 
                 // Run branch-specific plugins before standard plugins:
             case 'before':
-                \array_unshift($pluginsToExecute, $plugins);
+                array_unshift($pluginsToExecute, $plugins);
 
                 break;
 
                 // Run branch-specific plugins after standard plugins:
             case 'after':
             default:
-                \array_push($pluginsToExecute, $plugins);
+                array_push($pluginsToExecute, $plugins);
 
                 break;
         }
@@ -137,7 +153,9 @@ class Executor
 
     /**
      * Execute the list of plugins found for a given testing stage.
+     *
      * @return bool
+     *
      * @throws Exception
      */
     protected function doExecutePlugins($plugins, $stage)
@@ -151,7 +169,7 @@ class Executor
 
             $this->logger->log('');
             $this->logger->logSuccess(
-                \sprintf('RUNNING PLUGIN: %s (Step: %s) (Stage: %s)', Lang::get($plugin), $step, \ucfirst((string) $stage))
+                sprintf('RUNNING PLUGIN: %s (Step: %s) (Stage: %s)', Lang::get($plugin), $step, ucfirst((string) $stage))
             );
 
             $this->setPluginStatus($stage, $step, $plugin, Plugin::STATUS_RUNNING);
@@ -164,20 +182,21 @@ class Executor
             } else {
                 $status = Plugin::STATUS_FAILED;
 
-                if ($stage === Build::STAGE_SETUP) {
+                if (Build::STAGE_SETUP === $stage) {
                     $this->logger->logFailure('PLUGIN: FAILED');
 
                     // If we're in the "setup" stage, execution should not continue after
                     // a plugin has failed:
 
                     throw new RuntimeException('Plugin failed: ' . $plugin . ' (Step: ' . $step . ')');
-                } elseif ($stage === Build::STAGE_DEPLOY) {
+                }
+                if (Build::STAGE_DEPLOY === $stage) {
                     $this->logger->logFailure('PLUGIN: FAILED');
                     $success = false;
                 } else {
                     // If we're in the "test" stage and the plugin is not allowed to fail,
                     // then mark the build as failed:
-                    if (empty($options['allow_failures']) && $stage === Build::STAGE_TEST) {
+                    if (empty($options['allow_failures']) && Build::STAGE_TEST === $stage) {
                         $this->logger->logFailure('PLUGIN: FAILED');
                         $success = false;
                     } else {
@@ -200,13 +219,13 @@ class Executor
     public function executePlugin($plugin, $options)
     {
         $class = $plugin;
-        if (!\class_exists($class)) {
-            $class = \str_replace('_', ' ', (string) $plugin);
-            $class = \ucwords($class);
-            $class = 'PHPCensor\Plugin\\' . \str_replace(' ', '', $class);
+        if (!class_exists($class)) {
+            $class = str_replace('_', ' ', (string) $plugin);
+            $class = ucwords($class);
+            $class = 'PHPCensor\Plugin\\' . str_replace(' ', '', $class);
 
-            if (!\class_exists($class)) {
-                $this->logger->logFailure(\sprintf('Plugin does not exist: %s', $plugin));
+            if (!class_exists($class)) {
+                $this->logger->logFailure(sprintf('Plugin does not exist: %s', $plugin));
 
                 return false;
             }
@@ -214,11 +233,11 @@ class Executor
 
         try {
             // Build and run it
-            $obj = $this->pluginFactory->buildPlugin($class, ($options ?? []));
+            $obj = $this->pluginFactory->buildPlugin($class, $options ?? []);
             $obj->setStoreRegistry($this->storeRegistry);
 
             return $obj->execute();
-        } catch (\Throwable $ex) {
+        } catch (Throwable $ex) {
             $this->logger->logFailure('Exception: ' . $ex->getMessage(), $ex);
 
             return false;
@@ -228,25 +247,25 @@ class Executor
     /**
      * Change the status of a plugin for a given stage.
      *
-     * @param string $stage The builder stage.
-     * @param string $step The name of the step
-     * @param string $plugin The plugin name.
-     * @param int $status The new status.
+     * @param string $stage  the builder stage
+     * @param string $step   The name of the step
+     * @param string $plugin the plugin name
+     * @param int    $status the new status
      */
-    protected function setPluginStatus($stage, $step, $plugin, $status)
+    protected function setPluginStatus($stage, $step, $plugin, $status): void
     {
         $summary = $this->getBuildSummary();
 
         $summary[$stage][$step] ??= [
-            'plugin' => $plugin
+            'plugin' => $plugin,
         ];
 
         $summary[$stage][$step]['status'] = $status;
 
-        if ($status === Plugin::STATUS_RUNNING) {
-            $summary[$stage][$step]['started'] = \time();
+        if (Plugin::STATUS_RUNNING === $status) {
+            $summary[$stage][$step]['started'] = time();
         } elseif ($status >= Plugin::STATUS_SUCCESS) {
-            $summary[$stage][$step]['ended'] = \time();
+            $summary[$stage][$step]['ended'] = time();
         }
 
         $this->setBuildSummary($summary);
@@ -270,9 +289,9 @@ class Executor
      *
      * @param array $summary
      */
-    private function setBuildSummary($summary)
+    private function setBuildSummary($summary): void
     {
         $build = $this->pluginFactory->getBuild();
-        $this->store->setMeta($build->getId(), 'plugin-summary', \json_encode($summary));
+        $this->store->setMeta($build->getId(), 'plugin-summary', json_encode($summary));
     }
 }

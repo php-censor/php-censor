@@ -9,9 +9,6 @@ use PHPCensor\Traits\Model\HasCreateDateTrait;
 use PHPCensor\Traits\Model\HasUserIdTrait;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
 class ProjectGroup extends Model
@@ -20,15 +17,15 @@ class ProjectGroup extends Model
     use HasUserIdTrait;
 
     protected array $data = [
-        'id'          => null,
-        'title'       => null,
+        'id' => null,
+        'title' => null,
         'create_date' => null,
-        'user_id'     => null,
+        'user_id' => null,
     ];
 
     protected array $dataTypes = [
-        'user_id'     => 'integer',
-        'create_date' => 'datetime'
+        'user_id' => 'integer',
+        'create_date' => 'datetime',
     ];
 
     public function getTitle(): ?string

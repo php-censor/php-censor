@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\PHPCensor\Controller;
 
+use Override;
 use PHPCensor\Configuration;
 use PHPCensor\Controller\SessionController;
 use PHPCensor\DatabaseManager;
@@ -17,31 +18,45 @@ use PHPCensor\Security\Authentication\Service;
 use PHPCensor\Security\Authentication\UserProvider\Internal;
 use PHPCensor\Store\UserStore;
 use PHPCensor\StoreRegistry;
+use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
+use Prophecy\Prophecy\ObjectProphecy;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
+use TypeError;
+
+use function date;
+use function htmlspecialchars;
+use function md5;
+use function password_hash;
+use function str_contains;
 
 class TestableSessionController extends SessionController
 {
     public function setUp(UserStore $userStore, Service $authentication, LoggerInterface $logger): void
     {
-        $this->userStore      = $userStore;
+        $this->userStore = $userStore;
         $this->authentication = $authentication;
-        $this->logger         = $logger;
-        $this->className      = 'Session';
+        $this->logger = $logger;
+        $this->className = 'Session';
     }
 
-    #[\Override]
+    #[Override]
     public function init(): void
     {
     }
 }
 
+/**
+ * @internal
+ */
+#[CoversNothing]
 class SessionControllerOpenidTest extends TestCase
 {
     use ProphecyTrait;
@@ -50,33 +65,35 @@ class SessionControllerOpenidTest extends TestCase
     private StoreRegistry $storeRegistry;
     private Configuration $configuration;
 
-    /** @var \Prophecy\Prophecy\ObjectProphecy<RedirectProviderInterface> */
+    /** @var ObjectProphecy<RedirectProviderInterface> */
     private $provider;
 
-    /** @var \Prophecy\Prophecy\ObjectProphecy<LoggerInterface> */
+    /** @var ObjectProphecy<LoggerInterface> */
     private $logger;
 
-    /** @var \Prophecy\Prophecy\ObjectProphecy<UserStore> */
+    /** @var ObjectProphecy<UserStore> */
     private $userStore;
 
-    #[\Override]
+    #[Override]
     protected function setUp(): void
     {
         $this->configuration = new Configuration('');
-        $databaseManager     = $this
+        $databaseManager = $this
             ->getStubBuilder(DatabaseManager::class)
             ->setConstructorArgs([$this->configuration])
-            ->getStub();
+            ->getStub()
+        ;
         $this->storeRegistry = $this
             ->getStubBuilder(StoreRegistry::class)
             ->setConstructorArgs([$databaseManager])
-            ->getStub();
+            ->getStub()
+        ;
 
         Lang::init($this->configuration, $this->storeRegistry, 'en');
 
-        $this->session   = new Session(new MockArraySessionStorage());
-        $this->provider  = $this->prophesize(RedirectProviderInterface::class);
-        $this->logger    = $this->prophesize(LoggerInterface::class);
+        $this->session = new Session(new MockArraySessionStorage());
+        $this->provider = $this->prophesize(RedirectProviderInterface::class);
+        $this->logger = $this->prophesize(LoggerInterface::class);
         $this->userStore = $this->prophesize(UserStore::class);
 
         $this->provider->getKey()->willReturn('authentik');
@@ -105,8 +122,8 @@ class SessionControllerOpenidTest extends TestCase
 
     private function assertRedirectsToLogin(mixed $response): void
     {
-        self::assertInstanceOf(RedirectResponse::class, $response);
-        self::assertSame(APP_URL . 'session/login', $response->getTargetUrl());
+        $this->assertInstanceOf(RedirectResponse::class, $response);
+        $this->assertSame(APP_URL . 'session/login', $response->getTargetUrl());
     }
 
     public function testOpenidLoginUnknownKeyRedirectsToLogin(): void
@@ -119,7 +136,7 @@ class SessionControllerOpenidTest extends TestCase
     public function testOpenidLoginWithoutKeyRedirectsToLogin(): void
     {
         $this->assertRedirectsToLogin($this->controller()->openidLogin());
-        self::assertNull($this->session->get('php-censor-login-error'));
+        $this->assertNull($this->session->get('php-censor-login-error'));
     }
 
     public function testOpenidLoginRedirectsToIdp(): void
@@ -127,26 +144,29 @@ class SessionControllerOpenidTest extends TestCase
         $this->provider
             ->getAuthorizationUrl(APP_URL . 'session/openid-callback/authentik', $this->session)
             ->shouldBeCalledOnce()
-            ->willReturn('https://idp.example/authorize?x=1');
+            ->willReturn('https://idp.example/authorize?x=1')
+        ;
 
         $response = $this->controller()->openidLogin('authentik');
 
-        self::assertInstanceOf(RedirectResponse::class, $response);
-        self::assertSame('https://idp.example/authorize?x=1', $response->getTargetUrl());
+        $this->assertInstanceOf(RedirectResponse::class, $response);
+        $this->assertSame('https://idp.example/authorize?x=1', $response->getTargetUrl());
     }
 
     public function testOpenidLoginFailureIsLoggedWithoutSecretsAndRedirectsToLogin(): void
     {
         $this->provider
             ->getAuthorizationUrl(Argument::cetera())
-            ->willThrow(new OpenidException('discovery failed'));
+            ->willThrow(new OpenidException('discovery failed'))
+        ;
         $this->logger
-            ->error(Argument::that(static fn (string $m): bool => \str_contains($m, 'authentik')
-                && \str_contains($m, 'discovery failed')), Argument::cetera())
-            ->shouldBeCalledOnce();
+            ->error(Argument::that(static fn (string $m): bool => str_contains($m, 'authentik')
+                && str_contains($m, 'discovery failed')), Argument::cetera())
+            ->shouldBeCalledOnce()
+        ;
 
         $this->assertRedirectsToLogin($this->controller()->openidLogin('authentik'));
-        self::assertSame(
+        $this->assertSame(
             'Sign-in via Authentik failed. Please try again.',
             $this->session->get('php-censor-login-error')
         );
@@ -156,11 +176,13 @@ class SessionControllerOpenidTest extends TestCase
     {
         $this->provider
             ->getAuthorizationUrl(Argument::cetera())
-            ->willThrow(new \TypeError('secret detail'));
+            ->willThrow(new TypeError('secret detail'))
+        ;
         $this->logger
-            ->error(Argument::that(static fn (string $m): bool => \str_contains($m, \TypeError::class)
-                && !\str_contains($m, 'secret detail')), Argument::cetera())
-            ->shouldBeCalledOnce();
+            ->error(Argument::that(static fn (string $m): bool => str_contains($m, TypeError::class)
+                && !str_contains($m, 'secret detail')), Argument::cetera())
+            ->shouldBeCalledOnce()
+        ;
 
         $this->assertRedirectsToLogin($this->controller()->openidLogin('authentik'));
     }
@@ -169,7 +191,17 @@ class SessionControllerOpenidTest extends TestCase
     {
         $this->assertRedirectsToLogin($this->controller()->openidCallback('nope'));
         $this->assertRedirectsToLogin($this->controller()->openidCallback());
-        self::assertNull($this->session->get('php-censor-login-error'));
+        $this->assertNull($this->session->get('php-censor-login-error'));
+    }
+
+    #[DataProvider('provideNumericProviderKeyRedirectsToLoginCases')]
+    public function testNumericProviderKeyRedirectsToLogin(string $action): void
+    {
+        $this->provider->getAuthorizationUrl(Argument::cetera())->shouldNotBeCalled();
+        $this->provider->handleCallback(Argument::cetera())->shouldNotBeCalled();
+
+        $this->assertRedirectsToLogin($this->controller()->handleAction($action, [123]));
+        $this->assertNull($this->session->get('php-censor-login-error'));
     }
 
     /**
@@ -177,22 +209,12 @@ class SessionControllerOpenidTest extends TestCase
      *
      * @return array<string, array{string}>
      */
-    public static function openidActions(): array
+    public static function provideNumericProviderKeyRedirectsToLoginCases(): iterable
     {
         return [
-            'login'    => ['openidLogin'],
+            'login' => ['openidLogin'],
             'callback' => ['openidCallback'],
         ];
-    }
-
-    #[\PHPUnit\Framework\Attributes\DataProvider('openidActions')]
-    public function testNumericProviderKeyRedirectsToLogin(string $action): void
-    {
-        $this->provider->getAuthorizationUrl(Argument::cetera())->shouldNotBeCalled();
-        $this->provider->handleCallback(Argument::cetera())->shouldNotBeCalled();
-
-        $this->assertRedirectsToLogin($this->controller()->handleAction($action, [123]));
-        self::assertNull($this->session->get('php-censor-login-error'));
     }
 
     public function testOpenidCallbackSuccessSetsSessionUser(): void
@@ -204,7 +226,8 @@ class SessionControllerOpenidTest extends TestCase
         $this->provider
             ->handleCallback($request, APP_URL . 'session/openid-callback/authentik', $this->session)
             ->shouldBeCalledOnce()
-            ->willReturn($user->reveal());
+            ->willReturn($user->reveal())
+        ;
 
         $this->session->set('php-censor-login-redirect', 'project/view/3');
         $this->session->start();
@@ -212,43 +235,45 @@ class SessionControllerOpenidTest extends TestCase
 
         $response = $this->controller($request)->openidCallback('authentik');
 
-        self::assertInstanceOf(RedirectResponse::class, $response);
-        self::assertSame(APP_URL . 'project/view/3', $response->getTargetUrl());
-        self::assertSame(42, $this->session->get('php-censor-user-id'));
-        self::assertNotSame($oldId, $this->session->getId(), 'session id must be regenerated');
-        self::assertNull($this->session->get('php-censor-login-error'));
+        $this->assertInstanceOf(RedirectResponse::class, $response);
+        $this->assertSame(APP_URL . 'project/view/3', $response->getTargetUrl());
+        $this->assertSame(42, $this->session->get('php-censor-user-id'));
+        $this->assertNotSame($oldId, $this->session->getId(), 'session id must be regenerated');
+        $this->assertNull($this->session->get('php-censor-login-error'));
     }
 
     public function testOpenidCallbackAccessDeniedShowsDedicatedMessage(): void
     {
         $this->provider
             ->handleCallback(Argument::cetera())
-            ->willThrow(new AccessDeniedException('openid_error_not_allowed', 'group mismatch'));
+            ->willThrow(new AccessDeniedException('openid_error_not_allowed', 'group mismatch'))
+        ;
         // already logged by the provider: the controller must stay silent
         $this->logger->error(Argument::cetera())->shouldNotBeCalled();
         $this->logger->warning(Argument::cetera())->shouldNotBeCalled();
 
         $this->assertRedirectsToLogin($this->controller()->openidCallback('authentik'));
-        self::assertSame(
+        $this->assertSame(
             'Your account is not allowed to access PHP Censor.',
             $this->session->get('php-censor-login-error')
         );
-        self::assertNull($this->session->get('php-censor-user-id'));
+        $this->assertNull($this->session->get('php-censor-user-id'));
     }
 
     public function testOpenidCallbackUnexpectedThrowableShowsGenericMessage(): void
     {
         $this->provider
             ->handleCallback(Argument::cetera())
-            ->willThrow(new \TypeError('boom'));
+            ->willThrow(new TypeError('boom'))
+        ;
         $this->logger->error(Argument::cetera())->shouldNotBeCalled();
 
         $this->assertRedirectsToLogin($this->controller()->openidCallback('authentik'));
-        self::assertSame(
+        $this->assertSame(
             'Sign-in via Authentik failed. Please try again.',
             $this->session->get('php-censor-login-error')
         );
-        self::assertNull($this->session->get('php-censor-user-id'));
+        $this->assertNull($this->session->get('php-censor-user-id'));
     }
 
     public function testOpenidCallbackOpenidExceptionShowsGenericMessage(): void
@@ -258,7 +283,7 @@ class SessionControllerOpenidTest extends TestCase
         $this->logger->warning(Argument::cetera())->shouldNotBeCalled();
 
         $this->assertRedirectsToLogin($this->controller()->openidCallback('authentik'));
-        self::assertSame(
+        $this->assertSame(
             'Sign-in via Authentik failed. Please try again.',
             $this->session->get('php-censor-login-error')
         );
@@ -271,40 +296,40 @@ class SessionControllerOpenidTest extends TestCase
 
         $html = $this->controller()->handleAction('login', [])->getContent();
 
-        self::assertStringContainsString('alert-danger', $html);
-        self::assertStringContainsString('Bad &lt;thing&gt;', $html);
-        self::assertStringNotContainsString('Bad <thing>', $html);
-        self::assertStringContainsString('href="' . APP_URL . 'session/openid-login/authentik"', $html);
-        self::assertStringContainsString('Sign in with Auth&lt;entik&gt;', $html);
-        self::assertNull($this->session->get('php-censor-login-error'));
+        $this->assertStringContainsString('alert-danger', $html);
+        $this->assertStringContainsString('Bad &lt;thing&gt;', $html);
+        $this->assertStringNotContainsString('Bad <thing>', $html);
+        $this->assertStringContainsString('href="' . APP_URL . 'session/openid-login/authentik"', $html);
+        $this->assertStringContainsString('Sign in with Auth&lt;entik&gt;', $html);
+        $this->assertNull($this->session->get('php-censor-login-error'));
 
         $again = $this->controller()->handleAction('login', [])->getContent();
-        self::assertStringNotContainsString('Bad &lt;thing&gt;', $again);
+        $this->assertStringNotContainsString('Bad &lt;thing&gt;', $again);
     }
 
     public function testFormLoginRefusedForOpenidAccount(): void
     {
         $user = new User($this->storeRegistry);
         $user->setProviderKey('authentik');
-        $user->setHash(\password_hash('secret', PASSWORD_DEFAULT));
+        $user->setHash(password_hash('secret', \PASSWORD_DEFAULT));
         $this->userStore->getByEmailOrName('jane@example.com')->willReturn($user);
         $this->userStore->getByRememberKey(Argument::cetera())->willReturn(null);
 
         $this->session->set('csrf_tokens', ['login_form' => 'tok']);
         $request = new Request([], [
             'login_form' => 'tok',
-            'email'      => 'jane@example.com',
-            'password'   => 'secret',
+            'email' => 'jane@example.com',
+            'password' => 'secret',
         ]);
         $request->setMethod('POST');
 
-        $internal   = new Internal($this->storeRegistry, 'internal', ['type' => 'internal']);
+        $internal = new Internal($this->storeRegistry, 'internal', ['type' => 'internal']);
         $controller = $this->controller($request, ['internal' => $internal]);
-        $response   = $controller->handleAction('login', []);
+        $response = $controller->handleAction('login', []);
 
-        self::assertNotInstanceOf(RedirectResponse::class, $response);
-        self::assertStringContainsString('alert-danger', $response->getContent());
-        self::assertNull($this->session->get('php-censor-user-id'));
+        $this->assertNotInstanceOf(RedirectResponse::class, $response);
+        $this->assertStringContainsString('alert-danger', $response->getContent());
+        $this->assertNull($this->session->get('php-censor-user-id'));
     }
 
     public function testRememberKeyIgnoredForPasswordLockedAccount(): void
@@ -314,12 +339,12 @@ class SessionControllerOpenidTest extends TestCase
         $user->setProviderKey('authentik');
         $this->userStore->getByRememberKey('the-remember-key')->willReturn($user);
 
-        $request  = new Request([], [], [], ['remember_key' => 'the-remember-key']);
+        $request = new Request([], [], [], ['remember_key' => 'the-remember-key']);
         $response = $this->controller($request)->handleAction('login', []);
 
-        self::assertNotInstanceOf(RedirectResponse::class, $response);
-        self::assertStringContainsString('session/openid-login/authentik', $response->getContent());
-        self::assertNull($this->session->get('php-censor-user-id'));
+        $this->assertNotInstanceOf(RedirectResponse::class, $response);
+        $this->assertStringContainsString('session/openid-login/authentik', $response->getContent());
+        $this->assertNull($this->session->get('php-censor-user-id'));
     }
 
     public function testRememberKeyStillLogsInLocalAccount(): void
@@ -329,12 +354,12 @@ class SessionControllerOpenidTest extends TestCase
         $user->setProviderKey('internal');
         $this->userStore->getByRememberKey('the-remember-key')->willReturn($user);
 
-        $request  = new Request([], [], [], ['remember_key' => 'the-remember-key']);
+        $request = new Request([], [], [], ['remember_key' => 'the-remember-key']);
         $internal = new Internal($this->storeRegistry, 'internal', ['type' => 'internal']);
         $response = $this->controller($request, ['internal' => $internal])->handleAction('login', []);
 
-        self::assertInstanceOf(RedirectResponse::class, $response);
-        self::assertSame(6, $this->session->get('php-censor-user-id'));
+        $this->assertInstanceOf(RedirectResponse::class, $response);
+        $this->assertSame(6, $this->session->get('php-censor-user-id'));
     }
 
     public function testFailedProvisionedPasswordLoginDeletesProvisionedUser(): void
@@ -356,14 +381,14 @@ class SessionControllerOpenidTest extends TestCase
         $this->session->set('csrf_tokens', ['login_form' => 'tok']);
         $request = $this->postRequest([
             'login_form' => 'tok',
-            'email'      => 'alice@example.com',
-            'password'   => 'wrong',
+            'email' => 'alice@example.com',
+            'password' => 'wrong',
         ]);
 
         $response = $this->controller($request, ['ldap' => $ldap->reveal()])->handleAction('login', []);
 
-        self::assertNotInstanceOf(RedirectResponse::class, $response);
-        self::assertNull($this->session->get('php-censor-user-id'));
+        $this->assertNotInstanceOf(RedirectResponse::class, $response);
+        $this->assertNull($this->session->get('php-censor-user-id'));
     }
 
     public function testFailedProvisionedPasswordLoginWithoutPersistedUserDeletesNothing(): void
@@ -383,13 +408,13 @@ class SessionControllerOpenidTest extends TestCase
         $this->session->set('csrf_tokens', ['login_form' => 'tok']);
         $request = $this->postRequest([
             'login_form' => 'tok',
-            'email'      => 'alice@example.com',
-            'password'   => 'wrong',
+            'email' => 'alice@example.com',
+            'password' => 'wrong',
         ]);
 
         $this->controller($request, ['ldap' => $ldap->reveal()])->handleAction('login', []);
 
-        self::assertNull($this->session->get('php-censor-user-id'));
+        $this->assertNull($this->session->get('php-censor-user-id'));
     }
 
     private function postRequest(array $post): Request
@@ -412,10 +437,11 @@ class SessionControllerOpenidTest extends TestCase
         $html = $this
             ->controller($this->postRequest(['email' => 'jane@example.com']))
             ->handleAction('forgotPassword', [])
-            ->getContent();
+            ->getContent()
+        ;
 
-        self::assertStringContainsString(\htmlspecialchars(Lang::get('reset_openid_account')), $html);
-        self::assertStringNotContainsString(Lang::get('reset_emailed'), $html);
+        $this->assertStringContainsString(htmlspecialchars(Lang::get('reset_openid_account')), $html);
+        $this->assertStringNotContainsString(Lang::get('reset_emailed'), $html);
     }
 
     public function testResetPasswordRefusedForOpenidAccount(): void
@@ -427,15 +453,16 @@ class SessionControllerOpenidTest extends TestCase
         $this->userStore->getById(7)->willReturn($user);
         $this->userStore->save(Argument::any())->shouldNotBeCalled();
 
-        $key  = \md5(\date('Y-m-d') . 'h');
+        $key = md5(date('Y-m-d') . 'h');
         $html = $this
             ->controller($this->postRequest(['password' => 'newpass']))
             ->handleAction('resetPassword', ['userId' => 7, 'key' => $key])
-            ->getContent();
+            ->getContent()
+        ;
 
-        self::assertStringContainsString(\htmlspecialchars(Lang::get('reset_invalid')), $html);
-        self::assertNull($this->session->get('php-censor-user-id'));
-        self::assertSame('h', $user->getHash());
+        $this->assertStringContainsString(htmlspecialchars(Lang::get('reset_invalid')), $html);
+        $this->assertNull($this->session->get('php-censor-user-id'));
+        $this->assertSame('h', $user->getHash());
     }
 
     public function testResetPasswordUnknownUserDoesNotCrash(): void
@@ -445,9 +472,10 @@ class SessionControllerOpenidTest extends TestCase
         $html = $this
             ->controller($this->postRequest(['password' => 'x']))
             ->handleAction('resetPassword', ['userId' => 999, 'key' => 'abc'])
-            ->getContent();
+            ->getContent()
+        ;
 
-        self::assertStringContainsString(\htmlspecialchars(Lang::get('reset_invalid')), $html);
-        self::assertNull($this->session->get('php-censor-user-id'));
+        $this->assertStringContainsString(htmlspecialchars(Lang::get('reset_invalid')), $html);
+        $this->assertNull($this->session->get('php-censor-user-id'));
     }
 }

@@ -4,15 +4,21 @@ declare(strict_types=1);
 
 namespace Tests\PHPCensor\Form;
 
+use Override;
 use PHPCensor\Form\DataTransformer\Yaml;
 use PHPCensor\Form\Input;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * @internal
+ */
+#[CoversNothing]
 class FormInputTest extends TestCase
 {
     private ?Input $inputElement;
 
-    #[\Override]
+    #[Override]
     protected function setUp(): void
     {
         parent::setUp();
@@ -20,7 +26,7 @@ class FormInputTest extends TestCase
         $this->inputElement = Input::create('test', 'Test');
     }
 
-    #[\Override]
+    #[Override]
     protected function tearDown(): void
     {
         $this->inputElement = null;
@@ -30,11 +36,11 @@ class FormInputTest extends TestCase
 
     public function testValidatorSetterGetterSuccess(): void
     {
-        $validator = function ($value): void {
+        $validator = static function ($value): void {
             echo $value;
         };
         $this->inputElement->setValidator($validator);
-        $this->assertEquals($validator, $this->inputElement->getValidator());
+        $this->assertSame($validator, $this->inputElement->getValidator());
     }
 
     public function testValidatorSetFail(): void
@@ -46,13 +52,13 @@ class FormInputTest extends TestCase
     public function testGetValue(): void
     {
         $this->inputElement->setValue(5);
-        $this->assertEquals(5, $this->inputElement->getValue());
+        $this->assertSame(5, $this->inputElement->getValue());
     }
 
     public function testGetValueWithDataTransformer(): void
     {
         $this->inputElement->setDataTransformer(new Yaml());
         $this->inputElement->setValue("key\t=>\tvalue");
-        $this->assertEquals('key    =>    value', $this->inputElement->getValue());
+        $this->assertSame('key    =>    value', $this->inputElement->getValue());
     }
 }

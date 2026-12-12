@@ -16,6 +16,7 @@ use Jose\Component\Checker\IssuedAtChecker;
 use Jose\Component\Checker\IssuerChecker;
 use Jose\Component\Checker\NotBeforeChecker;
 use Jose\Component\Core\AlgorithmManager;
+use Jose\Component\Core\JWK;
 use Jose\Component\Core\JWKSet;
 use Jose\Component\Signature\Algorithm\ES256;
 use Jose\Component\Signature\Algorithm\ES384;
@@ -31,24 +32,46 @@ use Jose\Component\Signature\JWSTokenSupport;
 use Jose\Component\Signature\JWSVerifier;
 use Jose\Component\Signature\Serializer\CompactSerializer;
 use Jose\Component\Signature\Serializer\JWSSerializerManager;
+use JsonException;
 use Psr\Clock\ClockInterface;
+use SensitiveParameter;
 use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Cache\ItemInterface;
+use Throwable;
+
+use function array_key_exists;
+use function array_unshift;
+use function base64_decode;
+use function base64_encode;
+use function explode;
+use function hash;
+use function hash_equals;
+use function http_build_query;
+use function implode;
+use function in_array;
+use function is_array;
+use function is_string;
+use function json_decode;
+use function random_bytes;
+use function rtrim;
+use function sha1;
+use function sprintf;
+use function str_contains;
+use function str_starts_with;
+use function strtr;
+use function urlencode;
 
 /**
  * OpenID Connect relying-party client (discovery, authorization URL, code exchange,
  * ID token validation, userinfo).
- *
- * @package    PHP Censor
- * @subpackage Application
  */
 class Client
 {
     public const CACHE_TTL = 3600;
 
-    private const int HTTP_TIMEOUT    = 10;
+    private const int HTTP_TIMEOUT = 10;
     private const int CONNECT_TIMEOUT = 5;
-    private const int CLOCK_LEEWAY    = 60;
+    private const int CLOCK_LEEWAY = 60;
 
     /**
      * The only signature algorithms ever accepted: never "none", HS* or RSA1_5.
@@ -62,7 +85,7 @@ class Client
     public function __construct(
         private readonly string $issuer,
         private readonly string $clientId,
-        #[\SensitiveParameter]
+        #[SensitiveParameter]
         private readonly string $clientSecret,
         private readonly ClientInterface $http,
         private readonly CacheInterface $cache,
@@ -78,7 +101,7 @@ class Client
         try {
             /** @var array<array-key, mixed> $doc */
             $doc = $this->cache->get(
-                'openid_discovery_' . \sha1($this->issuer),
+                'openid_discovery_' . sha1($this->issuer),
                 function (ItemInterface $item): array {
                     $item->expiresAfter(self::CACHE_TTL);
 
@@ -91,7 +114,7 @@ class Client
             );
         } catch (OpenidException $e) {
             throw $e;
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             throw new OpenidException('OpenID Connect discovery failed: ' . $e->getMessage(), 0, $e);
         }
 
@@ -107,28 +130,28 @@ class Client
         string $redirectUri,
         array $scopes,
         string $state,
-        #[\SensitiveParameter]
+        #[SensitiveParameter]
         string $nonce,
-        #[\SensitiveParameter]
+        #[SensitiveParameter]
         string $codeVerifier,
     ): string {
-        if (!\in_array('openid', $scopes, true)) {
-            \array_unshift($scopes, 'openid');
+        if (!in_array('openid', $scopes, true)) {
+            array_unshift($scopes, 'openid');
         }
 
         $endpoint = $this->getMetadata()->authorizationEndpoint;
-        $query    = \http_build_query([
-            'response_type'         => 'code',
-            'client_id'             => $this->clientId,
-            'redirect_uri'          => $redirectUri,
-            'scope'                 => \implode(' ', $scopes),
-            'state'                 => $state,
-            'nonce'                 => $nonce,
-            'code_challenge'        => self::codeChallenge($codeVerifier),
+        $query = http_build_query([
+            'response_type' => 'code',
+            'client_id' => $this->clientId,
+            'redirect_uri' => $redirectUri,
+            'scope' => implode(' ', $scopes),
+            'state' => $state,
+            'nonce' => $nonce,
+            'code_challenge' => self::codeChallenge($codeVerifier),
             'code_challenge_method' => 'S256',
-        ], '', '&', PHP_QUERY_RFC3986);
+        ], '', '&', \PHP_QUERY_RFC3986);
 
-        return $endpoint . (\str_contains($endpoint, '?') ? '&' : '?') . $query;
+        return $endpoint . (str_contains($endpoint, '?') ? '&' : '?') . $query;
     }
 
     /**
@@ -136,20 +159,20 @@ class Client
      */
     public static function generateRandomToken(): string
     {
-        return self::base64UrlEncode(\random_bytes(32));
+        return self::base64UrlEncode(random_bytes(32));
     }
 
     /**
      * PKCE S256 code challenge (RFC 7636).
      */
-    public static function codeChallenge(#[\SensitiveParameter] string $verifier): string
+    public static function codeChallenge(#[SensitiveParameter] string $verifier): string
     {
-        return self::base64UrlEncode(\hash('sha256', $verifier, true));
+        return self::base64UrlEncode(hash('sha256', $verifier, true));
     }
 
     private static function base64UrlEncode(string $bytes): string
     {
-        return \rtrim(\strtr(\base64_encode($bytes), '+/', '-_'), '=');
+        return rtrim(strtr(base64_encode($bytes), '+/', '-_'), '=');
     }
 
     /**
@@ -160,41 +183,41 @@ class Client
      * @throws OpenidException
      */
     public function exchangeCode(
-        #[\SensitiveParameter]
+        #[SensitiveParameter]
         string $code,
         string $redirectUri,
-        #[\SensitiveParameter]
+        #[SensitiveParameter]
         string $codeVerifier,
     ): array {
         $metadata = $this->getMetadata();
 
         $form = [
-            'grant_type'    => 'authorization_code',
-            'code'          => $code,
-            'redirect_uri'  => $redirectUri,
+            'grant_type' => 'authorization_code',
+            'code' => $code,
+            'redirect_uri' => $redirectUri,
             'code_verifier' => $codeVerifier,
         ];
         $headers = ['Accept' => 'application/json'];
 
         $methods = $metadata->tokenEndpointAuthMethods;
-        if ([] === $methods || \in_array('client_secret_basic', $methods, true)) {
+        if ([] === $methods || in_array('client_secret_basic', $methods, true)) {
             // RFC 6749 section 2.3.1: id and secret are form-urlencoded before Base64.
-            $headers['Authorization'] = 'Basic ' . \base64_encode(
-                \urlencode($this->clientId) . ':' . \urlencode($this->clientSecret)
+            $headers['Authorization'] = 'Basic ' . base64_encode(
+                urlencode($this->clientId) . ':' . urlencode($this->clientSecret)
             );
         } else {
-            $form['client_id']     = $this->clientId;
+            $form['client_id'] = $this->clientId;
             $form['client_secret'] = $this->clientSecret;
         }
 
         $tokens = $this->requestJson('POST', $metadata->tokenEndpoint, 'token', [
-            'headers'     => $headers,
+            'headers' => $headers,
             'form_params' => $form,
         ]);
 
         foreach (['id_token', 'access_token'] as $field) {
-            if (!isset($tokens[$field]) || !\is_string($tokens[$field]) || '' === $tokens[$field]) {
-                throw new OpenidException(\sprintf('OpenID Connect token response: "%s" is missing or invalid.', $field));
+            if (!isset($tokens[$field]) || !is_string($tokens[$field]) || '' === $tokens[$field]) {
+                throw new OpenidException(sprintf('OpenID Connect token response: "%s" is missing or invalid.', $field));
             }
         }
 
@@ -209,9 +232,9 @@ class Client
      * @throws OpenidException
      */
     public function validateIdToken(
-        #[\SensitiveParameter]
+        #[SensitiveParameter]
         string $idToken,
-        #[\SensitiveParameter]
+        #[SensitiveParameter]
         string $expectedNonce,
     ): array {
         if ('' === $expectedNonce) {
@@ -221,12 +244,12 @@ class Client
         $this->getMetadata();
 
         try {
-            $kid       = self::peekKeyId($idToken);
+            $kid = self::peekKeyId($idToken);
             $refreshed = false;
-            $jwks      = $this->getJwks(false);
+            $jwks = $this->getJwks(false);
             if (null !== $kid && [] === self::keysWithId($jwks, $kid)) {
                 // Possible key rotation: refresh the key set once, bypassing the cache.
-                $jwks      = $this->getJwks(true);
+                $jwks = $this->getJwks(true);
                 $refreshed = true;
             }
 
@@ -234,15 +257,15 @@ class Client
                 $result = $this->createLoader()->loadAndVerify($idToken, self::verificationKeys($jwks, $kid));
             } catch (OpenidException $e) {
                 throw $e;
-            } catch (\Throwable $e) {
+            } catch (Throwable $e) {
                 if ($refreshed) {
                     throw $e;
                 }
                 // Key rotated without a kid change (or no kid at all): refresh once and retry once.
                 $result = $this->createLoader()->loadAndVerify($idToken, self::verificationKeys($this->getJwks(true), $kid));
             }
-            $claims = \json_decode($result->getJws()->getPayload() ?? '', true, 512, JSON_THROW_ON_ERROR);
-            if (!\is_array($claims)) {
+            $claims = json_decode($result->getJws()->getPayload() ?? '', true, 512, \JSON_THROW_ON_ERROR);
+            if (!is_array($claims)) {
                 throw new OpenidException('OpenID Connect ID token payload is not a JSON object.');
             }
 
@@ -256,17 +279,17 @@ class Client
             ])->check($claims, ['iss', 'sub', 'aud', 'exp', 'iat', 'nonce']);
         } catch (OpenidException $e) {
             throw $e;
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             throw new OpenidException('OpenID Connect ID token validation failed: ' . self::describe($e), 0, $e);
         }
 
-        if (\array_key_exists('azp', $claims) && $claims['azp'] !== $this->clientId) {
+        if (array_key_exists('azp', $claims) && $claims['azp'] !== $this->clientId) {
             throw new OpenidException('OpenID Connect ID token "azp" does not match the client id.');
         }
-        if (!\is_string($claims['nonce']) || !\hash_equals($expectedNonce, $claims['nonce'])) {
+        if (!is_string($claims['nonce']) || !hash_equals($expectedNonce, $claims['nonce'])) {
             throw new OpenidException('OpenID Connect ID token nonce mismatch.');
         }
-        if (!\is_string($claims['sub']) || '' === $claims['sub']) {
+        if (!is_string($claims['sub']) || '' === $claims['sub']) {
             throw new OpenidException('OpenID Connect ID token "sub" is missing or invalid.');
         }
 
@@ -279,7 +302,7 @@ class Client
      * @throws OpenidException
      */
     public function fetchUserInfo(
-        #[\SensitiveParameter]
+        #[SensitiveParameter]
         string $accessToken,
     ): array {
         $endpoint = $this->getMetadata()->userinfoEndpoint;
@@ -289,7 +312,7 @@ class Client
 
         return $this->requestJson('GET', $endpoint, 'userinfo', [
             'headers' => [
-                'Accept'        => 'application/json',
+                'Accept' => 'application/json',
                 'Authorization' => 'Bearer ' . $accessToken,
             ],
         ]);
@@ -302,11 +325,11 @@ class Client
      */
     private function getJwks(bool $forceRefresh): JWKSet
     {
-        $cacheKey = 'openid_jwks_' . \sha1($this->issuer);
+        $cacheKey = 'openid_jwks_' . sha1($this->issuer);
         if ($forceRefresh) {
             try {
                 $this->cache->delete($cacheKey);
-            } catch (\Throwable) {
+            } catch (Throwable) {
                 // Best effort: the callback below still validates what it stores.
             }
         }
@@ -328,7 +351,7 @@ class Client
             return JWKSet::createFromKeyData($data);
         } catch (OpenidException $e) {
             throw $e;
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             throw new OpenidException('OpenID Connect JWKS is invalid: ' . self::describe($e), 0, $e);
         }
     }
@@ -353,7 +376,7 @@ class Client
     }
 
     /**
-     * @return \Jose\Component\Core\JWK[]
+     * @return JWK[]
      */
     private static function keysWithId(JWKSet $jwks, string $kid): array
     {
@@ -371,15 +394,15 @@ class Client
      * Reason of a failure, loggable: web-token messages carry no token values ("Bad audience."),
      * any other exception type is reduced to its class name.
      */
-    private static function describe(\Throwable $e): string
+    private static function describe(Throwable $e): string
     {
-        if (!\str_starts_with($e::class, 'Jose\\')) {
+        if (!str_starts_with($e::class, 'Jose\\')) {
             return $e::class;
         }
 
         $reason = $e->getMessage();
-        $prev   = $e->getPrevious();
-        if (null !== $prev && \str_starts_with($prev::class, 'Jose\\')) {
+        $prev = $e->getPrevious();
+        if (null !== $prev && str_starts_with($prev::class, 'Jose\\')) {
             $reason .= ' ' . $prev->getMessage();
         }
 
@@ -403,14 +426,14 @@ class Client
      * Reads the "kid" of the (still unverified) token header, used only to decide whether the JWKS
      * must be refreshed. Never trusted for anything else.
      */
-    private static function peekKeyId(#[\SensitiveParameter] string $token): ?string
+    private static function peekKeyId(#[SensitiveParameter] string $token): ?string
     {
-        $header = \json_decode(
-            (string)\base64_decode(\strtr(\explode('.', $token, 2)[0], '-_', '+/'), true),
+        $header = json_decode(
+            (string) base64_decode(strtr(explode('.', $token, 2)[0], '-_', '+/'), true),
             true
         );
 
-        return \is_array($header) && isset($header['kid']) && \is_string($header['kid']) ? $header['kid'] : null;
+        return is_array($header) && isset($header['kid']) && is_string($header['kid']) ? $header['kid'] : null;
     }
 
     /**
@@ -428,7 +451,7 @@ class Client
     private function requestJson(string $method, string $url, string $what, array $options): array
     {
         $options += [
-            'timeout'         => self::HTTP_TIMEOUT,
+            'timeout' => self::HTTP_TIMEOUT,
             'connect_timeout' => self::CONNECT_TIMEOUT,
             'allow_redirects' => false,
         ];
@@ -437,23 +460,23 @@ class Client
             $response = $this->http->request($method, $url, $options);
         } catch (ResponseException $e) {
             // The message is deliberately limited to the status code: bodies may echo secrets.
-            throw new OpenidException(\sprintf('OpenID Connect %s request failed (HTTP %d).', $what, $e->getResponse()->getStatusCode()));
+            throw new OpenidException(sprintf('OpenID Connect %s request failed (HTTP %d).', $what, $e->getResponse()->getStatusCode()));
         } catch (GuzzleException) {
-            throw new OpenidException(\sprintf('OpenID Connect %s request failed.', $what));
+            throw new OpenidException(sprintf('OpenID Connect %s request failed.', $what));
         }
 
         if ($response->getStatusCode() < 200 || $response->getStatusCode() >= 300) {
-            throw new OpenidException(\sprintf('OpenID Connect %s request failed (HTTP %d).', $what, $response->getStatusCode()));
+            throw new OpenidException(sprintf('OpenID Connect %s request failed (HTTP %d).', $what, $response->getStatusCode()));
         }
 
         try {
-            $data = \json_decode((string)$response->getBody(), true, 512, JSON_THROW_ON_ERROR);
-        } catch (\JsonException) {
-            throw new OpenidException(\sprintf('OpenID Connect %s response is not valid JSON.', $what));
+            $data = json_decode((string) $response->getBody(), true, 512, \JSON_THROW_ON_ERROR);
+        } catch (JsonException) {
+            throw new OpenidException(sprintf('OpenID Connect %s response is not valid JSON.', $what));
         }
 
-        if (!\is_array($data)) {
-            throw new OpenidException(\sprintf('OpenID Connect %s response is not a JSON object.', $what));
+        if (!is_array($data)) {
+            throw new OpenidException(sprintf('OpenID Connect %s response is not a JSON object.', $what));
         }
 
         return $data;
@@ -467,21 +490,21 @@ class Client
     private function fetchDiscoveryDocument(): array
     {
         // The trailing slash is dropped only to build the well-known URL.
-        $url = \rtrim($this->issuer, '/') . '/.well-known/openid-configuration';
+        $url = rtrim($this->issuer, '/') . '/.well-known/openid-configuration';
 
         try {
             $response = $this->http->request('GET', $url, [
-                'headers'         => ['Accept' => 'application/json'],
-                'timeout'         => self::HTTP_TIMEOUT,
+                'headers' => ['Accept' => 'application/json'],
+                'timeout' => self::HTTP_TIMEOUT,
                 'connect_timeout' => self::CONNECT_TIMEOUT,
                 'allow_redirects' => false,
             ]);
-            $doc = \json_decode((string)$response->getBody(), true, 512, JSON_THROW_ON_ERROR);
-        } catch (GuzzleException | \JsonException $e) {
+            $doc = json_decode((string) $response->getBody(), true, 512, \JSON_THROW_ON_ERROR);
+        } catch (GuzzleException|JsonException $e) {
             throw new OpenidException('OpenID Connect discovery request failed: ' . $e->getMessage(), 0, $e);
         }
 
-        if (!\is_array($doc)) {
+        if (!is_array($doc)) {
             throw new OpenidException('OpenID Connect discovery document is not a JSON object.');
         }
 

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'language_name' => 'Italiano',
     'language' => 'Lingua',
@@ -89,7 +91,7 @@ PHP Censor',
     'gitlab' => 'GitLab',
     'git' => 'Git',
     'local' => 'Percorso Locale',
-    'hg'    => 'Mercurial',
+    'hg' => 'Mercurial',
 
     'where_hosted' => 'Dove è archiviato il tuo progetto?',
     'choose_github' => 'Scegli il repository di GitHub:',
@@ -150,7 +152,6 @@ PHP Censor',
     'build_x_not_found' => 'La build con ID %d non esite.',
     'build_n' => 'Build %d',
     'rebuild_now' => 'Esegui nuovamente la build ora',
-
 
     'committed_by_x' => 'Inviato da %s',
     'commit_id_x' => 'Commit: %s',

@@ -1,18 +1,30 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PHPCensor\Plugin;
 
 use Exception;
+use Override;
 use PHPCensor\Builder;
 use PHPCensor\Common\Exception\RuntimeException;
 use PHPCensor\Model\Build;
 use PHPCensor\Plugin;
+use Throwable;
+
+use function array_filter;
+use function array_map;
+use function end;
+use function explode;
+use function file_get_contents;
+use function is_dir;
+use function preg_match;
+use function scandir;
+use function sort;
+use function trim;
 
 /**
- * Integrates PHPCensor with Mage: https://github.com/andres-montanez/Magallanes
- *
- * @package    PHP Censor
- * @subpackage Application
+ * Integrates PHPCensor with Mage: https://github.com/andres-montanez/Magallanes.
  *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
@@ -20,18 +32,12 @@ class Mage extends Plugin
 {
     protected $mageEnv;
 
-    /**
-     * {@inheritDoc}
-     */
-    #[\Override]
+    #[Override]
     public static function pluginName()
     {
         return 'mage';
     }
 
-    /**
-     * {@inheritDoc}
-     */
     public function __construct(Builder $builder, Build $build, array $options = [])
     {
         parent::__construct($builder, $build, $options);
@@ -43,10 +49,7 @@ class Mage extends Plugin
         }
     }
 
-    /**
-     * {@inheritDoc}
-     */
-    #[\Override]
+    #[Override]
     public function execute()
     {
         if (empty($this->mageEnv)) {
@@ -61,7 +64,7 @@ class Mage extends Plugin
             $this->builder->log('########## MAGE LOG BEGIN ##########');
             $this->builder->log($this->getMageLog());
             $this->builder->log('########## MAGE LOG END ##########');
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             $this->builder->logFailure($e->getMessage());
         }
 
@@ -69,45 +72,47 @@ class Mage extends Plugin
     }
 
     /**
-     * Get mage log lines
+     * Get mage log lines.
+     *
      * @return array
+     *
      * @throws Exception
      */
     protected function getMageLog()
     {
         $logsDir = $this->build->getBuildPath() . '/.mage/logs';
-        if (!\is_dir($logsDir)) {
+        if (!is_dir($logsDir)) {
             throw new RuntimeException('Log directory not found');
         }
 
-        $list = \scandir($logsDir);
-        if ($list === false) {
+        $list = scandir($logsDir);
+        if (false === $list) {
             throw new RuntimeException('Log dir read fail');
         }
 
-        $list = \array_filter($list, fn ($name) => \preg_match('/^log-\d+-\d+\.log$/', $name));
+        $list = array_filter($list, static fn ($name) => preg_match('/^log-\d+-\d+\.log$/', $name));
         if (empty($list)) {
             throw new RuntimeException('Log dir filter fail');
         }
 
-        $res = \sort($list);
-        if ($res === false) {
+        $res = sort($list);
+        if (false === $res) {
             throw new RuntimeException('Logs sort fail');
         }
 
-        $lastLogFile = \end($list);
-        if ($lastLogFile === false) {
+        $lastLogFile = end($list);
+        if (false === $lastLogFile) {
             throw new RuntimeException('Get last Log name fail');
         }
 
-        $logContent = \file_get_contents($logsDir . '/' . $lastLogFile);
-        if ($logContent === false) {
+        $logContent = file_get_contents($logsDir . '/' . $lastLogFile);
+        if (false === $logContent) {
             throw new RuntimeException('Get last Log content fail');
         }
 
-        $lines = \explode("\n", $logContent);
-        $lines = \array_map(\trim(...), $lines);
+        $lines = explode("\n", $logContent);
+        $lines = array_map(trim(...), $lines);
 
-        return \array_filter($lines);
+        return array_filter($lines);
     }
 }

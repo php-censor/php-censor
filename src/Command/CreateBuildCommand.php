@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace PHPCensor\Command;
 
+use Override;
 use PHPCensor\Common\Application\ConfigurationInterface;
-use PHPCensor\DatabaseManager;
 use PHPCensor\Common\Exception\InvalidArgumentException;
+use PHPCensor\Common\Exception\RuntimeException;
+use PHPCensor\DatabaseManager;
+use PHPCensor\Exception\HttpException;
 use PHPCensor\Model\Build;
 use PHPCensor\Model\Project;
 use PHPCensor\Service\BuildService;
+use PHPCensor\Store\EnvironmentStore;
 use PHPCensor\Store\ProjectStore;
 use PHPCensor\StoreRegistry;
 use Psr\Log\LoggerInterface;
@@ -17,14 +21,11 @@ use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
-use PHPCensor\Common\Exception\RuntimeException;
-use PHPCensor\Exception\HttpException;
-use PHPCensor\Store\EnvironmentStore;
+use Throwable;
+
+use function sprintf;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  * @author Jérémy DECOOL (@jdecool)
  */
@@ -37,12 +38,12 @@ class CreateBuildCommand extends Command
         LoggerInterface $logger,
         protected ProjectStore $projectStore,
         protected BuildService $buildService,
-        ?string $name = null
+        ?string $name = null,
     ) {
         parent::__construct($configuration, $databaseManager, $storeRegistry, $logger, $name);
     }
 
-    #[\Override]
+    #[Override]
     protected function configure(): void
     {
         $this
@@ -55,7 +56,8 @@ class CreateBuildCommand extends Command
             ->addOption('message', null, InputOption::VALUE_OPTIONAL, 'Commit message')
             ->addOption('environment', null, InputOption::VALUE_OPTIONAL, 'Build environment')
 
-            ->setDescription('Create a build for a project');
+            ->setDescription('Create a build for a project')
+        ;
     }
 
     /**
@@ -63,15 +65,15 @@ class CreateBuildCommand extends Command
      * @throws RuntimeException
      * @throws HttpException
      */
-    #[\Override]
+    #[Override]
     public function execute(InputInterface $input, OutputInterface $output): int
     {
-        $projectId   = (int)$input->getArgument('project-id');
-        $commitId    = $input->getOption('commit');
-        $branch      = $input->getOption('branch');
+        $projectId = (int) $input->getArgument('project-id');
+        $commitId = $input->getOption('commit');
+        $branch = $input->getOption('branch');
         $environment = $input->getOption('environment');
-        $ciEmail     = $input->getOption('email');
-        $ciMessage   = $input->getOption('message');
+        $ciEmail = $input->getOption('email');
+        $ciMessage = $input->getOption('message');
 
         /** @var Project $project */
         $project = $this->projectStore->getById($projectId);
@@ -82,7 +84,7 @@ class CreateBuildCommand extends Command
         $environmentId = null;
         if ($environment) {
             /** @var EnvironmentStore $environmentStore */
-            $environmentStore  = $this->storeRegistry->get('Environment');
+            $environmentStore = $this->storeRegistry->get('Environment');
             $environmentObject = $environmentStore->getByNameAndProjectId($environment, $project->getId());
             if ($environmentObject) {
                 $environmentId = $environmentObject->getId();
@@ -104,9 +106,9 @@ class CreateBuildCommand extends Command
             $output->writeln('Build Created');
 
             return 0;
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             $output->writeln('<error>Failed</error>');
-            $output->writeln(\sprintf('<error>%s</error>', $e->getMessage()));
+            $output->writeln(sprintf('<error>%s</error>', $e->getMessage()));
         }
 
         return 1;

@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\PHPCensor\Security\Authentication\Openid;
 
+use Closure;
+use DateTime;
+use Override;
 use PHPCensor\Model\User;
 use PHPCensor\Model\UserIdentity;
 use PHPCensor\Security\Authentication\Openid\AccessDeniedException;
@@ -12,21 +15,31 @@ use PHPCensor\Service\UserService;
 use PHPCensor\Store\UserIdentityStore;
 use PHPCensor\Store\UserStore;
 use PHPCensor\StoreRegistry;
+use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Prophecy\Argument;
-use Prophecy\Prophecy\ObjectProphecy;
 use Prophecy\PhpUnit\ProphecyTrait;
+use Prophecy\Prophecy\ObjectProphecy;
+use RuntimeException;
+use UnexpectedValueException;
+
+use function array_merge;
+use function ctype_xdigit;
+use function in_array;
+use function str_repeat;
+use function strlen;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
+ * @internal
  */
+#[CoversNothing]
 class AccountResolverTest extends TestCase
 {
     use ProphecyTrait;
 
     private const string ISSUER = 'https://idp.test/app/';
-    private const string KEY    = 'authentik';
+    private const string KEY = 'authentik';
 
     /** @var ObjectProphecy<UserStore> */
     private ObjectProphecy $users;
@@ -39,31 +52,31 @@ class AccountResolverTest extends TestCase
 
     private StoreRegistry $registry;
 
-    #[\Override]
+    #[Override]
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->registry    = $this->prophesize(StoreRegistry::class)->reveal();
-        $this->users       = $this->prophesize(UserStore::class);
-        $this->identities  = $this->prophesize(UserIdentityStore::class);
+        $this->registry = $this->prophesize(StoreRegistry::class)->reveal();
+        $this->users = $this->prophesize(UserStore::class);
+        $this->identities = $this->prophesize(UserIdentityStore::class);
         $this->userService = $this->prophesize(UserService::class);
 
         $this->identities->getByIssuerAndSubject(Argument::cetera())->willReturn(null);
         $this->identities->hasAnyForUser(Argument::any())->willReturn(true);
         $registry = $this->registry;
         $this->identities->newIdentity()->will(static fn (): UserIdentity => new UserIdentity($registry));
-        $this->identities->save(Argument::type(UserIdentity::class))->will(fn (array $args) => $args[0]);
+        $this->identities->save(Argument::type(UserIdentity::class))->will(static fn (array $args) => $args[0]);
         $this->users->getByEmailCaseInsensitive(Argument::any())->willReturn(null);
         $this->users->getByEmailOrName(Argument::any())->willReturn(null);
         $this->users->delete(Argument::any())->willReturn(true);
-        $this->users->save(Argument::type(User::class))->will(fn (array $args) => $args[0]);
+        $this->users->save(Argument::type(User::class))->will(static fn (array $args) => $args[0]);
     }
 
     /**
      * @param array<string, mixed> $options
      */
-    private function resolver(array $options = [], ?\Closure $isPassword = null): AccountResolver
+    private function resolver(array $options = [], ?Closure $isPassword = null): AccountResolver
     {
         return new AccountResolver(
             $this->users->reveal(),
@@ -71,23 +84,21 @@ class AccountResolverTest extends TestCase
             $this->userService->reveal(),
             self::KEY,
             $options,
-            $isPassword ?? static fn (?string $key): bool => null === $key || '' === $key || \in_array($key, ['internal', 'ldap'], true),
+            $isPassword ?? static fn (?string $key): bool => null === $key || '' === $key || in_array($key, ['internal', 'ldap'], true),
         );
     }
 
     private function user(int $id = 7, string $providerKey = 'internal', bool $admin = false, string $email = 'john@example.com'): User
     {
-        $user = new User($this->registry, [
-            'id'           => $id,
-            'email'        => $email,
-            'name'         => 'John',
-            'is_admin'     => $admin ? 1 : 0,
+        return new User($this->registry, [
+            'id' => $id,
+            'email' => $email,
+            'name' => 'John',
+            'is_admin' => $admin ? 1 : 0,
             'provider_key' => $providerKey,
-            'language'     => 'fr',
-            'per_page'     => 50,
+            'language' => 'fr',
+            'per_page' => 50,
         ]);
-
-        return $user;
     }
 
     /**
@@ -111,10 +122,10 @@ class AccountResolverTest extends TestCase
      */
     private function claims(array $extra = []): array
     {
-        return \array_merge([
-            'sub'                => 'sub-1',
-            'email'              => 'john@example.com',
-            'email_verified'     => true,
+        return array_merge([
+            'sub' => 'sub-1',
+            'email' => 'john@example.com',
+            'email_verified' => true,
             'preferred_username' => 'john',
         ], $extra);
     }
@@ -123,10 +134,11 @@ class AccountResolverTest extends TestCase
     {
         $this->userService
             ->createUser($name, Argument::type('string'), self::KEY, Argument::type('array'), Argument::that(
-                static fn (string $p): bool => 64 === \strlen($p) && \ctype_xdigit($p)
+                static fn (string $p): bool => 64 === strlen($p) && ctype_xdigit($p)
             ), false)
             ->shouldBeCalled()
-            ->willReturn($created);
+            ->willReturn($created)
+        ;
     }
 
     public function testNoEmailDenied(): void
@@ -161,31 +173,31 @@ class AccountResolverTest extends TestCase
         $this->assertDenied('openid_error_not_allowed', $this->resolver(['allowed_domains' => ['example.com']]), $this->claims(['email' => 'john@evil-example.com']));
     }
 
-    /**
-     * @return array<string, array{mixed}>
-     */
-    public static function malformedGroups(): array
-    {
-        return ['nested' => [[['admins']]], 'int' => [[1]], 'null' => [null]];
-    }
-
-    #[\PHPUnit\Framework\Attributes\DataProvider('malformedGroups')]
+    #[DataProvider('malformedGroups')]
     public function testMalformedGroupsDeniedForAllowedGroups(mixed $groups): void
     {
         $this->assertDenied('openid_error_not_allowed', $this->resolver(['allowed_groups' => ['admins', '1']]), $this->claims(['groups' => $groups]));
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('malformedGroups')]
+    #[DataProvider('malformedGroups')]
     public function testMalformedGroupsDoNotPromoteAdmin(mixed $groups): void
     {
         $identity = new UserIdentity($this->registry, ['id' => 3, 'user_id' => 7, 'issuer' => self::ISSUER, 'subject' => 'sub-1']);
-        $user     = $this->user(7, self::KEY, false);
+        $user = $this->user(7, self::KEY, false);
         $this->identities->getByIssuerAndSubject(self::ISSUER, 'sub-1')->willReturn($identity);
         $this->users->getById(7)->willReturn($user);
 
         $this->resolver(['admin_groups' => ['admins', '1']])->resolve($this->claims(['groups' => $groups]), self::ISSUER);
 
         $this->assertFalse($user->getIsAdmin());
+    }
+
+    /**
+     * @return array<string, array{mixed}>
+     */
+    public static function malformedGroups(): iterable
+    {
+        return ['nested' => [[['admins']]], 'int' => [[1]], 'null' => [null]];
     }
 
     public function testAllowedDomainsRequiresVerifiedEmail(): void
@@ -243,7 +255,7 @@ class AccountResolverTest extends TestCase
     public function testKnownIdentityReturnsUserAndUpdatesLastLogin(): void
     {
         $identity = new UserIdentity($this->registry, ['id' => 3, 'user_id' => 7, 'issuer' => self::ISSUER, 'subject' => 'sub-1']);
-        $user     = $this->user(7, self::KEY);
+        $user = $this->user(7, self::KEY);
         $this->identities->getByIssuerAndSubject(self::ISSUER, 'sub-1')->willReturn($identity);
         $this->users->getById(7)->willReturn($user);
         $this->identities->save($identity)->shouldBeCalled()->willReturn($identity);
@@ -255,7 +267,7 @@ class AccountResolverTest extends TestCase
         $this->assertSame($user, $result);
         $this->assertSame('john@example.com', $result->getEmail());
         $this->assertSame('John', $result->getName());
-        $this->assertInstanceOf(\DateTime::class, $identity->getLastLoginDate());
+        $this->assertInstanceOf(DateTime::class, $identity->getLastLoginDate());
     }
 
     public function testKnownIdentityWithMissingUserDenied(): void
@@ -286,7 +298,7 @@ class AccountResolverTest extends TestCase
 
     public function testAmbiguousEmailDeniedFailClosed(): void
     {
-        $this->users->getByEmailCaseInsensitive('john@example.com')->willThrow(new \UnexpectedValueException('Several users match this email ignoring case.'));
+        $this->users->getByEmailCaseInsensitive('john@example.com')->willThrow(new UnexpectedValueException('Several users match this email ignoring case.'));
         $this->userService->createUser(Argument::cetera())->shouldNotBeCalled();
 
         $e = $this->assertDenied('openid_error_account_exists', $this->resolver(['link_existing_users' => true]), $this->claims());
@@ -301,8 +313,8 @@ class AccountResolverTest extends TestCase
             static fn (UserIdentity $i): bool => 7 === $i->getUserId()
                 && self::ISSUER === $i->getIssuer()
                 && 'sub-1' === $i->getSubject()
-                && $i->getLastLoginDate() instanceof \DateTime
-        ))->shouldBeCalled()->will(fn (array $args) => $args[0]);
+                && $i->getLastLoginDate() instanceof DateTime
+        ))->shouldBeCalled()->will(static fn (array $args) => $args[0]);
         $this->userService->createUser(Argument::cetera())->shouldNotBeCalled();
 
         $result = $this->resolver(['link_existing_users' => true])->resolve($this->claims(), self::ISSUER);
@@ -373,7 +385,7 @@ class AccountResolverTest extends TestCase
         $this->expectCreation($created, 'john');
         $this->identities->save(Argument::that(
             static fn (UserIdentity $i): bool => 9 === $i->getUserId() && self::ISSUER === $i->getIssuer() && 'sub-1' === $i->getSubject()
-        ))->shouldBeCalled()->will(fn (array $args) => $args[0]);
+        ))->shouldBeCalled()->will(static fn (array $args) => $args[0]);
 
         $result = $this->resolver()->resolve($this->claims(), self::ISSUER);
 
@@ -395,11 +407,12 @@ class AccountResolverTest extends TestCase
 
     public function testNameTruncatedTo250Characters(): void
     {
-        $long = \str_repeat('a', 300);
+        $long = str_repeat('a', 300);
         $this->userService
-            ->createUser(\str_repeat('a', 250), Argument::cetera())
+            ->createUser(str_repeat('a', 250), Argument::cetera())
             ->shouldBeCalled()
-            ->willReturn($this->user(9, self::KEY));
+            ->willReturn($this->user(9, self::KEY))
+        ;
 
         $this->resolver()->resolve($this->claims(['preferred_username' => $long]), self::ISSUER);
     }
@@ -417,7 +430,8 @@ class AccountResolverTest extends TestCase
         $this->userService
             ->createUser('john@example.com', 'john@example.com', self::KEY, Argument::cetera())
             ->shouldBeCalled()
-            ->willReturn($this->user(9, self::KEY));
+            ->willReturn($this->user(9, self::KEY))
+        ;
 
         $this->resolver()->resolve($this->claims(), self::ISSUER);
     }
@@ -426,10 +440,10 @@ class AccountResolverTest extends TestCase
     {
         $created = $this->user(9, self::KEY);
         $this->expectCreation($created);
-        $this->identities->save(Argument::type(UserIdentity::class))->willThrow(new \RuntimeException('duplicate'));
+        $this->identities->save(Argument::type(UserIdentity::class))->willThrow(new RuntimeException('duplicate'));
         $this->users->delete($created)->shouldBeCalled()->willReturn(true);
 
-        $this->expectException(\RuntimeException::class);
+        $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('duplicate');
 
         $this->resolver()->resolve($this->claims(), self::ISSUER);
@@ -438,7 +452,7 @@ class AccountResolverTest extends TestCase
     public function testAdminSyncPromotesAndDemotesOwnUsers(): void
     {
         $identity = new UserIdentity($this->registry, ['id' => 3, 'user_id' => 7, 'issuer' => self::ISSUER, 'subject' => 'sub-1']);
-        $user     = $this->user(7, self::KEY, false);
+        $user = $this->user(7, self::KEY, false);
         $this->identities->getByIssuerAndSubject(self::ISSUER, 'sub-1')->willReturn($identity);
         $this->users->getById(7)->willReturn($user);
         $saved = [];
@@ -473,7 +487,7 @@ class AccountResolverTest extends TestCase
     public function testAdminSyncNeverTouchesLinkedLocalUser(): void
     {
         $identity = new UserIdentity($this->registry, ['id' => 3, 'user_id' => 7, 'issuer' => self::ISSUER, 'subject' => 'sub-1']);
-        $admin    = $this->user(7, 'internal', true);
+        $admin = $this->user(7, 'internal', true);
         $this->identities->getByIssuerAndSubject(self::ISSUER, 'sub-1')->willReturn($identity);
         $this->users->getById(7)->willReturn($admin);
         $this->users->save(Argument::any())->shouldNotBeCalled();
@@ -486,7 +500,7 @@ class AccountResolverTest extends TestCase
     public function testNoAdminGroupsNeverChangesAdminFlag(): void
     {
         $identity = new UserIdentity($this->registry, ['id' => 3, 'user_id' => 7, 'issuer' => self::ISSUER, 'subject' => 'sub-1']);
-        $admin    = $this->user(7, self::KEY, true);
+        $admin = $this->user(7, self::KEY, true);
         $this->identities->getByIssuerAndSubject(self::ISSUER, 'sub-1')->willReturn($identity);
         $this->users->getById(7)->willReturn($admin);
         $this->users->save(Argument::any())->shouldNotBeCalled();
@@ -499,13 +513,13 @@ class AccountResolverTest extends TestCase
     public function testAdminSyncDoesNotResetLanguageOrPerPage(): void
     {
         $identity = new UserIdentity($this->registry, ['id' => 3, 'user_id' => 7, 'issuer' => self::ISSUER, 'subject' => 'sub-1']);
-        $user     = $this->user(7, self::KEY, false);
+        $user = $this->user(7, self::KEY, false);
         $this->identities->getByIssuerAndSubject(self::ISSUER, 'sub-1')->willReturn($identity);
         $this->users->getById(7)->willReturn($user);
         $this->userService->updateUser(Argument::cetera())->shouldNotBeCalled();
         $this->users->save(Argument::that(
             static fn (User $u): bool => 'fr' === $u->getLanguage() && 50 === $u->getPerPage() && $u->getIsAdmin()
-        ))->shouldBeCalled()->will(fn (array $args) => $args[0]);
+        ))->shouldBeCalled()->will(static fn (array $args) => $args[0]);
 
         $this->resolver(['admin_groups' => ['admins']])->resolve($this->claims(['groups' => ['admins']]), self::ISSUER);
     }
@@ -514,7 +528,7 @@ class AccountResolverTest extends TestCase
     {
         // Created by this IdP under an old (renamed) provider key: still an OpenID Connect account, still synced.
         $identity = new UserIdentity($this->registry, ['id' => 3, 'user_id' => 7, 'issuer' => self::ISSUER, 'subject' => 'sub-1']);
-        $user     = $this->user(7, 'old-sso', true);
+        $user = $this->user(7, 'old-sso', true);
         $this->identities->getByIssuerAndSubject(self::ISSUER, 'sub-1')->willReturn($identity);
         $this->users->getById(7)->willReturn($user);
 
@@ -527,7 +541,7 @@ class AccountResolverTest extends TestCase
     public function testAdminSyncNeverTouchesLinkedLdapUser(): void
     {
         $identity = new UserIdentity($this->registry, ['id' => 3, 'user_id' => 7, 'issuer' => self::ISSUER, 'subject' => 'sub-1']);
-        $user     = $this->user(7, 'ldap', false);
+        $user = $this->user(7, 'ldap', false);
         $this->identities->getByIssuerAndSubject(self::ISSUER, 'sub-1')->willReturn($identity);
         $this->users->getById(7)->willReturn($user);
         $this->users->save(Argument::any())->shouldNotBeCalled();
@@ -547,8 +561,8 @@ class AccountResolverTest extends TestCase
             static fn (UserIdentity $i): bool => 7 === $i->getUserId()
                 && self::ISSUER === $i->getIssuer()
                 && 'sub-1' === $i->getSubject()
-                && $i->getLastLoginDate() instanceof \DateTime
-        ))->shouldBeCalledOnce()->will(fn (array $args) => $args[0]);
+                && $i->getLastLoginDate() instanceof DateTime
+        ))->shouldBeCalledOnce()->will(static fn (array $args) => $args[0]);
         $this->userService->createUser(Argument::cetera())->shouldNotBeCalled();
 
         $result = $this->resolver(['admin_groups' => ['admins']])->resolve($this->claims(['groups' => ['admins']]), self::ISSUER);
@@ -603,7 +617,8 @@ class AccountResolverTest extends TestCase
         $this->userService
             ->createUser('john@example.com', 'john@example.com', self::KEY, Argument::cetera())
             ->shouldBeCalled()
-            ->willReturn($this->user(9, self::KEY));
+            ->willReturn($this->user(9, self::KEY))
+        ;
 
         $this->resolver()->resolve($this->claims(['preferred_username' => "John \u{1F600}"]), self::ISSUER);
     }
@@ -613,7 +628,8 @@ class AccountResolverTest extends TestCase
         $this->userService
             ->createUser('john@example.com', 'john@example.com', self::KEY, Argument::cetera())
             ->shouldBeCalled()
-            ->willReturn($this->user(9, self::KEY));
+            ->willReturn($this->user(9, self::KEY))
+        ;
 
         $this->resolver()->resolve($this->claims(['preferred_username' => "John \xC3\x28"]), self::ISSUER);
     }
@@ -623,7 +639,8 @@ class AccountResolverTest extends TestCase
         $this->userService
             ->createUser('Zoë 東京', 'john@example.com', self::KEY, Argument::cetera())
             ->shouldBeCalled()
-            ->willReturn($this->user(9, self::KEY));
+            ->willReturn($this->user(9, self::KEY))
+        ;
 
         $this->resolver()->resolve($this->claims(['preferred_username' => 'Zoë 東京']), self::ISSUER);
     }

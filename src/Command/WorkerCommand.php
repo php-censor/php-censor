@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace PHPCensor\Command;
 
 use Exception;
+use Override;
 use Pheanstalk\Contract\PheanstalkPublisherInterface;
 use Pheanstalk\Contract\SocketFactoryInterface;
 use PHPCensor\BuildFactory;
 use PHPCensor\Common\Application\ConfigurationInterface;
-use PHPCensor\DatabaseManager;
+use PHPCensor\Common\Exception\InvalidArgumentException;
 use PHPCensor\Common\Exception\RuntimeException;
+use PHPCensor\DatabaseManager;
 use PHPCensor\Service\BuildService;
 use PHPCensor\StoreRegistry;
 use PHPCensor\Worker\BuildWorker;
@@ -18,12 +20,10 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
-use PHPCensor\Common\Exception\InvalidArgumentException;
+
+use function sprintf;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  * @author Dan Cryer <dan@block8.co.uk>
  */
@@ -39,12 +39,12 @@ class WorkerCommand extends Command
         LoggerInterface $logger,
         protected BuildService $buildService,
         protected BuildFactory $buildFactory,
-        ?string $name = null
+        ?string $name = null,
     ) {
         parent::__construct($configuration, $databaseManager, $storeRegistry, $logger, $name);
     }
 
-    #[\Override]
+    #[Override]
     protected function configure(): void
     {
         $this
@@ -62,7 +62,8 @@ class WorkerCommand extends Command
                 "Gracefully stop one worker ('soon' = when next job done, 'done' = when current jobs done, 'idle' = when waiting for jobs)",
                 ''
             )
-            ->setDescription('Runs the PHP Censor build worker.');
+            ->setDescription('Runs the PHP Censor build worker.')
+        ;
     }
 
     /**
@@ -71,9 +72,7 @@ class WorkerCommand extends Command
     private function checkQueueSettings(array $config): void
     {
         if (empty($config['host']) || empty($config['name'])) {
-            throw new RuntimeException(
-                'The worker is not configured. You must set a host and queue in your config.yml file.'
-            );
+            throw new RuntimeException('The worker is not configured. You must set a host and queue in your config.yml file.');
         }
     }
 
@@ -91,9 +90,7 @@ class WorkerCommand extends Command
             } elseif ('idle' === $value) {
                 $priority = self::MAX_QUEUE_PRIORITY; // low priority, stop late
             } else {
-                throw new InvalidArgumentException(
-                    \sprintf('Invalid value "%s" for --stop-worker, valid are soon, done and idle;', $value)
-                );
+                throw new InvalidArgumentException(sprintf('Invalid value "%s" for --stop-worker, valid are soon, done and idle;', $value));
             }
 
             $jobData = [];
@@ -108,7 +105,7 @@ class WorkerCommand extends Command
     /**
      * @throws Exception
      */
-    #[\Override]
+    #[Override]
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         parent::execute($input, $output);
@@ -121,7 +118,7 @@ class WorkerCommand extends Command
             return 0;
         }
 
-        $periodicalWork = (bool)$input->getOption('periodical-work');
+        $periodicalWork = (bool) $input->getOption('periodical-work');
         $worker = new BuildWorker(
             $this->configuration,
             $this->databaseManager,
@@ -130,7 +127,7 @@ class WorkerCommand extends Command
             $this->buildService,
             $this->buildFactory,
             $config['host'],
-            (int)$this->configuration->get('php-censor.queue.port', SocketFactoryInterface::DEFAULT_PORT),
+            (int) $this->configuration->get('php-censor.queue.port', SocketFactoryInterface::DEFAULT_PORT),
             $config['name'],
             $periodicalWork
         );

@@ -4,15 +4,12 @@ declare(strict_types=1);
 
 namespace PHPCensor;
 
+use PHPCensor\Common\Application\ConfigurationInterface;
 use PHPCensor\Model\Build;
 use PHPCensor\Model\Project;
-use PHPCensor\Common\Application\ConfigurationInterface;
 
 /**
  * BuildFactory - Takes in a generic Build and returns a type-specific Build model.
- *
- * @package    PHP Censor
- * @subpackage Application
  *
  * @author Dan Cryer <dan@block8.co.uk>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
@@ -21,7 +18,7 @@ class BuildFactory
 {
     public function __construct(
         private readonly ConfigurationInterface $configuration,
-        private readonly StoreRegistry $storeRegistry
+        private readonly StoreRegistry $storeRegistry,
     ) {
     }
 
@@ -95,7 +92,7 @@ class BuildFactory
                     return $build;
             }
 
-            $class = '\\PHPCensor\\Model\\Build\\' . $type;
+            $class = '\PHPCensor\Model\Build\\' . $type;
             $build = new $class($this->configuration, $this->storeRegistry, $build->getDataArray());
         }
 

@@ -5,43 +5,51 @@ declare(strict_types=1);
 namespace Tests\PHPCensor\Model\Base;
 
 use DateTime;
+use Override;
+use PHPCensor\Common\Application\ConfigurationInterface;
 use PHPCensor\DatabaseManager;
 use PHPCensor\Model;
 use PHPCensor\Model\Base\ProjectGroup;
 use PHPCensor\StoreRegistry;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
-use PHPCensor\Common\Application\ConfigurationInterface;
 
+/**
+ * @internal
+ */
+#[CoversNothing]
 class ProjectGroupTest extends TestCase
 {
     private StoreRegistry $storeRegistry;
 
-    #[\Override]
+    #[Override]
     protected function setUp(): void
     {
-        $configuration   = $this->createStub(ConfigurationInterface::class);
+        $configuration = $this->createStub(ConfigurationInterface::class);
         $databaseManager = $this
             ->getStubBuilder(DatabaseManager::class)
             ->setConstructorArgs([$configuration])
-            ->getStub();
+            ->getStub()
+        ;
         $this->storeRegistry = $this
             ->getStubBuilder(StoreRegistry::class)
             ->setConstructorArgs([$databaseManager])
-            ->getStub();
+            ->getStub()
+        ;
     }
 
     public function testConstruct(): void
     {
         $projectGroup = new ProjectGroup($this->storeRegistry);
 
-        self::assertInstanceOf(Model::class, $projectGroup);
-        self::assertInstanceOf(ProjectGroup::class, $projectGroup);
+        $this->assertInstanceOf(Model::class, $projectGroup);
+        $this->assertInstanceOf(ProjectGroup::class, $projectGroup);
 
-        self::assertEquals([
-            'id'          => null,
-            'title'       => null,
+        $this->assertSame([
+            'id' => null,
+            'title' => null,
             'create_date' => null,
-            'user_id'     => null,
+            'user_id' => null,
         ], $projectGroup->getDataArray());
     }
 
@@ -50,11 +58,11 @@ class ProjectGroupTest extends TestCase
         $projectGroup = new ProjectGroup($this->storeRegistry);
 
         $result = $projectGroup->setId(100);
-        self::assertEquals(true, $result);
-        self::assertEquals(100, $projectGroup->getId());
+        $this->assertTrue($result);
+        $this->assertSame(100, $projectGroup->getId());
 
         $result = $projectGroup->setId(100);
-        self::assertEquals(false, $result);
+        $this->assertFalse($result);
     }
 
     public function testTitle(): void
@@ -62,33 +70,33 @@ class ProjectGroupTest extends TestCase
         $projectGroup = new ProjectGroup($this->storeRegistry);
 
         $result = $projectGroup->setTitle('title');
-        self::assertEquals(true, $result);
-        self::assertEquals('title', $projectGroup->getTitle());
+        $this->assertTrue($result);
+        $this->assertSame('title', $projectGroup->getTitle());
 
         $result = $projectGroup->setTitle('title');
-        self::assertEquals(false, $result);
+        $this->assertFalse($result);
     }
 
     public function testCreateDate(): void
     {
         $projectGroup = new ProjectGroup($this->storeRegistry);
-        self::assertEquals(null, $projectGroup->getCreateDate());
+        $this->assertNull($projectGroup->getCreateDate());
 
         $projectGroup = new ProjectGroup($this->storeRegistry);
-        $createDate   = new DateTime();
+        $createDate = new DateTime();
 
         $result = $projectGroup->setCreateDate($createDate);
-        self::assertEquals(true, $result);
-        self::assertEquals($createDate->getTimestamp(), $projectGroup->getCreateDate()->getTimestamp());
+        $this->assertTrue($result);
+        $this->assertSame($createDate->getTimestamp(), $projectGroup->getCreateDate()->getTimestamp());
 
         $result = $projectGroup->setCreateDate($createDate);
-        self::assertEquals(false, $result);
+        $this->assertFalse($result);
 
         $projectGroup = new ProjectGroup($this->storeRegistry, ['create_date' => $createDate->format('Y-m-d H:i:s')]);
-        self::assertEquals($createDate->getTimestamp(), $projectGroup->getCreateDate()->getTimestamp());
+        $this->assertSame($createDate->getTimestamp(), $projectGroup->getCreateDate()->getTimestamp());
 
         $projectGroup = new ProjectGroup($this->storeRegistry, ['create_date' => 'Invalid Data']);
-        self::assertNull($projectGroup->getCreateDate());
+        $this->assertNull($projectGroup->getCreateDate());
     }
 
     public function testUserId(): void
@@ -96,10 +104,10 @@ class ProjectGroupTest extends TestCase
         $projectGroup = new ProjectGroup($this->storeRegistry);
 
         $result = $projectGroup->setUserId(200);
-        self::assertEquals(true, $result);
-        self::assertEquals(200, $projectGroup->getUserId());
+        $this->assertTrue($result);
+        $this->assertSame(200, $projectGroup->getUserId());
 
         $result = $projectGroup->setUserId(200);
-        self::assertEquals(false, $result);
+        $this->assertFalse($result);
     }
 }

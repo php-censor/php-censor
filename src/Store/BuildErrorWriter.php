@@ -10,10 +10,10 @@ use PHPCensor\DatabaseManager;
 use PHPCensor\Model\BuildError;
 use PHPCensor\StoreRegistry;
 
+use function count;
+use function implode;
+
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dan Cryer <dan@block8.co.uk>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
@@ -31,9 +31,9 @@ class BuildErrorWriter
         private readonly DatabaseManager $databaseManager,
         private readonly StoreRegistry $storeRegistry,
         private readonly int $projectId,
-        private readonly int $buildId
+        private readonly int $buildId,
     ) {
-        $this->bufferSize = (int)$configuration->get('php-censor.build.writer_buffer_size', 500);
+        $this->bufferSize = (int) $configuration->get('php-censor.build.writer_buffer_size', 500);
     }
 
     public function __destruct()
@@ -48,27 +48,27 @@ class BuildErrorWriter
         ?string $file = null,
         ?int $lineStart = null,
         ?int $lineEnd = null,
-        ?DateTime $createdDate = null
+        ?DateTime $createdDate = null,
     ): void {
         $createdDate ??= new DateTime();
 
         /** @var BuildErrorStore $errorStore */
         $errorStore = $this->storeRegistry->get('BuildError');
-        $hash       = BuildError::generateHash($plugin, $file, $lineStart, $lineEnd, $severity, $message);
+        $hash = BuildError::generateHash($plugin, $file, $lineStart, $lineEnd, $severity, $message);
 
         $this->errors[] = [
-            'plugin'      => $plugin,
-            'message'     => $message,
-            'severity'    => $severity,
-            'file'        => $file,
-            'line_start'  => $lineStart,
-            'line_end'    => $lineEnd,
+            'plugin' => $plugin,
+            'message' => $message,
+            'severity' => $severity,
+            'file' => $file,
+            'line_start' => $lineStart,
+            'line_end' => $lineEnd,
             'create_date' => $createdDate->format('Y-m-d H:i:s'),
-            'hash'        => $hash,
-            'is_new'      => $errorStore->getIsNewError($this->projectId, $hash) ? 1 : 0,
+            'hash' => $hash,
+            'is_new' => $errorStore->getIsNewError($this->projectId, $hash) ? 1 : 0,
         ];
 
-        if (\count($this->errors) >= $this->bufferSize) {
+        if (count($this->errors) >= $this->bufferSize) {
             $this->flush();
         }
     }
@@ -80,7 +80,7 @@ class BuildErrorWriter
         }
 
         $insertValuesPlaceholders = [];
-        $insertValuesData         = [];
+        $insertValuesData = [];
         foreach ($this->errors as $i => $error) {
             $insertValuesPlaceholders[] = '(
                 :build_id' . $i . ',
@@ -94,16 +94,16 @@ class BuildErrorWriter
                 :hash' . $i . ',
                 :is_new' . $i . '
             )';
-            $insertValuesData['build_id' . $i]    = $this->buildId;
-            $insertValuesData['plugin' . $i]      = $error['plugin'];
-            $insertValuesData['file' . $i]        = $error['file'];
-            $insertValuesData['line_start' . $i]  = $error['line_start'];
-            $insertValuesData['line_end' . $i]    = $error['line_end'];
-            $insertValuesData['severity' . $i]    = $error['severity'];
-            $insertValuesData['message' . $i]     = $error['message'];
+            $insertValuesData['build_id' . $i] = $this->buildId;
+            $insertValuesData['plugin' . $i] = $error['plugin'];
+            $insertValuesData['file' . $i] = $error['file'];
+            $insertValuesData['line_start' . $i] = $error['line_start'];
+            $insertValuesData['line_end' . $i] = $error['line_end'];
+            $insertValuesData['severity' . $i] = $error['severity'];
+            $insertValuesData['message' . $i] = $error['message'];
             $insertValuesData['create_date' . $i] = $error['create_date'];
-            $insertValuesData['hash' . $i]        = $error['hash'];
-            $insertValuesData['is_new' . $i]      = $error['is_new'];
+            $insertValuesData['hash' . $i] = $error['hash'];
+            $insertValuesData['is_new' . $i] = $error['is_new'];
         }
         $query = '
             INSERT INTO {{build_errors}} (
@@ -118,7 +118,7 @@ class BuildErrorWriter
                 {{hash}},
                 {{is_new}}
             )
-            VALUES ' . \implode(', ', $insertValuesPlaceholders) . '
+            VALUES ' . implode(', ', $insertValuesPlaceholders) . '
         ';
         $stmt = $this->databaseManager->getConnection('write')->prepare($query);
         $stmt->execute($insertValuesData);

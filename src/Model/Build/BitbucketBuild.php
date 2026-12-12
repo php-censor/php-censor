@@ -1,21 +1,30 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PHPCensor\Model\Build;
 
-use Exception;
 use GuzzleHttp\Client;
+use Override;
 use PHPCensor\Builder;
 use PHPCensor\Helper\Bitbucket;
 use PHPCensor\Helper\Diff;
 use PHPCensor\Model\Build;
 use PHPCensor\Model\BuildError;
 use PHPCensor\Traits\Model\Build\GitGetDiffLineNumberTrait;
+use Throwable;
+
+use function chmod;
+use function dirname;
+use function escapeshellarg;
+use function file_put_contents;
+use function in_array;
+use function sprintf;
+use function trim;
+use function unlink;
 
 /**
- * BitBucket Build Model
- *
- * @package    PHP Censor
- * @subpackage Application
+ * BitBucket Build Model.
  *
  * @author Dan Cryer <dan@block8.co.uk>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
@@ -32,33 +41,33 @@ class BitbucketBuild extends GitBuild
     ];
 
     /**
-     * Get link to commit from another source (i.e. BitBucket)
+     * Get link to commit from another source (i.e. BitBucket).
      *
      * @return string
      */
-    #[\Override]
+    #[Override]
     public function getCommitLink()
     {
         return 'https://bitbucket.org/' . $this->getProject()->getReference() . '/commits/' . $this->getCommitId();
     }
 
     /**
-     * Get link to branch from another source (i.e. BitBucket)
+     * Get link to branch from another source (i.e. BitBucket).
      *
      * @return string
      */
-    #[\Override]
+    #[Override]
     public function getBranchLink()
     {
         return 'https://bitbucket.org/' . $this->getProject()->getReference() . '/src/?at=' . $this->getBranch();
     }
 
     /**
-     * Get link to remote branch (from pull request) from another source (i.e. BitBucket)
+     * Get link to remote branch (from pull request) from another source (i.e. BitBucket).
      *
      * @return string
      */
-    #[\Override]
+    #[Override]
     public function getRemoteBranchLink()
     {
         $remoteBranch = $this->getExtra('remote_branch');
@@ -68,25 +77,25 @@ class BitbucketBuild extends GitBuild
     }
 
     /**
-     * Get link to tag from another source (i.e. BitBucket)
+     * Get link to tag from another source (i.e. BitBucket).
      *
      * @return string
      */
-    #[\Override]
+    #[Override]
     public function getTagLink()
     {
         return 'https://bitbucket.org/' . $this->getProject()->getReference() . '/src/?at=' . $this->getTag();
     }
 
     /**
-     * Send status updates to any relevant third parties (i.e. Bitbucket)
+     * Send status updates to any relevant third parties (i.e. Bitbucket).
      *
      * @return bool
      */
-    #[\Override]
+    #[Override]
     public function sendStatusPostback()
     {
-        if (!\in_array($this->getSource(), Build::$webhookSources, true)) {
+        if (!in_array($this->getSource(), Build::$webhookSources, true)) {
             return false;
         }
 
@@ -102,7 +111,7 @@ class BitbucketBuild extends GitBuild
             return false;
         }
 
-        $allowStatusCommit = (bool)$this->configuration->get(
+        $allowStatusCommit = (bool) $this->configuration->get(
             'php-censor.bitbucket.status.commit',
             false
         );
@@ -137,11 +146,11 @@ class BitbucketBuild extends GitBuild
 
         $phpCensorUrl = $this->configuration->get('php-censor.url');
 
-        $url = \sprintf(
+        $url = sprintf(
             '/2.0/repositories/%s/commit/%s/statuses/build',
-            (\in_array($this->getSource(), Build::$pullRequestSources, true)
+            in_array($this->getSource(), Build::$pullRequestSources, true)
                 ? $this->getExtra('remote_reference')
-                : $project->getReference()),
+                : $project->getReference(),
             $this->getCommitId()
         );
 
@@ -165,7 +174,7 @@ class BitbucketBuild extends GitBuild
 
         $status = $response->getStatusCode();
 
-        return ($status >= 200 && $status < 300);
+        return $status >= 200 && $status < 300;
     }
 
     /**
@@ -173,16 +182,16 @@ class BitbucketBuild extends GitBuild
      *
      * @return string
      */
-    #[\Override]
+    #[Override]
     protected function getCloneUrl()
     {
-        $key = \trim($this->getProject()->getSshPrivateKey());
+        $key = trim($this->getProject()->getSshPrivateKey());
 
         if (!empty($key)) {
             return 'git@bitbucket.org:' . $this->getProject()->getReference() . '.git';
-        } else {
-            return 'https://bitbucket.org/' . $this->getProject()->getReference() . '.git';
         }
+
+        return 'https://bitbucket.org/' . $this->getProject()->getReference() . '.git';
     }
 
     /**
@@ -190,7 +199,7 @@ class BitbucketBuild extends GitBuild
      *
      * @return string
      */
-    #[\Override]
+    #[Override]
     public function getFileLinkTemplate()
     {
         $bitbucket = new Bitbucket($this->configuration);
@@ -198,17 +207,14 @@ class BitbucketBuild extends GitBuild
         return $bitbucket->getFileLinkTemplate($this);
     }
 
-    /**
-     * @inheritDoc
-     */
-    #[\Override]
+    #[Override]
     protected function postCloneSetup(Builder $builder, $cloneTo, ?array $extra = null)
     {
         $success = true;
         $skipGitFinalization = false;
 
         try {
-            if (\in_array($this->getSource(), Build::$pullRequestSources, true)) {
+            if (in_array($this->getSource(), Build::$pullRequestSources, true)) {
                 $helper = new Bitbucket($this->configuration);
                 $diff = $helper->getPullRequestDiff(
                     $this->getProject()->getReference(),
@@ -221,14 +227,14 @@ class BitbucketBuild extends GitBuild
 
                 $success = $builder->executeCommand(
                     $cmd,
-                    \escapeshellarg($cloneTo),
-                    \escapeshellarg($diffFile),
+                    escapeshellarg($cloneTo),
+                    escapeshellarg($diffFile),
                 );
 
-                \unlink($diffFile);
+                unlink($diffFile);
                 $skipGitFinalization = true;
             }
-        } catch (\Throwable) {
+        } catch (Throwable) {
             $success = false;
         }
 
@@ -249,19 +255,16 @@ class BitbucketBuild extends GitBuild
      */
     protected function writeDiff($cloneTo, $diff)
     {
-        $filePath = \dirname($cloneTo . '/temp');
+        $filePath = dirname($cloneTo . '/temp');
         $diffFile = $filePath . '.patch';
 
-        \file_put_contents($diffFile, $diff);
-        \chmod($diffFile, 0600);
+        file_put_contents($diffFile, $diff);
+        chmod($diffFile, 0o600);
 
         return $diffFile;
     }
 
-    /**
-     * @inheritDoc
-     */
-    #[\Override]
+    #[Override]
     public function reportError(
         Builder $builder,
         $plugin,
@@ -269,17 +272,17 @@ class BitbucketBuild extends GitBuild
         $severity = BuildError::SEVERITY_NORMAL,
         $file = null,
         $lineStart = null,
-        $lineEnd = null
-    ) {
+        $lineEnd = null,
+    ): void {
         parent::reportError($builder, $plugin, $message, $severity, $file, $lineStart, $lineEnd);
 
         try {
-            $allowCommentCommit = (bool)$this->configuration->get(
+            $allowCommentCommit = (bool) $this->configuration->get(
                 'php-censor.bitbucket.comments.commit',
                 false
             );
 
-            $allowCommentPullRequest = (bool)$this->configuration->get(
+            $allowCommentPullRequest = (bool) $this->configuration->get(
                 'php-censor.bitbucket.comments.pull_request',
                 false
             );
@@ -288,7 +291,7 @@ class BitbucketBuild extends GitBuild
                 if ($file) {
                     $diffLineNumber = $this->getDiffLineNumber($builder, $file, $lineStart);
 
-                    if (!\is_null($diffLineNumber)) {
+                    if (null !== $diffLineNumber) {
                         $helper = new Bitbucket($this->configuration);
 
                         $repo = $this->getProject()->getReference();
@@ -307,7 +310,7 @@ class BitbucketBuild extends GitBuild
                     }
                 }
             }
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             $builder->getBuildLogger()->logFailure('Exception: ' . $e->getMessage(), $e);
         }
     }

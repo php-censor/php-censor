@@ -6,6 +6,7 @@ namespace PHPCensor\Command;
 
 use DateTime;
 use Exception;
+use Override;
 use PDO;
 use Pdo\Mysql;
 use Pheanstalk\Contract\SocketFactoryInterface;
@@ -21,11 +22,22 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Question\Question;
 use Symfony\Component\Yaml\Dumper;
+use Throwable;
+
+use function exec;
+use function extension_loaded;
+use function file_exists;
+use function file_get_contents;
+use function file_put_contents;
+use function filter_var;
+use function function_exists;
+use function implode;
+use function rtrim;
+use function strtolower;
+use function trim;
+use function version_compare;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  * @author Dan Cryer <dan@block8.co.uk>
  */
@@ -33,7 +45,7 @@ class InstallCommand extends Command
 {
     protected string $configPath = APP_DIR . 'config.yml';
 
-    #[\Override]
+    #[Override]
     protected function configure(): void
     {
         $this
@@ -95,13 +107,14 @@ class InstallCommand extends Command
                 'Take config from file and ignore options'
             )
 
-            ->setDescription('Install PHP Censor');
+            ->setDescription('Install PHP Censor')
+        ;
     }
 
-    #[\Override]
+    #[Override]
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $configFromFile = (bool)$input->getOption('config-from-file');
+        $configFromFile = (bool) $input->getOption('config-from-file');
 
         if (!$configFromFile && !$this->verifyNotInstalled($output)) {
             return 1;
@@ -123,13 +136,13 @@ class InstallCommand extends Command
 
             $connectionVerified = false;
             while (!$connectionVerified) {
-                $db                 = $this->getDatabaseInformation($input, $output);
+                $db = $this->getDatabaseInformation($input, $output);
                 $connectionVerified = $this->verifyDatabaseDetails($db, $output);
             }
             $output->writeln('');
 
-            $conf                           = [];
-            $conf['php-censor']             = $this->getConfigInformation($input, $output);
+            $conf = [];
+            $conf['php-censor'] = $this->getConfigInformation($input, $output);
             $conf['php-censor']['database'] = $db;
 
             $this->writeConfigFile($conf);
@@ -154,8 +167,8 @@ class InstallCommand extends Command
 
     private function verifyNotInstalled(OutputInterface $output): bool
     {
-        if (\file_exists($this->configPath)) {
-            $content = \file_get_contents($this->configPath);
+        if (file_exists($this->configPath)) {
+            $content = file_get_contents($this->configPath);
 
             if (!empty($content)) {
                 $output->writeln(
@@ -180,16 +193,16 @@ class InstallCommand extends Command
         $output->writeln('Checking requirements...');
         $errors = false;
 
-        if (!(\version_compare(PHP_VERSION, '8.4.0') >= 0)) {
+        if (!(version_compare(\PHP_VERSION, '8.4.0') >= 0)) {
             $output->writeln('');
-            $output->writeln('<error>PHP Censor requires at least PHP 8.4! Installed PHP ' . PHP_VERSION . '</error>');
+            $output->writeln('<error>PHP Censor requires at least PHP 8.4! Installed PHP ' . \PHP_VERSION . '</error>');
             $errors = true;
         }
 
         $requiredExtensions = ['PDO', 'xml', 'json', 'curl', 'openssl'];
 
         foreach ($requiredExtensions as $extension) {
-            if (!\extension_loaded($extension)) {
+            if (!extension_loaded($extension)) {
                 $output->writeln('');
                 $output->writeln('<error>Extension required: ' . $extension . '</error>');
                 $errors = true;
@@ -199,7 +212,7 @@ class InstallCommand extends Command
         $requiredFunctions = ['exec', 'shell_exec', 'proc_open'];
 
         foreach ($requiredFunctions as $function) {
-            if (!\function_exists($function)) {
+            if (!function_exists($function)) {
                 $output->writeln('');
                 $output->writeln(
                     '<error>PHP Censor needs to be able to call the ' . $function .
@@ -210,10 +223,7 @@ class InstallCommand extends Command
         }
 
         if ($errors) {
-            throw new RuntimeException(
-                'PHP Censor cannot be installed, as not all requirements are met. ' .
-                'Please review the errors above before continuing.'
-            );
+            throw new RuntimeException('PHP Censor cannot be installed, as not all requirements are met. Please review the errors above before continuing.');
         }
 
         $output->writeln('');
@@ -227,15 +237,15 @@ class InstallCommand extends Command
      */
     private function getConfigInformation(InputInterface $input, OutputInterface $output): array
     {
-        /** @var $helper QuestionHelper */
+        /** @var QuestionHelper $helper */
         $helper = $this->getHelperSet()->get('question');
 
-        $urlValidator = function ($domain) {
-            if (!\filter_var($domain, FILTER_VALIDATE_URL)) {
+        $urlValidator = static function ($domain) {
+            if (!filter_var($domain, \FILTER_VALIDATE_URL)) {
                 throw new InvalidArgumentException("{$domain} is not a valid URL!");
             }
 
-            return \rtrim($domain, '/');
+            return rtrim($domain, '/');
         };
 
         if ($url = $input->getOption('url')) {
@@ -252,46 +262,46 @@ class InstallCommand extends Command
         $queueConfig = $this->getQueueInformation($input, $output);
 
         return [
-            'language'    => 'en',
-            'per_page'    => 10,
-            'url'         => $url,
-            'queue'       => $queueConfig,
+            'language' => 'en',
+            'per_page' => 10,
+            'url' => $url,
+            'queue' => $queueConfig,
             'realtime_ui' => true,
-            'webhook'     => [
+            'webhook' => [
                 'log_requests' => false,
             ],
-            'log'         => [
-                'rotate'    => false,
+            'log' => [
+                'rotate' => false,
                 'max_files' => 0,
             ],
             'email_settings' => [
-                'from_address'    => 'PHP Censor <no-reply@php-censor.local>',
-                'smtp_address'    => null,
-                'smtp_port'       => null,
-                'smtp_username'   => null,
-                'smtp_password'   => null,
+                'from_address' => 'PHP Censor <no-reply@php-censor.local>',
+                'smtp_address' => null,
+                'smtp_port' => null,
+                'smtp_username' => null,
+                'smtp_password' => null,
                 'smtp_encryption' => false,
             ],
             'ssh' => [
-                'type'     => 'ed25519',
+                'type' => 'ed25519',
                 'strength' => 3072,
-                'comment'  => '%PROJECT_TITLE%@php-censor',
+                'comment' => '%PROJECT_TITLE%@php-censor',
             ],
-            'bitbucket'   => [
-                'username'     => null,
+            'bitbucket' => [
+                'username' => null,
                 'app_password' => null,
                 'comments' => [
-                    'commit'       => false,
+                    'commit' => false,
                     'pull_request' => false,
                 ],
                 'status' => [
                     'commit' => false,
                 ],
             ],
-            'github'   => [
-                'token'    => null,
+            'github' => [
+                'token' => null,
                 'comments' => [
-                    'commit'       => false,
+                    'commit' => false,
                     'pull_request' => false,
                 ],
                 'status' => [
@@ -299,15 +309,15 @@ class InstallCommand extends Command
                 ],
             ],
             'build' => [
-                'remove_builds'          => true,
-                'writer_buffer_size'     => 500,
+                'remove_builds' => true,
+                'writer_buffer_size' => 500,
                 'allow_public_artifacts' => false,
-                'keep_builds'            => 100,
+                'keep_builds' => 100,
             ],
             'security' => [
-                'disable_auth'    => false,
+                'disable_auth' => false,
                 'default_user_id' => 1,
-                'auth_providers'  => [
+                'auth_providers' => [
                     'internal' => [
                         'type' => 'internal',
                     ],
@@ -330,7 +340,7 @@ class InstallCommand extends Command
     private function getQueueInformation(InputInterface $input, OutputInterface $output): array
     {
         $queueConfig = [
-            'port'     => SocketFactoryInterface::DEFAULT_PORT,
+            'port' => SocketFactoryInterface::DEFAULT_PORT,
             'lifetime' => 600,
         ];
 
@@ -341,7 +351,7 @@ class InstallCommand extends Command
         $queueConfig['port'] = $port ?: $queueConfig['port'];
 
         if (!$queueConfig['host'] && !$queueConfig['name']) {
-            /** @var $helper QuestionHelper */
+            /** @var QuestionHelper $helper */
             $helper = $this->getHelper('question');
 
             $questionQueue = new Question(
@@ -373,12 +383,12 @@ class InstallCommand extends Command
     {
         $db = [];
 
-        /** @var $helper QuestionHelper */
+        /** @var QuestionHelper $helper */
         $helper = $this->getHelperSet()->get('question');
 
         if (!$dbType = $input->getOption('db-type')) {
             $questionType = new Question('Enter your database type ("mysql" or "pgsql"): ');
-            $dbType       = \trim(\strtolower((string) $helper->ask($input, $output, $questionType)));
+            $dbType = trim(strtolower((string) $helper->ask($input, $output, $questionType)));
         }
 
         if (!$dbHost = $input->getOption('db-host')) {
@@ -386,7 +396,7 @@ class InstallCommand extends Command
                 'Enter your database host (default: "localhost"): ',
                 'localhost'
             );
-            $dbHost = \trim((string) $helper->ask($input, $output, $questionHost));
+            $dbHost = trim((string) $helper->ask($input, $output, $questionHost));
         }
 
         $defaultPort = 3306;
@@ -401,19 +411,19 @@ class InstallCommand extends Command
                 $defaultPort
             );
 
-            $dbPort = (int)$helper->ask($input, $output, $questionPort);
+            $dbPort = (int) $helper->ask($input, $output, $questionPort);
         } elseif ('default' === $dbPort) {
             $dbPort = $defaultPort;
         } else {
-            $dbPort = (int)$dbPort;
+            $dbPort = (int) $dbPort;
         }
 
         if (
-            $dbType === 'pgsql'
+            'pgsql' === $dbType
             && !$dbPgsqlSslMode = $input->getOption('db-pgsql-sslmode')
         ) {
             $questionSslMode = new Question('Enter your database connection\'s SSL mode (default: prefer): ', 'prefer');
-            $dbPgsqlSslMode  = $helper->ask($input, $output, $questionSslMode);
+            $dbPgsqlSslMode = $helper->ask($input, $output, $questionSslMode);
         }
 
         if (!$dbName = $input->getOption('db-name')) {
@@ -421,7 +431,7 @@ class InstallCommand extends Command
                 'Enter your database name (default: "php-censor-db"): ',
                 'php-censor-db'
             );
-            $dbName = \trim((string) $helper->ask($input, $output, $questionDb));
+            $dbName = trim((string) $helper->ask($input, $output, $questionDb));
         }
 
         if (!$dbUser = $input->getOption('db-user')) {
@@ -429,7 +439,7 @@ class InstallCommand extends Command
                 'Enter your database user (default: "php-censor-user"): ',
                 'php-censor-user'
             );
-            $dbUser = \trim((string) $helper->ask($input, $output, $questionUser));
+            $dbUser = trim((string) $helper->ask($input, $output, $questionUser));
         }
 
         if (!$dbPass = $input->getOption('db-password')) {
@@ -439,23 +449,23 @@ class InstallCommand extends Command
             $dbPass = $helper->ask($input, $output, $questionPass);
         }
 
-        $dbServers  = [
+        $dbServers = [
             [
                 'host' => $dbHost,
-            ]
+            ],
         ];
 
-        if ($dbType === 'pgsql' && !empty($dbPgsqlSslMode)) {
+        if ('pgsql' === $dbType && !empty($dbPgsqlSslMode)) {
             $dbServers[0]['pgsql-sslmode'] = $dbPgsqlSslMode;
         }
 
         $dbServers[0]['port'] = $dbPort;
 
-        $db['servers']['read']  = $dbServers;
+        $db['servers']['read'] = $dbServers;
         $db['servers']['write'] = $dbServers;
 
-        $db['type']     = $dbType;
-        $db['name']     = $dbName;
+        $db['type'] = $dbType;
+        $db['name'] = $dbName;
         $db['username'] = $dbUser;
         $db['password'] = $dbPass;
 
@@ -463,26 +473,26 @@ class InstallCommand extends Command
     }
 
     /**
-     * Try and connect to DB using the details provided
+     * Try and connect to DB using the details provided.
      */
     private function verifyDatabaseDetails(array $db, OutputInterface $output): bool
     {
         $dns = $db['type'] . ':host=' . $db['servers']['write'][0]['host'];
 
         if (isset($db['servers']['write'][0]['port'])) {
-            $dns .= ';port=' . (int)$db['servers']['write'][0]['port'];
+            $dns .= ';port=' . (int) $db['servers']['write'][0]['port'];
         }
 
         $dns .= ';dbname=' . $db['name'];
 
-        if ($db['type'] === 'pgsql') {
+        if ('pgsql' === $db['type']) {
             $dns .= ';sslmode=' . $db['servers']['write'][0]['pgsql-sslmode'];
         }
 
         $pdoOptions = [
             PDO::ATTR_PERSISTENT => false,
-            PDO::ATTR_ERRMODE    => PDO::ERRMODE_EXCEPTION,
-            PDO::ATTR_TIMEOUT    => 2,
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_TIMEOUT => 2,
         ];
         if ('mysql' === $db['type']) {
             $pdoOptions[Mysql::ATTR_INIT_COMMAND] = "SET NAMES 'UTF8'";
@@ -499,7 +509,7 @@ class InstallCommand extends Command
             unset($pdo);
 
             return true;
-        } catch (\Throwable $ex) {
+        } catch (Throwable $ex) {
             $output->writeln(
                 '<error>PHP Censor could not connect to database with the details provided. ' .
                 'Please try again.</error>'
@@ -516,23 +526,23 @@ class InstallCommand extends Command
     private function writeConfigFile(array $config): void
     {
         $dumper = new Dumper();
-        $yaml   = $dumper->dump($config, 4);
+        $yaml = $dumper->dump($config, 4);
 
-        \file_put_contents($this->configPath, $yaml);
+        file_put_contents($this->configPath, $yaml);
     }
 
     private function setupDatabase(OutputInterface $output): bool
     {
         $output->write('Setting up your database...');
 
-        \exec(
-            (ROOT_DIR . 'bin/console php-censor-migrations:migrate'),
+        exec(
+            ROOT_DIR . 'bin/console php-censor-migrations:migrate',
             $outputMigration,
             $status
         );
 
         $output->writeln('');
-        $output->writeln(\implode(PHP_EOL, $outputMigration));
+        $output->writeln(implode(\PHP_EOL, $outputMigration));
         if (0 === $status) {
             $output->writeln('<info>OK</info>');
 
@@ -552,7 +562,7 @@ class InstallCommand extends Command
      */
     protected function createAdminUser(InputInterface $input, OutputInterface $output): bool
     {
-        /** @var $questionHelper QuestionHelper */
+        /** @var QuestionHelper $questionHelper */
         $questionHelper = $this->getHelperSet()->get('question');
 
         /** @var UserStore $userStore */
@@ -576,7 +586,7 @@ class InstallCommand extends Command
         try {
             /** @var ProjectGroupStore $projectGroupStore */
             $projectGroupStore = $this->storeRegistry->get('ProjectGroup');
-            $projectGroup      = $projectGroupStore->getByTitle('Projects');
+            $projectGroup = $projectGroupStore->getByTitle('Projects');
             if ($projectGroup) {
                 throw new RuntimeException('Default project group already exists!');
             }
@@ -589,7 +599,7 @@ class InstallCommand extends Command
             $this->storeRegistry->get('ProjectGroup')->save($group);
 
             $output->writeln('<info>Default project group created!</info>');
-        } catch (\Throwable $ex) {
+        } catch (Throwable $ex) {
             $output->writeln('<error>PHP Censor failed to create default project group!</error>');
             $output->writeln('<error>' . $ex->getMessage() . '</error>');
 

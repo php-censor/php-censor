@@ -1,30 +1,41 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PHPCensor;
 
 use Exception;
 use PHPCensor\Model\Build;
 
+use function array_merge;
+use function array_unique;
+use function array_walk;
+use function clearstatcache;
+use function in_array;
+use function is_array;
+use function json_encode;
+use function realpath;
+use function rtrim;
+use function str_replace;
+use function str_starts_with;
+
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dan Cryer <dan@block8.co.uk>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
 abstract class Plugin
 {
-    final public const STATUS_PENDING        = 0;
-    final public const STATUS_RUNNING        = 1;
-    final public const STATUS_SUCCESS        = 2;
-    final public const STATUS_FAILED         = 3;
+    final public const STATUS_PENDING = 0;
+    final public const STATUS_RUNNING = 1;
+    final public const STATUS_SUCCESS = 2;
+    final public const STATUS_FAILED = 3;
     final public const STATUS_FAILED_ALLOWED = 4;
 
     final public const AVAILABLE_PRIORITY_PATHS = [
         'global',
         'system',
         'local',
-        'binary_path'
+        'binary_path',
     ];
 
     /**
@@ -48,14 +59,14 @@ abstract class Plugin
     protected $priorityPath = 'local';
 
     /**
-     * Manual set the binary directory
+     * Manual set the binary directory.
      *
      * @var string
      */
     protected $binaryPath = '';
 
     /**
-     * Manual set the binary name
+     * Manual set the binary name.
      *
      * @var array
      */
@@ -66,29 +77,29 @@ abstract class Plugin
     public function __construct(
         protected Builder $builder,
         protected Build $build,
-        protected array $options = []
+        protected array $options = [],
     ) {
-        $this->directory  = $this->normalizeDirectory();
+        $this->directory = $this->normalizeDirectory();
         $this->binaryPath = $this->normalizeBinaryPath();
-        $this->ignore     = $this->normalizeIgnore();
+        $this->ignore = $this->normalizeIgnore();
 
         // Plugin option overwrite builder options for priority_path and binary_path
-        if (!empty($options['priority_path']) &&
-            \in_array($options['priority_path'], self::AVAILABLE_PRIORITY_PATHS, true)) {
+        if (!empty($options['priority_path'])
+            && in_array($options['priority_path'], self::AVAILABLE_PRIORITY_PATHS, true)) {
             $this->priorityPath = $options['priority_path'];
         } else {
             $this->priorityPath = $this->builder->priorityPath;
         }
 
         if (!empty($options['binary_name'])) {
-            if (\is_array($options['binary_name'])) {
+            if (is_array($options['binary_name'])) {
                 $this->binaryName = $options['binary_name'];
             } else {
-                $this->binaryName = [(string)$options['binary_name']];
+                $this->binaryName = [(string) $options['binary_name']];
             }
         }
 
-        $this->builder->logDebug('Plugin options: ' . \json_encode($options));
+        $this->builder->logDebug('Plugin options: ' . json_encode($options));
     }
 
     /**
@@ -100,19 +111,19 @@ abstract class Plugin
     {
         $normalizedPath = $this->builder->interpolate($rawPath, true);
 
-        if (!\str_starts_with($rawPath, '/')) {
+        if (!str_starts_with($rawPath, '/')) {
             $normalizedPath = $this->build->getBuildPath() . $normalizedPath;
         }
 
-        $realPath = \realpath($normalizedPath);
+        $realPath = realpath($normalizedPath);
 
         return (false !== $realPath)
-            ? \rtrim($realPath, '/\\') . '/'
-            : \rtrim(
-                \str_replace(
+            ? rtrim($realPath, '/\\') . '/'
+            : rtrim(
+                str_replace(
                     '//',
                     '/',
-                    \str_replace('/./', '/', $normalizedPath)
+                    str_replace('/./', '/', $normalizedPath)
                 ),
                 '/\\'
             ) . '/';
@@ -127,7 +138,7 @@ abstract class Plugin
         if (!empty($this->options['binary_path'])) {
             $optionBinaryPath = $this->builder->interpolate($this->options['binary_path'], true);
 
-            if (!\str_starts_with($optionBinaryPath, '/')) {
+            if (!str_starts_with($optionBinaryPath, '/')) {
                 $binaryPath = $this->build->getBuildPath();
             }
 
@@ -136,15 +147,15 @@ abstract class Plugin
             $binaryPath = $this->builder->binaryPath;
         }
 
-        $realPath = \realpath($binaryPath);
+        $realPath = realpath($binaryPath);
 
         return (false !== $realPath)
-            ? \rtrim($realPath, '/\\') . '/'
-            : \rtrim(
-                \str_replace(
+            ? rtrim($realPath, '/\\') . '/'
+            : rtrim(
+                str_replace(
                     '//',
                     '/',
-                    \str_replace('/./', '/', $binaryPath)
+                    str_replace('/./', '/', $binaryPath)
                 ),
                 '/\\'
             ) . '/';
@@ -155,7 +166,7 @@ abstract class Plugin
      */
     protected function normalizeDirectory()
     {
-        if (!empty($this->options['directory']) && \is_array($this->options['directory'])) {
+        if (!empty($this->options['directory']) && is_array($this->options['directory'])) {
             return $this->builder->directory;
         }
 
@@ -163,7 +174,7 @@ abstract class Plugin
         if (!empty($this->options['directory'])) {
             $optionDirectory = $this->builder->interpolate($this->options['directory'], true);
 
-            if (!\str_starts_with($optionDirectory, '/')) {
+            if (!str_starts_with($optionDirectory, '/')) {
                 $directory = $this->build->getBuildPath();
             }
 
@@ -172,15 +183,15 @@ abstract class Plugin
             $directory = $this->builder->directory;
         }
 
-        $realPath = \realpath($directory);
+        $realPath = realpath($directory);
 
         $finalDirectory = (false !== $realPath)
-            ? \rtrim($realPath, '/\\') . '/'
-            : \rtrim(
-                \str_replace(
+            ? rtrim($realPath, '/\\') . '/'
+            : rtrim(
+                str_replace(
                     '//',
                     '/',
-                    \str_replace('/./', '/', $directory)
+                    str_replace('/./', '/', $directory)
                 ),
                 '/\\'
             ) . '/';
@@ -198,45 +209,45 @@ abstract class Plugin
         $ignore = $this->builder->ignore;
 
         if (!empty($this->options['ignore'])) {
-            $ignore = \array_merge($ignore, $this->options['ignore']);
+            $ignore = array_merge($ignore, $this->options['ignore']);
         }
 
         $baseDirectory = $this->builder->buildPath;
 
-        \array_walk($ignore, function (&$value) use ($baseDirectory): void {
+        array_walk($ignore, function (&$value) use ($baseDirectory): void {
             $value = $this->builder->interpolate($value, true);
 
-            if (!\str_starts_with($value, '/')) {
+            if (!str_starts_with($value, '/')) {
                 $value = $baseDirectory . $value;
             }
 
-            \clearstatcache(true);
-            $realPath = \realpath($value);
+            clearstatcache(true);
+            $realPath = realpath($value);
 
             $value = (false !== $realPath)
                 ? $realPath
                 : $value;
 
-            $value = \str_replace("/./", '/', $value);
-            $value = \rtrim(
-                \str_replace(
+            $value = str_replace('/./', '/', $value);
+            $value = rtrim(
+                str_replace(
                     '//',
                     '/',
-                    \str_replace($baseDirectory, '', $value)
+                    str_replace($baseDirectory, '', $value)
                 ),
                 '/\\'
             );
         });
 
-        return \array_unique($ignore);
+        return array_unique($ignore);
     }
 
     /**
      * Find a binary required by a plugin.
      *
-     *
      * @return string
-     * @throws Exception when no binary has been found.
+     *
+     * @throws Exception when no binary has been found
      */
     public function findBinary(array|string $binary)
     {
@@ -280,7 +291,7 @@ abstract class Plugin
         return '';
     }
 
-    public function setStoreRegistry(StoreRegistry $storeRegistry)
+    public function setStoreRegistry(StoreRegistry $storeRegistry): void
     {
         $this->storeRegistry = $storeRegistry;
     }

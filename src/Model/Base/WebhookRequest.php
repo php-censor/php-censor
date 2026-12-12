@@ -8,9 +8,6 @@ use PHPCensor\Model;
 use PHPCensor\Traits\Model\HasCreateDateTrait;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
 class WebhookRequest extends Model
@@ -26,15 +23,15 @@ class WebhookRequest extends Model
     final public const string WEBHOOK_TYPE_SVN = 'svn';
 
     protected array $data = [
-        'id'           => null,
-        'project_id'   => null,
+        'id' => null,
+        'project_id' => null,
         'webhook_type' => null,
-        'payload'      => null,
-        'create_date'  => null,
+        'payload' => null,
+        'create_date' => null,
     ];
 
     protected array $dataTypes = [
-        'project_id'  => 'integer',
+        'project_id' => 'integer',
         'create_date' => 'datetime',
     ];
 

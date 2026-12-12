@@ -8,9 +8,6 @@ use PHPCensor\Security\Authentication\UserProviderInterface;
 use PHPCensor\StoreRegistry;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Adirelle <adirelle@gmail.com>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
@@ -19,7 +16,7 @@ abstract class AbstractProvider implements UserProviderInterface
     public function __construct(
         protected StoreRegistry $storeRegistry,
         protected string $key,
-        protected array $config
+        protected array $config,
     ) {
     }
 

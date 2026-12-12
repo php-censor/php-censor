@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace PHPCensor\Form;
 
 use Closure;
+use Override;
 use PHPCensor\Form\DataTransformer\DataTransformerInterface;
 use PHPCensor\View;
+use Throwable;
+
+use function call_user_func_array;
+use function is_callable;
+use function preg_match;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dan Cryer <dan@block8.co.uk>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
@@ -26,9 +29,6 @@ class Input extends Element
      */
     protected $validator;
 
-    /**
-     * @var mixed
-     */
     protected $value;
 
     protected string $error = '';
@@ -51,21 +51,16 @@ class Input extends Element
         return $el;
     }
 
-    /**
-     * @return mixed
-     */
     public function getValue()
     {
         if (!empty($this->getDataTransformer())) {
-            return $this->getDataTransformer()->reverseTransform((string)$this->value);
+            return $this->getDataTransformer()->reverseTransform((string) $this->value);
         }
 
         return $this->value;
     }
 
     /**
-     * @param mixed $value
-     *
      * @return $this
      */
     public function setValue($value): self
@@ -101,7 +96,7 @@ class Input extends Element
 
     public function setValidator($validator): self
     {
-        if (\is_callable($validator) || $validator instanceof Closure) {
+        if (is_callable($validator) || $validator instanceof Closure) {
             $this->validator = $validator;
         }
 
@@ -128,7 +123,7 @@ class Input extends Element
             return false;
         }
 
-        if ($this->getPattern() && !\preg_match('#' . $this->getPattern() . '#', (string)$this->getValue())) {
+        if ($this->getPattern() && !preg_match('#' . $this->getPattern() . '#', (string) $this->getValue())) {
             $this->error = 'Invalid value entered.';
 
             return false;
@@ -137,8 +132,8 @@ class Input extends Element
         $validator = $this->getValidator();
         if ($validator) {
             try {
-                \call_user_func_array($validator, [$this->getValue()]);
-            } catch (\Throwable $ex) {
+                call_user_func_array($validator, [$this->getValue()]);
+            } catch (Throwable $ex) {
                 $this->error = $ex->getMessage();
 
                 return false;
@@ -155,17 +150,17 @@ class Input extends Element
     public function setError(string $message): self
     {
         $this->customError = true;
-        $this->error       = $message;
+        $this->error = $message;
 
         return $this;
     }
 
-    #[\Override]
+    #[Override]
     protected function onPreRender(View &$view): void
     {
-        $view->value    = $this->getValue();
-        $view->error    = $this->error;
-        $view->pattern  = $this->pattern;
+        $view->value = $this->getValue();
+        $view->error = $this->error;
+        $view->pattern = $this->pattern;
         $view->required = $this->required;
     }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PHPCensor\Security\Authentication;
 
+use InvalidArgumentException;
 use Monolog\Handler\ErrorLogHandler;
 use Monolog\Logger;
 use PHPCensor\Common\Application\ConfigurationInterface;
@@ -11,11 +12,18 @@ use PHPCensor\Model\User;
 use PHPCensor\Security\Authentication\UserProvider\Openid;
 use PHPCensor\StoreRegistry;
 use Psr\Log\LoggerInterface;
+use SensitiveParameter;
+use Throwable;
+
+use function class_exists;
+use function is_array;
+use function is_string;
+use function ltrim;
+use function sprintf;
+use function strtolower;
+use function ucfirst;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Adirelle <adirelle@gmail.com>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
@@ -40,7 +48,7 @@ class Service
         ConfigurationInterface $configuration,
         StoreRegistry $storeRegistry,
         array $providers = [],
-        private ?LoggerInterface $logger = null
+        private ?LoggerInterface $logger = null,
     ) {
         $redirectKeys = [];
         if (!$providers) {
@@ -48,48 +56,48 @@ class Service
                 'php-censor.security.auth_providers',
                 [
                     'internal' => [
-                        'type' => 'internal'
-                    ]
+                        'type' => 'internal',
+                    ],
                 ]
             );
 
             $providers = [];
             foreach ($config as $key => $providerConfig) {
                 // YAML turns a numeric key into an int: keep it a string (an OpenID Connect provider then refuses it).
-                $key = (string)$key;
+                $key = (string) $key;
 
                 try {
-                    if (!\is_array($providerConfig)) {
-                        throw new \InvalidArgumentException('the provider configuration must be a map.');
+                    if (!is_array($providerConfig)) {
+                        throw new InvalidArgumentException('the provider configuration must be a map.');
                     }
                     $providers[$key] = self::buildProvider($storeRegistry, $key, $providerConfig, $this->logger);
-                } catch (\Throwable $e) {
+                } catch (Throwable $e) {
                     // A broken OpenID Connect entry must never break the login page: skip it, the others keep working.
                     // Any other broken entry (internal, ldap, unknown type...) fails loudly, as it always did.
                     if (!self::isSkippableRedirectEntry($key, $providerConfig)) {
                         throw $e;
                     }
                     $redirectKeys[$key] = true;
-                    $this->logger()->error(\sprintf('Authentication provider "%s" disabled: %s', $key, $e->getMessage()));
+                    $this->logger()->error(sprintf('Authentication provider "%s" disabled: %s', $key, $e->getMessage()));
                 }
             }
         }
 
         $valid = [];
         foreach ($providers as $key => $provider) {
-            $key = (string)$key;
+            $key = (string) $key;
             if ($provider instanceof RedirectProviderInterface) {
                 $redirectKeys[$key] = true;
 
                 try {
                     $provider->checkRequirements();
-                } catch (\Throwable $e) {
+                } catch (Throwable $e) {
                     // The reserved "internal" entry is never silently dropped: local accounts would all fail to log in.
                     if ('internal' === $key) {
                         throw $e;
                     }
                     // A misconfigured redirect provider must never break the login page: skip it.
-                    $this->logger()->error(\sprintf('Authentication provider "%s" disabled: %s', $key, $e->getMessage()));
+                    $this->logger()->error(sprintf('Authentication provider "%s" disabled: %s', $key, $e->getMessage()));
 
                     continue;
                 }
@@ -98,7 +106,7 @@ class Service
             $valid[$key] = $provider;
         }
 
-        $this->providers            = $valid;
+        $this->providers = $valid;
         $this->redirectProviderKeys = $redirectKeys;
 
         $checker = $this->isPasswordProviderKey(...);
@@ -115,32 +123,32 @@ class Service
     private static function isSkippableRedirectEntry(string $key, mixed $config): bool
     {
         return 'internal' !== $key
-            && \is_array($config)
-            && \is_string($config['type'] ?? null)
-            && 'openid' === \strtolower($config['type']);
+            && is_array($config)
+            && is_string($config['type'] ?? null)
+            && 'openid' === strtolower($config['type']);
     }
 
     /**
-     * @throws \InvalidArgumentException When the entry has no type
-     * @throws \Throwable                When the type is unknown (class not found)
+     * @throws InvalidArgumentException When the entry has no type
+     * @throws Throwable                When the type is unknown (class not found)
      */
     public static function buildProvider(
         StoreRegistry $storeRegistry,
         string $key,
-        #[\SensitiveParameter]
+        #[SensitiveParameter]
         array $config,
-        ?LoggerInterface $logger = null
+        ?LoggerInterface $logger = null,
     ): UserProviderInterface {
-        if (!isset($config['type']) || !\is_string($config['type']) || '' === $config['type']) {
-            throw new \InvalidArgumentException('the provider "type" is missing.');
+        if (!isset($config['type']) || !is_string($config['type']) || '' === $config['type']) {
+            throw new InvalidArgumentException('the provider "type" is missing.');
         }
 
-        $class = \ucfirst($config['type']);
-        if (\class_exists('\\PHPCensor\\Security\\Authentication\\UserProvider\\' . $class)) {
-            $class = '\\PHPCensor\\Security\\Authentication\\UserProvider\\' . $class;
+        $class = ucfirst($config['type']);
+        if (class_exists('\PHPCensor\Security\Authentication\UserProvider\\' . $class)) {
+            $class = '\PHPCensor\Security\Authentication\UserProvider\\' . $class;
         }
 
-        if (Openid::class === \ltrim($class, '\\')) {
+        if (Openid::class === ltrim($class, '\\')) {
             return new Openid($storeRegistry, $key, $config, null, null, $logger);
         }
 

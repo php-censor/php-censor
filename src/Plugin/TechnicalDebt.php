@@ -1,7 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PHPCensor\Plugin;
 
+use Override;
 use PHPCensor;
 use PHPCensor\Builder;
 use PHPCensor\Model\Build;
@@ -11,11 +14,24 @@ use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use SplFileInfo;
 
+use function array_key_exists;
+use function fclose;
+use function feof;
+use function fgets;
+use function floor;
+use function fopen;
+use function implode;
+use function is_array;
+use function json_encode;
+use function str_pad;
+use function str_replace;
+use function str_starts_with;
+use function strlen;
+use function strstr;
+use function trim;
+
 /**
  * Technical Debt Plugin - Checks for existence of "TODO", "FIXME", etc.
- *
- * @package    PHP Censor
- * @subpackage Application
  *
  * @author James Inman <james@jamesinman.co.uk>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
@@ -60,7 +76,7 @@ class TechnicalDebt extends Plugin implements ZeroConfigPluginInterface
     /**
      * @return string
      */
-    #[\Override]
+    #[Override]
     public static function pluginName()
     {
         return 'technical_debt';
@@ -73,7 +89,7 @@ class TechnicalDebt extends Plugin implements ZeroConfigPluginInterface
      *
      * @param string $char
      */
-    protected function buildLogString($char)
+    protected function buildLogString($char): void
     {
         if (isset($this->errorPerFile[$this->lineNumber])) {
             $this->errorPerFile[$this->lineNumber] .= $char;
@@ -81,47 +97,44 @@ class TechnicalDebt extends Plugin implements ZeroConfigPluginInterface
             $this->errorPerFile[$this->lineNumber] = $char;
         }
 
-        $this->currentLineSize++;
-        $this->numberOfAnalysedFile++;
+        ++$this->currentLineSize;
+        ++$this->numberOfAnalysedFile;
 
         if ($this->currentLineSize > 59) {
             $this->currentLineSize = 0;
-            $this->lineNumber++;
+            ++$this->lineNumber;
         }
     }
 
     /**
      * Create a visual representation of file with Todo
-     *  ...XX... 10/300 (10 %)
+     *  ...XX... 10/300 (10 %).
      *
      * @return string The visual representation
      */
     protected function returnResult()
     {
-        $string     = '';
+        $string = '';
         $fileNumber = 0;
         foreach ($this->errorPerFile as $oneLine) {
-            $fileNumber += \strlen((string) $oneLine);
-            $string     .= \str_pad((string) $oneLine, 60, ' ', STR_PAD_RIGHT);
-            $string     .= \str_pad($fileNumber, 4, ' ', STR_PAD_LEFT);
-            $string     .= "/" . $this->numberOfAnalysedFile . " (" . \floor($fileNumber * 100 / $this->numberOfAnalysedFile) . " %)\n";
+            $fileNumber += strlen((string) $oneLine);
+            $string .= str_pad((string) $oneLine, 60, ' ', \STR_PAD_RIGHT);
+            $string .= str_pad($fileNumber, 4, ' ', \STR_PAD_LEFT);
+            $string .= '/' . $this->numberOfAnalysedFile . ' (' . floor($fileNumber * 100 / $this->numberOfAnalysedFile) . " %)\n";
         }
 
         return $string . "Checked {$fileNumber} files\n";
     }
 
-    /**
-     * {@inheritDoc}
-     */
     public function __construct(Builder $builder, Build $build, array $options = [])
     {
         parent::__construct($builder, $build, $options);
 
-        if (!empty($options['suffixes']) && \is_array($options['suffixes'])) {
+        if (!empty($options['suffixes']) && is_array($options['suffixes'])) {
             $this->suffixes = $options['suffixes'];
         }
 
-        if (!empty($options['searches']) && \is_array($options['searches'])) {
+        if (!empty($options['searches']) && is_array($options['searches'])) {
             $this->searches = $options['searches'];
         }
 
@@ -129,15 +142,12 @@ class TechnicalDebt extends Plugin implements ZeroConfigPluginInterface
             $this->allowedErrors = -1;
         }
 
-        if (\array_key_exists('allowed_errors', $options) && $options['allowed_errors']) {
-            $this->allowedErrors = (int)$options['allowed_errors'];
+        if (array_key_exists('allowed_errors', $options) && $options['allowed_errors']) {
+            $this->allowedErrors = (int) $options['allowed_errors'];
         }
     }
 
-    /**
-     * {@inheritDoc}
-     */
-    #[\Override]
+    #[Override]
     public static function canExecuteOnStage($stage, Build $build)
     {
         if (Build::STAGE_TEST === $stage) {
@@ -148,19 +158,19 @@ class TechnicalDebt extends Plugin implements ZeroConfigPluginInterface
     }
 
     /**
-    * Runs the plugin
-    */
-    #[\Override]
+     * Runs the plugin.
+     */
+    #[Override]
     public function execute()
     {
-        $success    = true;
+        $success = true;
         $errorCount = $this->getErrorList();
 
-        $this->builder->log($this->returnResult() . "Found $errorCount instances of " . \implode(', ', $this->searches));
+        $this->builder->log($this->returnResult() . "Found {$errorCount} instances of " . implode(', ', $this->searches));
 
-        $this->build->storeMeta((self::pluginName() . '-warnings'), $errorCount);
+        $this->build->storeMeta(self::pluginName() . '-warnings', $errorCount);
 
-        if ($this->allowedErrors !== -1 && $errorCount > $this->allowedErrors) {
+        if (-1 !== $this->allowedErrors && $errorCount > $this->allowedErrors) {
             $success = false;
         }
 
@@ -168,7 +178,7 @@ class TechnicalDebt extends Plugin implements ZeroConfigPluginInterface
     }
 
     /**
-     * Gets the number and list of errors returned from the search
+     * Gets the number and list of errors returned from the search.
      *
      * @return int
      */
@@ -176,13 +186,13 @@ class TechnicalDebt extends Plugin implements ZeroConfigPluginInterface
     {
         $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($this->directory));
 
-        $this->builder->logDebug("Directory: " . $this->directory);
-        $this->builder->logDebug("Ignored path: " . \json_encode($this->ignore, true));
+        $this->builder->logDebug('Directory: ' . $this->directory);
+        $this->builder->logDebug('Ignored path: ' . json_encode($this->ignore, true));
         $errorCount = 0;
 
         /** @var SplFileInfo $file */
         foreach ($iterator as $file) {
-            $filePath  = $file->getRealPath();
+            $filePath = $file->getRealPath();
             $extension = $file->getExtension();
 
             $ignored = false;
@@ -198,7 +208,7 @@ class TechnicalDebt extends Plugin implements ZeroConfigPluginInterface
                 $ignoreAbsolute = $this->builder->buildPath . $ignore;
 
                 if ('/' === $ignoreAbsolute[0]) {
-                    if (\str_starts_with($filePath, $ignoreAbsolute)) {
+                    if (str_starts_with($filePath, $ignoreAbsolute)) {
                         $ignored = true;
 
                         break;
@@ -207,15 +217,15 @@ class TechnicalDebt extends Plugin implements ZeroConfigPluginInterface
             }
 
             if (!$ignored) {
-                $handle      = \fopen($filePath, "r");
-                $lineNumber  = 1;
+                $handle = fopen($filePath, 'r');
+                $lineNumber = 1;
                 $errorInFile = false;
-                while (false === \feof($handle)) {
-                    $line = \fgets($handle);
+                while (false === feof($handle)) {
+                    $line = fgets($handle);
 
                     foreach ($this->searches as $search) {
-                        if ($technicalDebtLine = \trim(\strstr($line, (string) $search))) {
-                            $fileName = \str_replace($this->directory, '', $filePath);
+                        if ($technicalDebtLine = trim(strstr($line, (string) $search))) {
+                            $fileName = str_replace($this->directory, '', $filePath);
 
                             $this->build->reportError(
                                 $this->builder,
@@ -227,14 +237,14 @@ class TechnicalDebt extends Plugin implements ZeroConfigPluginInterface
                             );
 
                             $errorInFile = true;
-                            $errorCount++;
+                            ++$errorCount;
                         }
                     }
-                    $lineNumber++;
+                    ++$lineNumber;
                 }
-                \fclose($handle);
+                fclose($handle);
 
-                if ($errorInFile === true) {
+                if (true === $errorInFile) {
                     $this->buildLogString('X');
                 } else {
                     $this->buildLogString('.');

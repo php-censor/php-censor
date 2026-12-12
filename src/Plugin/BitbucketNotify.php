@@ -1,9 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PHPCensor\Plugin;
 
 use Exception;
 use GuzzleHttp\Client;
+use Override;
 use PHPCensor\Builder;
 use PHPCensor\Common\Exception\InvalidArgumentException;
 use PHPCensor\Model\Build;
@@ -13,10 +16,20 @@ use PHPCensor\Store\BuildErrorStore;
 use PHPCensor\Store\BuildMetaStore;
 use PHPCensor\Store\BuildStore;
 
+use function array_key_exists;
+use function array_keys;
+use function array_map;
+use function array_unique;
+use function implode;
+use function json_decode;
+use function max;
+use function sort;
+use function sprintf;
+use function str_replace;
+use function strlen;
+use function trim;
+
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
 class BitbucketNotify extends Plugin
@@ -53,66 +66,64 @@ class BitbucketNotify extends Plugin
     /**
      * @return string
      */
-    #[\Override]
+    #[Override]
     public static function pluginName()
     {
         return 'bitbucket_notify';
     }
 
     /**
-     * {@inheritDoc}
-     *
      * @throws Exception
      */
     public function __construct(Builder $builder, Build $build, array $options = [])
     {
         parent::__construct($builder, $build, $options);
 
-        $this->httpClient        = new Client();
-        $this->url               = \trim((string) $options['url']);
-        $this->message           = $options['message'] ?? '';
-        $this->projectKey        = $options['project_key'];
-        $this->repositorySlug    = $options['repository_slug'];
+        $this->httpClient = new Client();
+        $this->url = trim((string) $options['url']);
+        $this->message = $options['message'] ?? '';
+        $this->projectKey = $options['project_key'];
+        $this->repositorySlug = $options['repository_slug'];
         $this->createTaskPerFail = $options['create_task_per_fail'];
-        $this->createTaskIfFail  = $options['create_task_if_fail'];
-        $this->updateBuild       = $options['update_build'];
+        $this->createTaskIfFail = $options['create_task_if_fail'];
+        $this->updateBuild = $options['update_build'];
 
-        if (\array_key_exists('auth_token', $options)) {
+        if (array_key_exists('auth_token', $options)) {
             $this->authToken = $this->builder->interpolate($options['auth_token'], true);
         }
 
         if (empty($this->message)) {
-            $this->message = '## PHP CENSOR Report' . PHP_EOL;
-            $this->message .= '```' . PHP_EOL;
-            $this->message .= '%STATS%' . PHP_EOL;
-            $this->message .= '```' . PHP_EOL;
-            $this->message .= '%BUILD_LINK%?is_new=only_new#errors' . PHP_EOL . PHP_EOL;
+            $this->message = '## PHP CENSOR Report' . \PHP_EOL;
+            $this->message .= '```' . \PHP_EOL;
+            $this->message .= '%STATS%' . \PHP_EOL;
+            $this->message .= '```' . \PHP_EOL;
+            $this->message .= '%BUILD_LINK%?is_new=only_new#errors' . \PHP_EOL . \PHP_EOL;
 
             $testSettings = $this->getBuilder()->getConfig('test');
             if (isset($testSettings[PhpUnit::pluginName()])) {
                 $buildDirectory = $this->getBuild()->getBuildBranchDirectory();
 
-                $this->message  .= APP_URL . 'artifacts/phpunit/' . $buildDirectory . '/index.html' . PHP_EOL;
+                $this->message .= APP_URL . 'artifacts/phpunit/' . $buildDirectory . '/index.html' . \PHP_EOL;
             }
 
             if (isset($testSettings[Pdepend::pluginName()])) {
                 $buildDirectory = $this->getBuild()->getBuildBranchDirectory();
 
                 $summary = APP_URL . 'artifacts/pdepend/' . $buildDirectory . '/summary.xml';
-                $chart   = APP_URL . 'artifacts/pdepend/' . $buildDirectory . '/chart.svg';
+                $chart = APP_URL . 'artifacts/pdepend/' . $buildDirectory . '/chart.svg';
                 $pyramid = APP_URL . 'artifacts/pdepend/' . $buildDirectory . '/pyramid.svg';
 
-                $this->message .= \sprintf('![Chart](%s "Pdepend Chart")', $chart);
-                $this->message .= \sprintf('![Pyramid](%s "Pdepend Pyramid")', $pyramid) . PHP_EOL;
-                $this->message .= $summary . PHP_EOL;
+                $this->message .= sprintf('![Chart](%s "Pdepend Chart")', $chart);
+                $this->message .= sprintf('![Pyramid](%s "Pdepend Pyramid")', $pyramid) . \PHP_EOL;
+                $this->message .= $summary . \PHP_EOL;
             }
         }
 
-        if (empty($this->url) ||
-            empty($this->message) ||
-            empty($this->authToken) ||
-            empty($this->projectKey) ||
-            empty($this->repositorySlug)
+        if (empty($this->url)
+            || empty($this->message)
+            || empty($this->authToken)
+            || empty($this->projectKey)
+            || empty($this->repositorySlug)
         ) {
             throw new InvalidArgumentException('Please define the url for bitbucket plugin!');
         }
@@ -120,9 +131,10 @@ class BitbucketNotify extends Plugin
 
     /**
      * @return bool
+     *
      * @throws Exception
      */
-    #[\Override]
+    #[Override]
     public function execute()
     {
         $pullRequestId = $this->findPullRequestsByBranch();
@@ -158,13 +170,13 @@ class BitbucketNotify extends Plugin
      */
     protected function findPullRequestsByBranch()
     {
-        $endpoint = \sprintf('/projects/%s/repos/%s/pull-requests', $this->projectKey, $this->repositorySlug);
+        $endpoint = sprintf('/projects/%s/repos/%s/pull-requests', $this->projectKey, $this->repositorySlug);
         $response = $this->apiRequest($endpoint)->getBody();
-        $response = \json_decode((string) $response, true);
+        $response = json_decode((string) $response, true);
 
         foreach ($response['values'] as $pullRequest) {
             if ($pullRequest['fromRef']['displayId'] === $this->getBuild()->getBranch()) {
-                return (int)$pullRequest['id'];
+                return (int) $pullRequest['id'];
             }
         }
 
@@ -173,7 +185,7 @@ class BitbucketNotify extends Plugin
 
     protected function getTargetBranchForPullRequest($pullRequestId)
     {
-        $endpoint = \sprintf(
+        $endpoint = sprintf(
             '/projects/%s/repos/%s/pull-requests/%d',
             $this->projectKey,
             $this->repositorySlug,
@@ -181,19 +193,20 @@ class BitbucketNotify extends Plugin
         );
 
         $response = $this->apiRequest($endpoint)->getBody();
-        $response = \json_decode((string) $response, true);
+        $response = json_decode((string) $response, true);
 
         return $response['toRef']['displayId'];
     }
 
     /**
-     * @param int $pullRequestId
+     * @param int    $pullRequestId
      * @param string $message
+     *
      * @return int
      */
     protected function createCommentInPullRequest($pullRequestId, $message)
     {
-        $endpoint = \sprintf(
+        $endpoint = sprintf(
             '/projects/%s/repos/%s/pull-requests/%s/comments',
             $this->projectKey,
             $this->repositorySlug,
@@ -201,16 +214,16 @@ class BitbucketNotify extends Plugin
         );
 
         $response = $this->apiRequest($endpoint, 'post', ['text' => $message])->getBody();
-        $response = \json_decode((string) $response, true);
+        $response = json_decode((string) $response, true);
 
-        return (int)$response['id'];
+        return (int) $response['id'];
     }
 
     /**
-     * @param int $commentId
+     * @param int    $commentId
      * @param string $message
      */
-    protected function createTaskForCommentInPullRequest($commentId, $message)
+    protected function createTaskForCommentInPullRequest($commentId, $message): void
     {
         $this->apiRequest('/tasks', 'post', [
             'anchor' => [
@@ -221,10 +234,9 @@ class BitbucketNotify extends Plugin
         ]);
     }
 
-
-    protected function updateBuild()
+    protected function updateBuild(): void
     {
-        $endpoint = \sprintf(
+        $endpoint = sprintf(
             '/commits/%s',
             $this->getBuild()->getCommitId()
         );
@@ -246,7 +258,9 @@ class BitbucketNotify extends Plugin
 
     /**
      * @param string $targetBranch
+     *
      * @return BitbucketNotifyPluginResult[]
+     *
      * @throws Exception
      */
     protected function prepareResult($targetBranch)
@@ -264,8 +278,8 @@ class BitbucketNotify extends Plugin
             return [];
         }
 
-        $plugins = \array_unique([...\array_keys($targetBranchBuildStats), ...\array_keys($currentBranchBuildStats)]);
-        \sort($plugins);
+        $plugins = array_unique([...array_keys($targetBranchBuildStats), ...array_keys($currentBranchBuildStats)]);
+        sort($plugins);
 
         $result = [];
         foreach ($plugins as $plugin) {
@@ -283,14 +297,16 @@ class BitbucketNotify extends Plugin
 
     /**
      * @param string $targetBranch
+     *
      * @return BitbucketNotifyPluginResult
+     *
      * @throws Exception
      */
     public function getPhpUnitCoverage($targetBranch)
     {
         /** @var BuildMetaStore $buildMetaStore */
-        $buildMetaStore       = $this->storeRegistry->get('BuildMeta');
-        $latestTargetBuildId  = $this->findLatestBuild($targetBranch);
+        $buildMetaStore = $this->storeRegistry->get('BuildMeta');
+        $latestTargetBuildId = $this->findLatestBuild($targetBranch);
 
         $targetMetaData = $buildMetaStore->getByKey(
             $this->findLatestBuild($targetBranch),
@@ -302,13 +318,13 @@ class BitbucketNotify extends Plugin
         );
 
         $targetBranchCoverage = [];
-        if (!\is_null($latestTargetBuildId) && !\is_null($targetMetaData)) {
-            $targetBranchCoverage = \json_decode($targetMetaData->getMetaValue(), true);
+        if (null !== $latestTargetBuildId && null !== $targetMetaData) {
+            $targetBranchCoverage = json_decode($targetMetaData->getMetaValue(), true);
         }
 
         $currentBranchCoverage = [];
-        if (!\is_null($currentMetaData)) {
-            $currentBranchCoverage = \json_decode($currentMetaData->getMetaValue(), true);
+        if (null !== $currentMetaData) {
+            $currentBranchCoverage = json_decode($currentMetaData->getMetaValue(), true);
         }
 
         return new Util\BitbucketNotifyPhpUnitResult(
@@ -320,13 +336,14 @@ class BitbucketNotify extends Plugin
 
     /**
      * @param BitbucketNotifyPluginResult[] $plugins
+     *
      * @return array
      */
     protected function buildResultComparator(array $plugins)
     {
         $maxPluginNameLength = 20;
         if (!empty($plugins)) {
-            $maxPluginNameLength = \max(\array_map(\strlen(...), $plugins));
+            $maxPluginNameLength = max(array_map(strlen(...), $plugins));
         }
 
         $lines = [];
@@ -339,18 +356,19 @@ class BitbucketNotify extends Plugin
 
     protected function reportGenerator(array $stats)
     {
-        $statsString = \trim(\implode(PHP_EOL, $stats));
+        $statsString = trim(implode(\PHP_EOL, $stats));
         if (empty($stats)) {
             $statsString = 'no changes between your branch and target branch';
         }
 
-        $message = \str_replace(['%STATS%'], [$statsString], $this->message);
+        $message = str_replace(['%STATS%'], [$statsString], $this->message);
 
         return $this->builder->interpolate($message);
     }
 
     /**
      * @return int
+     *
      * @throws Exception
      */
     protected function findLatestBuild($branchName)
@@ -376,7 +394,7 @@ class BitbucketNotify extends Plugin
     protected function request($endpoint, $method = 'get', ?array $jsonBody = null)
     {
         $options = ['headers' => ['Authorization' => 'Bearer ' . $this->authToken]];
-        $jsonBody !== null && $options['json'] = $jsonBody;
+        null !== $jsonBody && $options['json'] = $jsonBody;
 
         return $this->httpClient->request($method, $endpoint, $options);
     }

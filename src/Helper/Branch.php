@@ -7,9 +7,6 @@ namespace PHPCensor\Helper;
 use PHPCensor\Model\Base\Project;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
 class Branch

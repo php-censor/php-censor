@@ -12,26 +12,34 @@ use PHPCensor\Logging\BuildLogger;
 use PHPCensor\Model\Build;
 use PHPCensor\Plugin\PhpUnit;
 use PHPCensor\StoreRegistry;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\MockObject\MockBuilder;
 use PHPUnit\Framework\TestCase;
+
+use function array_shift;
+use function array_slice;
 
 /**
  * Unit test for the PHPUnit plugin.
  *
  * @author Pablo Tejada <pablo@ptejada.com>
+ *
+ * @internal
  */
+#[CoversNothing]
 class PhpUnitTest extends TestCase
 {
     public function testSingleConfigFile(): void
     {
         $options = [
-            'config' => ROOT_DIR . 'phpunit.xml.dist'
+            'config' => ROOT_DIR . 'phpunit.xml.dist',
         ];
 
         $plugin = $this
             ->getPluginBuilder($options)
             ->onlyMethods(['runConfig'])
-            ->getMock();
+            ->getMock()
+        ;
 
         $plugin->expects($this->once())->method('runConfig')->with(null, ROOT_DIR . 'phpunit.xml.dist');
 
@@ -44,7 +52,7 @@ class PhpUnitTest extends TestCase
             'config' => [
                 ROOT_DIR . 'phpunit1.xml',
                 ROOT_DIR . 'phpunit2.xml',
-            ]
+            ],
         ];
 
         $plugin = $this->getPluginBuilder($options)->onlyMethods(['runConfig'])->getMock();
@@ -53,8 +61,8 @@ class PhpUnitTest extends TestCase
             [null, ROOT_DIR . 'phpunit2.xml'],
         ];
         $plugin->expects($this->exactly(2))->method('runConfig')->willReturnCallback(
-            function (...$arguments) use (&$expectedCalls): bool {
-                self::assertEquals(\array_shift($expectedCalls), \array_slice($arguments, 0, 2));
+            static function (...$arguments) use (&$expectedCalls): bool {
+                self::assertSame(array_shift($expectedCalls), array_slice($arguments, 0, 2));
 
                 return true;
             }
@@ -65,39 +73,46 @@ class PhpUnitTest extends TestCase
 
     protected function getPluginBuilder(array $options = []): MockBuilder
     {
-        $configuration   = $this->createStub(ConfigurationInterface::class);
+        $configuration = $this->createStub(ConfigurationInterface::class);
         $databaseManager = $this
             ->getStubBuilder(DatabaseManager::class)
             ->setConstructorArgs([$configuration])
-            ->getStub();
+            ->getStub()
+        ;
 
         $storeRegistry = new StoreRegistry($databaseManager);
 
         $build = $this
             ->getStubBuilder(Build::class)
             ->setConstructorArgs([$storeRegistry])
-            ->getStub();
+            ->getStub()
+        ;
 
         $build
             ->method('getId')
-            ->willReturn(1);
+            ->willReturn(1)
+        ;
 
         $build
             ->method('getProjectId')
-            ->willReturn(1);
+            ->willReturn(1)
+        ;
 
         $logger = $this->getStubBuilder(Logger::class)
             ->setConstructorArgs(['Test'])
             ->onlyMethods(['addRecord'])
-            ->getStub();
+            ->getStub()
+        ;
         $buildLogger = $this->getStubBuilder(BuildLogger::class)
             ->setConstructorArgs([$logger, $build])
-            ->getStub();
+            ->getStub()
+        ;
 
         $builder = $this->getStubBuilder(Builder::class)
             ->setConstructorArgs([$configuration, $databaseManager, $storeRegistry, $build, $buildLogger])
             ->onlyMethods(['executeCommand'])
-            ->getStub();
+            ->getStub()
+        ;
 
         return $this->getMockBuilder(PhpUnit::class)->setConstructorArgs(
             [$builder, $build, $options]
@@ -107,7 +122,7 @@ class PhpUnitTest extends TestCase
     public function testSingleDir(): void
     {
         $options = [
-            'directories' => '/test/directory/one'
+            'directories' => '/test/directory/one',
         ];
 
         $plugin = $this->getPluginBuilder($options)->onlyMethods(['runConfig'])->getMock();
@@ -122,7 +137,7 @@ class PhpUnitTest extends TestCase
             'directories' => [
                 '/test/directory/one',
                 '/test/directory/two',
-            ]
+            ],
         ];
 
         $plugin = $this->getPluginBuilder($options)->onlyMethods(['runConfig'])->getMock();
@@ -131,8 +146,8 @@ class PhpUnitTest extends TestCase
             ['/test/directory/two'],
         ];
         $plugin->expects($this->exactly(2))->method('runConfig')->willReturnCallback(
-            function (...$arguments) use (&$expectedCalls): bool {
-                self::assertEquals(\array_shift($expectedCalls), \array_slice($arguments, 0, 1));
+            static function (...$arguments) use (&$expectedCalls): bool {
+                self::assertSame(array_shift($expectedCalls), array_slice($arguments, 0, 1));
 
                 return true;
             }
@@ -144,7 +159,7 @@ class PhpUnitTest extends TestCase
     public function testProcessResultsFromConfig(): void
     {
         $options = [
-            'config' => ROOT_DIR . 'phpunit.xml.dist'
+            'config' => ROOT_DIR . 'phpunit.xml.dist',
         ];
 
         $plugin = $this->getPluginBuilder($options)->onlyMethods(['processResults'])->getMock();
@@ -156,7 +171,7 @@ class PhpUnitTest extends TestCase
     public function testProcessResultsFromDir(): void
     {
         $options = [
-            'directories' => ROOT_DIR . 'Tests'
+            'directories' => ROOT_DIR . 'Tests',
         ];
 
         $plugin = $this->getPluginBuilder($options)->onlyMethods(['processResults'])->getMock();
@@ -168,8 +183,8 @@ class PhpUnitTest extends TestCase
     public function testRequiredCoverageWithPassingPercentage(): void
     {
         $options = [
-            'config'                  => ROOT_DIR . 'phpunit.xml.dist',
-            'coverage'                => true,
+            'config' => ROOT_DIR . 'phpunit.xml.dist',
+            'coverage' => true,
             'required_lines_coverage' => 60,
         ];
 
@@ -178,7 +193,7 @@ class PhpUnitTest extends TestCase
         $plugin->expects($this->once())->method('extractCoverage')->willReturn([
             'classes' => '100.00',
             'methods' => '100.00',
-            'lines'   => '100.00',
+            'lines' => '100.00',
         ]);
         $this->assertTrue($plugin->execute());
     }
@@ -196,7 +211,7 @@ class PhpUnitTest extends TestCase
         $plugin->expects($this->once())->method('extractCoverage')->willReturn([
             'classes' => '100.00',
             'methods' => '100.00',
-            'lines'   => '100.00',
+            'lines' => '100.00',
         ]);
         $this->assertFalse($plugin->execute());
     }
@@ -204,18 +219,19 @@ class PhpUnitTest extends TestCase
     public function testRequiredCoverageWithFailingPercentage(): void
     {
         $options = [
-            'config'                  => ROOT_DIR . 'phpunit.xml.dist',
-            'coverage'                => true,
+            'config' => ROOT_DIR . 'phpunit.xml.dist',
+            'coverage' => true,
             'required_lines_coverage' => 60,
         ];
 
         $plugin = $this->getPluginBuilder($options)
             ->onlyMethods(['extractCoverage', 'processResults'])
-            ->getMock();
+            ->getMock()
+        ;
         $plugin->expects($this->once())->method('extractCoverage')->willReturn([
             'classes' => '30.00',
             'methods' => '30.00',
-            'lines'   => '30.00',
+            'lines' => '30.00',
         ]);
         $this->assertFalse($plugin->execute());
     }

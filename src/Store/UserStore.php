@@ -8,11 +8,13 @@ use PDO;
 use PHPCensor\Exception\HttpException;
 use PHPCensor\Model\User;
 use PHPCensor\Store;
+use UnexpectedValueException;
+
+use function array_map;
+use function count;
+use function mb_strtolower;
 
 /**
- * @package    PHP Censor
- * @subpackage Application
- *
  * @author Dan Cryer <dan@block8.co.uk>
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
@@ -29,12 +31,12 @@ class UserStore extends Store
      */
     public function getByEmail(string $email): ?User
     {
-        if (\is_null($email)) {
+        if (null === $email) {
             throw new HttpException('Value passed to ' . __FUNCTION__ . ' cannot be null.');
         }
 
         $query = 'SELECT * FROM {{' . $this->tableName . '}} WHERE {{email}} = :email LIMIT 1';
-        $stmt  = $this->databaseManager->getConnection()->prepare($query);
+        $stmt = $this->databaseManager->getConnection()->prepare($query);
 
         $stmt->bindValue(':email', $email);
 
@@ -50,12 +52,12 @@ class UserStore extends Store
     /**
      * Get a single User by Email, ignoring case.
      *
-     * @throws \UnexpectedValueException When several users match the email ignoring case (fail closed)
+     * @throws UnexpectedValueException When several users match the email ignoring case (fail closed)
      */
     public function getByEmailCaseInsensitive(string $email): ?User
     {
         $query = 'SELECT * FROM {{' . $this->tableName . '}} WHERE LOWER({{email}}) = LOWER(:email) ORDER BY {{id}} LIMIT 2';
-        $stmt  = $this->databaseManager->getConnection('read')->prepare($query);
+        $stmt = $this->databaseManager->getConnection('read')->prepare($query);
 
         $stmt->bindValue(':email', $email);
 
@@ -65,14 +67,14 @@ class UserStore extends Store
                 $user = new User($this->storeRegistry, $data);
 
                 // Strict re-check in PHP, in case the database lower-casing differs.
-                if (\mb_strtolower((string)$user->getEmail()) === \mb_strtolower($email)) {
+                if (mb_strtolower((string) $user->getEmail()) === mb_strtolower($email)) {
                     $matches[] = $user;
                 }
             }
         }
 
-        if (\count($matches) > 1) {
-            throw new \UnexpectedValueException('Several users match this email ignoring case.');
+        if (count($matches) > 1) {
+            throw new UnexpectedValueException('Several users match this email ignoring case.');
         }
 
         return $matches[0] ?? null;
@@ -85,12 +87,12 @@ class UserStore extends Store
      */
     public function getByEmailOrName(string $emailOrName): ?User
     {
-        if (\is_null($emailOrName)) {
+        if (null === $emailOrName) {
             throw new HttpException('Value passed to ' . __FUNCTION__ . ' cannot be null.');
         }
 
         $query = 'SELECT * FROM {{' . $this->tableName . '}} WHERE {{email}} = :value OR {{name}} = :value LIMIT 1';
-        $stmt  = $this->databaseManager->getConnection('read')->prepare($query);
+        $stmt = $this->databaseManager->getConnection('read')->prepare($query);
         $stmt->bindValue(':value', $emailOrName);
 
         if ($stmt->execute()) {
@@ -109,12 +111,12 @@ class UserStore extends Store
      */
     public function getByRememberKey(string $rememberKey): ?User
     {
-        if (\is_null($rememberKey)) {
+        if (null === $rememberKey) {
             throw new HttpException('Value passed to ' . __FUNCTION__ . ' cannot be null.');
         }
 
         $query = 'SELECT * FROM {{' . $this->tableName . '}} WHERE {{remember_key}} = :remember_key LIMIT 1';
-        $stmt  = $this->databaseManager->getConnection('read')->prepare($query);
+        $stmt = $this->databaseManager->getConnection('read')->prepare($query);
         $stmt->bindValue(':remember_key', $rememberKey);
 
         if ($stmt->execute()) {
@@ -133,12 +135,12 @@ class UserStore extends Store
      */
     public function getByName(string $name, int $limit = 1000, string $useConnection = 'read'): array
     {
-        if (\is_null($name)) {
+        if (null === $name) {
             throw new HttpException('Value passed to ' . __FUNCTION__ . ' cannot be null.');
         }
 
         $query = 'SELECT * FROM {{' . $this->tableName . '}} WHERE {{name}} = :name LIMIT :limit';
-        $stmt  = $this->databaseManager->getConnection($useConnection)->prepare($query);
+        $stmt = $this->databaseManager->getConnection($useConnection)->prepare($query);
         $stmt->bindValue(':name', $name);
         $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
 
@@ -146,13 +148,13 @@ class UserStore extends Store
             $res = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
             $map = fn ($item) => new User($this->storeRegistry, $item);
-            $rtn = \array_map($map, $res);
+            $rtn = array_map($map, $res);
 
-            $count = \count($rtn);
+            $count = count($rtn);
 
             return ['items' => $rtn, 'count' => $count];
-        } else {
-            return ['items' => [], 'count' => 0];
         }
+
+        return ['items' => [], 'count' => 0];
     }
 }
