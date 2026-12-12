@@ -140,33 +140,22 @@ cd /path/to/php-censor
 
 ## Tests
 
-```bash
-cd /path/to/php-censor
+For Phar plugin tests set `phar.readonly` setting to Off (`0`) in `php.ini` config. Otherwise, the tests will be skipped.
 
-./vendor/bin/phpunit --configuration ./phpunit.xml.dist --coverage-html ./tests/runtime/coverage -vvv --colors=always
+### Only unit tests
+
+```bash
+# Run PHPUnit unit tests without database tests
+make tests-unit
+make tests-unit-coverage
 ```
 
-For Phar plugin tests set `phar.readonly` setting to Off (`0`) in `php.ini` config. Otherwise the tests will be skipped.  
+### All tests including integration tests with DB
 
-For database tests create an empty databases on 'localhost' with user/password for MySQL/PostgreSQL and set env 
-variables from `phpunit.xml.dist` config. For example:
-
-```shell
-#!/usr/bin/env bash
-
-psql --username="test" --host="127.0.0.1" --echo-all --command="DROP DATABASE IF EXISTS \"php-censor-test\";"
-psql --username="test" --host="127.0.0.1" --echo-all --command="CREATE DATABASE \"php-censor-test\";"
-
-mysql --user="test" --password="test" --host="127.0.0.1" --verbose --execute="CREATE DATABASE IF NOT EXISTS \`php-censor-test\`;"
-
-export SKIP_DB_TESTS=0;\
-export POSTGRESQL_DBNAME=php-censor-test;\
-export POSTGRESQL_USER=test;\
-export POSTGRESQL_PASSWORD=test;\
-export MYSQL_DBNAME=php-censor-test;\
-export MYSQL_USER=test;\
-export MYSQL_PASSWORD=test;\
-vendor/bin/phpunit --configuration=phpunit.xml.dist --verbose
+```bash
+# Run all PHPUnit tests including database tests (starts MySQL and PostgreSQL in Docker)
+make tests
+make tests-coverage
 ```
 
 ## Documentation

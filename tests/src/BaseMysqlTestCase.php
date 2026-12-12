@@ -54,7 +54,8 @@ class BaseMysqlTestCase extends TestCase
                 'default_environment' => 'php-censor',
                 'php-censor' => [
                     'adapter' => 'mysql',
-                    'host' => '127.0.0.1',
+                    'host' => getenv('MYSQL_HOST'),
+                    'port' => getenv('MYSQL_PORT'),
                     'name' => getenv('MYSQL_DBNAME'),
                     'user' => getenv('MYSQL_USER'),
                     'pass' => getenv('MYSQL_PASSWORD'),
@@ -136,10 +137,10 @@ class BaseMysqlTestCase extends TestCase
                 'database' => [
                     'servers' => [
                         'read' => [
-                            ['host' => '127.0.0.1'],
+                            ['host' => getenv('MYSQL_HOST'), 'port' => getenv('MYSQL_PORT')],
                         ],
                         'write' => [
-                            ['host' => '127.0.0.1'],
+                            ['host' => getenv('MYSQL_HOST'), 'port' => getenv('MYSQL_PORT')],
                         ],
                     ],
                     'type' => 'mysql',
@@ -160,7 +161,7 @@ class BaseMysqlTestCase extends TestCase
 
         try {
             $this->connection = new PDO(
-                'mysql:host=127.0.0.1;dbname=' . getenv('MYSQL_DBNAME'),
+                'mysql:host=' . getenv('MYSQL_HOST') . ';port=' . getenv('MYSQL_PORT') . ';dbname=' . getenv('MYSQL_DBNAME'),
                 getenv('MYSQL_USER'),
                 getenv('MYSQL_PASSWORD')
             );

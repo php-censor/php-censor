@@ -54,7 +54,8 @@ class BasePostgresTestCase extends TestCase
                 'default_environment' => 'php-censor',
                 'php-censor' => [
                     'adapter' => 'pgsql',
-                    'host' => '127.0.0.1',
+                    'host' => getenv('POSTGRESQL_HOST'),
+                    'port' => getenv('POSTGRESQL_PORT'),
                     'name' => getenv('POSTGRESQL_DBNAME'),
                     'user' => getenv('POSTGRESQL_USER'),
                     'pass' => getenv('POSTGRESQL_PASSWORD'),
@@ -136,10 +137,10 @@ class BasePostgresTestCase extends TestCase
                 'database' => [
                     'servers' => [
                         'read' => [
-                            ['host' => '127.0.0.1'],
+                            ['host' => getenv('POSTGRESQL_HOST'), 'port' => getenv('POSTGRESQL_PORT')],
                         ],
                         'write' => [
-                            ['host' => '127.0.0.1'],
+                            ['host' => getenv('POSTGRESQL_HOST'), 'port' => getenv('POSTGRESQL_PORT')],
                         ],
                     ],
                     'type' => 'pgsql',
@@ -160,7 +161,7 @@ class BasePostgresTestCase extends TestCase
 
         try {
             $this->connection = new PDO(
-                'pgsql:host=127.0.0.1;dbname=' . getenv('POSTGRESQL_DBNAME'),
+                'pgsql:host=' . getenv('POSTGRESQL_HOST') . ';port=' . getenv('POSTGRESQL_PORT') . ';dbname=' . getenv('POSTGRESQL_DBNAME'),
                 getenv('POSTGRESQL_USER'),
                 getenv('POSTGRESQL_PASSWORD')
             );
