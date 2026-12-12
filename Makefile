@@ -29,7 +29,7 @@ code-style-fix: php-info install ## Fix code style
 	$(PHP) vendor/bin/php-cs-fixer fix --allow-risky=yes --diff
 
 psalm: php-info install ## Run Psalm check
-	$(PHP) vendor/bin/psalm --config=psalm.xml.dist --threads=4 --show-snippet=true --show-info=true
+	$(PHP) vendor/bin/psalm --config=psalm.xml.dist --show-info=false
 
 rector: php-info install ## Run Rector check
 	$(PHP) vendor/bin/rector --dry-run --clear-cache

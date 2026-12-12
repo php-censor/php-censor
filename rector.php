@@ -2,21 +2,24 @@
 
 declare(strict_types=1);
 
-use Rector\CodeQuality\Rector\Class_\InlineConstructorDefaultToPropertyRector;
 use Rector\Config\RectorConfig;
-use Rector\Php84\Rector\Param\ExplicitNullableParamTypeRector;
+use Rector\Php81\Rector\Property\ReadOnlyPropertyRector;
 
 return RectorConfig::configure()
     ->withPaths([
+        __DIR__ . '/public/index.php',
+        __DIR__ . '/bootstrap.php',
         __DIR__ . '/src',
-    ])
-    ->withRules([
-        InlineConstructorDefaultToPropertyRector::class,
-        ExplicitNullableParamTypeRector::class,
+        __DIR__ . '/tests',
+        __DIR__ . '/bin',
     ])
     ->withPhpSets(php84: true)
-    ->withPreparedSets(
-        deadCode: true,
-        //codeQuality: true,
-        //typeDeclarations: true,
-    );
+    ->withTypeCoverageLevel(0)
+    ->withDeadCodeLevel(0)
+    ->withCodeQualityLevel(0)
+    ->withSkip([
+        ReadOnlyPropertyRector::class => [
+            __DIR__ . '/tests/src/Worker/BuildWorkerTest.php',
+        ],
+    ])
+;
