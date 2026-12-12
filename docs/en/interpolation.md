@@ -34,6 +34,20 @@ Where `VARIABLE` can be one of the following:
 * **CURRENT_TIME** - Current time in format "H-i-s".
 * **CURRENT_DATETIME** - Current date and time in format "Y-m-d_H-i-s".
 
+Environment variables
+---------------------
+
+The same build variables are also exported as environment variables for the commands run by the build
+(see [shell](plugins/shell.md) and other plugins that execute commands), prefixed with `PHP_CENSOR_`:
+
+* `PHP_CENSOR` - Always `1`, can be used to detect a build environment.
+* `PHP_CENSOR_COMMIT_ID`, `PHP_CENSOR_SHORT_COMMIT_ID`, `PHP_CENSOR_COMMITTER_EMAIL`, `PHP_CENSOR_COMMIT_MESSAGE`,
+  `PHP_CENSOR_COMMIT_LINK`
+* `PHP_CENSOR_PROJECT_ID`, `PHP_CENSOR_PROJECT_TITLE`, `PHP_CENSOR_PROJECT_LINK`
+* `PHP_CENSOR_BUILD_ID`, `PHP_CENSOR_BUILD_PATH`, `PHP_CENSOR_BUILD_LINK`
+* `PHP_CENSOR_BRANCH`, `PHP_CENSOR_BRANCH_LINK`
+* `PHP_CENSOR_ENVIRONMENT`, `PHP_CENSOR_SYSTEM_VERSION`
+
 Secret variables
 ----------------
 
@@ -45,3 +59,13 @@ Also, you can create secret variable in admin interface (Open "Admin Options" ->
 ```
 "My important message is about %SECRET:secret-name%"
 ```
+
+Secrets can also be created from the console with the
+[`php-censor:add-secret`](commands.md) command:
+
+```bash
+./bin/console php-censor:add-secret secret-name secret-value
+```
+
+A secret name may contain only letters, numbers, `-` and `_`. Use `-f|--force` to update an existing secret.
+Most plugin options that can carry sensitive data (tokens, passwords, commands, queries, messages) expand secrets.

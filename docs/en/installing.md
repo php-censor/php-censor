@@ -1,6 +1,16 @@
 Installing
 ==========
 
+Requirements
+------------
+
+* PHP **8.4** or newer (CLI and web SAPI).
+* PHP extensions: `PDO` (with the `pdo_mysql` or `pdo_pgsql` driver for your database), `openssl`, `json`, `curl`,
+  `dom`, `libxml`, `SimpleXML` and `bcmath`.
+* The `exec`, `shell_exec` and `proc_open` functions must not be disabled in `php.ini` (the installer checks this).
+* A database: MySQL/MariaDB or PostgreSQL.
+* Beanstalkd and a process manager (Systemd or Supervisord) if you are going to use the [worker](workers/worker.md).
+
 * Go to the directory in which you want to install PHP Censor, for example: `/var/www`:
 
 ```bash

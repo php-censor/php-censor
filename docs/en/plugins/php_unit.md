@@ -12,9 +12,11 @@ Has two modes:
 
 #### phpunit.xml Configuration File
 
-It's activated if you have phpunit.xml file in your build path, `tests/` subfolder, or you specify it as a parameter:
+It's activated if you have a phpunit.xml file in your build path, `tests/` subfolder, or you specify it as a parameter.
+The following files are detected automatically: `phpunit.xml`, `phpunit.mysql.xml`, `phpunit.pgsql.xml`,
+`phpunit.xml.dist`, `tests/phpunit.xml`, `tests/phpunit.xml.dist`.
 
-* **config** [string, optional] - Path to a PHP Unit XML configuration file.
+* **config** [string|array, optional] - Path to a PHP Unit XML configuration file (or a list of files).
 * **run_from** [string, optional] - When running PHPUnit with an XML config, the command is run from this directory
 * **coverage** [bool, optional] - Value for the `--coverage-html` command line flag.
 * **required_classes_coverage** [int|float, optional] - Value of the required percentage of classes coverage.
@@ -23,10 +25,10 @@ It's activated if you have phpunit.xml file in your build path, `tests/` subfold
 
 #### Running Tests By Specifying Directory
 
-* **directories** - Optional - The directories (array) to run PHPUnit on.
+* **directories** [string|array, optional] - The directory (or list of directories) to run PHPUnit on.
 
 Both modes accept:
-* **args** - Optional - Command line args (in string format) to pass to PHP Unit
+* **args** [string, optional] - Command line args (in string format) to pass to PHP Unit
 
 ### Examples
 

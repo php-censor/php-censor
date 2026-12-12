@@ -13,6 +13,7 @@ Configuration
 * **skip_signatures** - Optional - Tells the checker to ignore check docblocks against method signatures.
 * **allowed_warnings** [int, optional] - Allow `n` warnings in a successful build (default: 0). 
   Use -1 to allow unlimited warnings.
+* **zero_config** [bool, optional] - Shortcut for `allowed_warnings: -1` (default: false).
 
 ### Examples
 

@@ -19,10 +19,10 @@ Using PHP Censor
     * [Github (Git)](sources/github.md)
     * [Bitbucket (Git)](sources/bitbucket.md)
     * [GitLab (Git)](sources/gitlab.md)
-    * Gogs (Git)
-    * Mercurial/Hg
-    * Bitbucket (Hg)
-    * Subversion/Svn
+    * [Gogs (Git)](sources/gogs.md)
+    * [Mercurial/Hg](sources/hg.md)
+    * [Bitbucket (Hg)](sources/bitbucket.md)
+    * [Subversion/Svn](sources/svn.md)
 * [Injecting variables into messages](interpolation.md)
 * [Project Status Images and Status Page](status.md)
 * [Build environments](environments.md)
@@ -82,6 +82,7 @@ Plugins
 
 ### Notifications
 
+* [Bitbucket](plugins/bitbucket_notify.md) - `bitbucket_notify`
 * [Campfire](plugins/campfire_notify.md) - `campfire_notify`
 * [Email](plugins/email_notify.md) - `email_notify`
 * [IRC](plugins/irc_notify.md) - `irc_notify`

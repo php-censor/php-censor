@@ -218,9 +218,37 @@ documentation of the plugins for more details.
     **ATTENTION!:** Section `svn` should be set only from web-interface (Project edit page) because it should 
     be known before repository cloning.
 
-Build Stages
+Plugin steps
 ------------
 
+Every step in a stage runs one plugin. The step name is arbitrary and is only used to identify the step in the build
+log and in the plugin summary. The plugin is selected by the `plugin` key:
+
+```yml
+test:
+  php_unit_step:      # step name, arbitrary
+    plugin: php_unit  # plugin name
+    coverage: true
+```
+
+The `plugin` key is optional: when it is omitted, the step name itself is used as the plugin name. This is why the
+following two configurations are equivalent:
+
+```yml
+setup:
+  composer:
+    action: install
+```
+
+```yml
+setup:
+  composer_step:
+    plugin: composer
+    action: install
+```
+
+Build Stages
+------------
 The build goes through some stages. During each stage some plugins can be executed.
 
 * `setup` - The stage of setting up the build (creating test database, setting dependencies, etc.).
@@ -288,7 +316,7 @@ a database, etc.
 
 Some plugins have restrictions on the stages in which they can be launched.
 For example, plugins
-[TechnicalDept](plugins/technical_dept.md), [PHPLoc](plugins/php_loc.md), [PHPCpd](plugins/php_cpd.md), 
+[TechnicalDept](plugins/technical_debt.md), [PHPLoc](plugins/php_loc.md), [PHPCpd](plugins/php_cpd.md), 
 [PHPCodeSniffer](plugins/php_code_sniffer.md), [PHPMessDetector](plugins/php_mess_detector.md), 
 [PHPDocblockChecker](plugins/php_docblock_checker.md), [PHPParallelLint](plugins/php_parallel_lint.md), 
 [Codeception](plugins/codeception.md), [PhpUnit](plugins/php_unit.md) can only be launched at test stage. The plugin 

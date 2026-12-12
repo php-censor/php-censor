@@ -10,7 +10,6 @@ Configuration
 
 * **args** [string, optional] - Allows you to pass command line arguments to Atoum.
 * **config** [string, optional] - Path to an Atoum configuration file.
-Atom binary).
 
 ### Examples
 ```yml
@@ -20,7 +19,6 @@ test:
         args: "command line arguments go here"
         config: "path to config file"
         directory: "directory to run tests"
-        executable: "path to atoum executable"
 ```
 
 ### Additional Options

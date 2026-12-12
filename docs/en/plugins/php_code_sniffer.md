@@ -12,6 +12,7 @@ Configuration
   Use -1 to allow unlimited warnings.
 * **allowed_errors** [int, optional] - Allow `n` errors in a successful build (default: 0). 
   Use -1 to allow unlimited errors.
+* **zero_config** [bool, optional] - Shortcut for `allowed_warnings: -1` and `allowed_errors: -1` (default: false).
 * **suffixes** [array, optional] - An array of file extensions to check.
 * **standard** [string, optional] - The standard against which your files should be checked (defaults to PSR2).
 * **tab_width** [int, optional] - Your chosen tab width.
