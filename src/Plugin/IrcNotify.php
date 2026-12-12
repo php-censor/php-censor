@@ -26,6 +26,7 @@ class IrcNotify extends Plugin
     /**
      * @return string
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'irc_notify';
@@ -55,6 +56,7 @@ class IrcNotify extends Plugin
      * Run IRC plugin.
      * @return bool
      */
+    #[\Override]
     public function execute()
     {
         $msg = $this->builder->interpolate($this->message);

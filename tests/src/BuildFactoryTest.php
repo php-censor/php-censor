@@ -33,6 +33,7 @@ class BuildFactoryTest extends TestCase
     private ProjectStore $projectStore;
     private BuildFactory $factory;
 
+    #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
@@ -57,6 +58,7 @@ class BuildFactoryTest extends TestCase
         $this->factory = new BuildFactory($this->configuration, $this->storeRegistry);
     }
 
+    #[\Override]
     protected function tearDown(): void
     {
         parent::tearDown();

@@ -18,6 +18,7 @@ class SshKeyTest extends TestCase
      */
     private string $temporaryDirectory;
 
+    #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
@@ -31,6 +32,7 @@ class SshKeyTest extends TestCase
         \mkdir($this->temporaryDirectory, 0700);
     }
 
+    #[\Override]
     protected function tearDown(): void
     {
         if (isset($this->temporaryDirectory) && \is_dir($this->temporaryDirectory)) {

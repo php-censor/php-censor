@@ -22,6 +22,7 @@ class DeployerOrg extends Plugin
     /**
      * @return string
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'deployer_org';
@@ -43,6 +44,7 @@ class DeployerOrg extends Plugin
      *
      * @return bool Did plugin execute successfully
      */
+    #[\Override]
     public function execute()
     {
         if (($validationResult = $this->validateConfig()) !== null) {

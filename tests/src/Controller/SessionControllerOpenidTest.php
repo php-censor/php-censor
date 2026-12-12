@@ -36,6 +36,7 @@ class TestableSessionController extends SessionController
         $this->className      = 'Session';
     }
 
+    #[\Override]
     public function init(): void
     {
     }
@@ -58,6 +59,7 @@ class SessionControllerOpenidTest extends TestCase
     /** @var \Prophecy\Prophecy\ObjectProphecy<UserStore> */
     private $userStore;
 
+    #[\Override]
     protected function setUp(): void
     {
         $this->configuration = new Configuration('');

@@ -56,6 +56,7 @@ class PhpStan extends Plugin
     /**
      * @return bool
      */
+    #[\Override]
     public function execute()
     {
         $phpStan = $this->executable;
@@ -130,6 +131,7 @@ class PhpStan extends Plugin
     /**
      * @return string
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'php_stan';

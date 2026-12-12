@@ -23,6 +23,7 @@ class Grunt extends Plugin
     /**
      * @return string
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'grunt';
@@ -49,6 +50,7 @@ class Grunt extends Plugin
     /**
      * Executes grunt and runs a specified command (e.g. install / update)
      */
+    #[\Override]
     public function execute()
     {
         // if npm does not work, we cannot use grunt, so we return false

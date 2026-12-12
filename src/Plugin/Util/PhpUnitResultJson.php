@@ -29,6 +29,7 @@ class PhpUnitResultJson extends PhpUnitResult
      * @return $this
      * @throws Exception If fails to parse the output
      */
+    #[\Override]
     public function parse()
     {
         $rawResults = \file_get_contents($this->outputFile);
@@ -77,6 +78,7 @@ class PhpUnitResultJson extends PhpUnitResult
      * @return string The severity flags
      * @throws Exception
      */
+    #[\Override]
     protected function getSeverity($testCase)
     {
         $status = $testCase['status'];
@@ -112,6 +114,7 @@ class PhpUnitResultJson extends PhpUnitResult
      *
      * @return string
      */
+    #[\Override]
     protected function buildMessage($testCase)
     {
         $message = $testCase['test'];
@@ -130,6 +133,7 @@ class PhpUnitResultJson extends PhpUnitResult
      *
      * @return string[]
      */
+    #[\Override]
     protected function buildTrace($testCase)
     {
         $formattedTrace = [];
@@ -151,6 +155,7 @@ class PhpUnitResultJson extends PhpUnitResult
      *
      * @return array
      */
+    #[\Override]
     protected function getFileAndLine($testCase)
     {
         if (empty($testCase['trace'])) {

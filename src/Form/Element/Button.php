@@ -16,11 +16,13 @@ use PHPCensor\View;
  */
 class Button extends Input
 {
+    #[\Override]
     public function validate(): bool
     {
         return true;
     }
 
+    #[\Override]
     protected function onPreRender(View &$view): void
     {
         parent::onPreRender($view);

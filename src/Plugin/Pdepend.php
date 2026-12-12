@@ -59,6 +59,7 @@ class Pdepend extends Plugin
     /**
      * @return string
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'pdepend';
@@ -83,6 +84,7 @@ class Pdepend extends Plugin
     /**
      * Runs Pdepend with the given criteria as arguments
      */
+    #[\Override]
     public function execute()
     {
         $allowPublicArtifacts = (bool)$this->builder->getConfiguration()->get(

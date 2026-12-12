@@ -39,6 +39,7 @@ class GitBuild extends TypedBuild
      *
      * @throws Exception
      */
+    #[\Override]
     public function createWorkingCopy(Builder $builder, $buildPath)
     {
         $key = \trim($this->getProject()->getSshPrivateKey());

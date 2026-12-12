@@ -8,6 +8,7 @@ use PHPCensor\Plugin;
 
 class ExamplePluginWithSingleRequiredArg extends Plugin
 {
+    #[\Override]
     public static function pluginName(): string
     {
         return 'example_plugin_with_single_required_arg';
@@ -17,6 +18,7 @@ class ExamplePluginWithSingleRequiredArg extends Plugin
     {
     }
 
+    #[\Override]
     public function execute(): void
     {
     }

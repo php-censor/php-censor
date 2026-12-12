@@ -16,16 +16,19 @@ use PHPCensor\Security\Authentication\LoginPasswordProviderInterface;
  */
 class Internal extends AbstractProvider implements LoginPasswordProviderInterface
 {
+    #[\Override]
     public function verifyPassword(User $user, string $password): bool
     {
         return \password_verify($password, $user->getHash());
     }
 
+    #[\Override]
     public function checkRequirements(): void
     {
         // Always fine
     }
 
+    #[\Override]
     public function provisionUser(?string $identifier): ?User
     {
         return null;

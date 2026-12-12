@@ -47,6 +47,7 @@ class BuildDBLogHandler extends AbstractProcessingHandler
         $this->logValue = (string)$build->getLog();
     }
 
+    #[\Override]
     public function __destruct()
     {
         $this->flushData();
@@ -97,6 +98,7 @@ class BuildDBLogHandler extends AbstractProcessingHandler
     /**
      * Write a log entry to the build log.
      */
+    #[\Override]
     protected function write(LogRecord $record): void
     {
         $this->logValue .= $this->sanitize(

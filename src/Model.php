@@ -45,6 +45,8 @@ class Model
 
     protected function setDataItem(string $column, $value): bool
     {
+        // Compares the stored value with the new one only to detect changes; this is not a secret comparison.
+        /** @psalm-suppress TaintedInput */
         if (!\array_key_exists($column, $this->data) || $this->data[$column] === $value) {
             return false;
         }

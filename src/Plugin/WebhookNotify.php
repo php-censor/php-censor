@@ -30,6 +30,7 @@ class WebhookNotify extends Plugin
     /**
      * @return string
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'webhook_notify';
@@ -60,6 +61,7 @@ class WebhookNotify extends Plugin
      * @return bool
      * @throws HttpException
      */
+    #[\Override]
     public function execute()
     {
         $payload = [

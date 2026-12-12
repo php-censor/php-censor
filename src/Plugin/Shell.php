@@ -27,6 +27,7 @@ class Shell extends Plugin
     /**
      * @return string
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'shell';
@@ -53,6 +54,7 @@ class Shell extends Plugin
      *
      * @return bool
      */
+    #[\Override]
     public function execute()
     {
         $result = true;

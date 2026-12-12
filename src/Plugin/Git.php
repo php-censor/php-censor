@@ -22,6 +22,7 @@ class Git extends Plugin
     /**
      * @return string
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'git';
@@ -41,6 +42,7 @@ class Git extends Plugin
      * Run the Git plugin.
      * @return bool
      */
+    #[\Override]
     public function execute()
     {
         // Check if there are any actions to be run for the branch we're running on:

@@ -18,6 +18,7 @@ class Yaml implements ValidatorInterface
 {
     protected ?Parser $parser = null;
 
+    #[\Override]
     public function __invoke($value): bool
     {
         try {

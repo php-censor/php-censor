@@ -55,6 +55,7 @@ class XmppNotify extends Plugin
     /**
      * @return string
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'xmpp_notify';
@@ -122,6 +123,7 @@ class XmppNotify extends Plugin
     /**
      * Send notification message.
      */
+    #[\Override]
     public function execute()
     {
         $sendxmpp = $this->executable;

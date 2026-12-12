@@ -29,6 +29,7 @@ class Atoum extends Plugin
     /**
      * @return string
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'atoum';
@@ -57,6 +58,7 @@ class Atoum extends Plugin
      *
      * @return bool
      */
+    #[\Override]
     public function execute()
     {
         $cmd = Builder::PHP_CLI_TAG . ' ' . $this->executable;

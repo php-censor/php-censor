@@ -19,6 +19,7 @@ class CopyBuildTest extends TestCase
 
     private array $directories = [];
 
+    #[\Override]
     protected function tearDown(): void
     {
         parent::tearDown();
@@ -45,6 +46,7 @@ class CopyBuildTest extends TestCase
         }
     }
 
+    #[\Override]
     protected function setUp(): void
     {
         parent::setUp();

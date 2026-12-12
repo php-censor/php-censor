@@ -16,6 +16,7 @@ class CommandExecutorTest extends TestCase
 
     protected CommandExecutor $testedExecutor;
 
+    #[\Override]
     protected function setUp(): void
     {
         parent::setUp();

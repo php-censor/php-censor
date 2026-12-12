@@ -26,6 +26,7 @@ class LocalBuild extends TypedBuild
      *
      * @throws Exception
      */
+    #[\Override]
     public function createWorkingCopy(Builder $builder, $buildPath)
     {
         $reference  = $this->getProject()->getReference();

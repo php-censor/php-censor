@@ -42,6 +42,7 @@ class Phlint extends Plugin
     /**
      * @return bool
      */
+    #[\Override]
     public function execute()
     {
         $this->builder->executeCommand(
@@ -78,6 +79,7 @@ class Phlint extends Plugin
     /**
      * @return string
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'phlint';

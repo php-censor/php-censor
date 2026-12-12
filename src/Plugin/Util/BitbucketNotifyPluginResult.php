@@ -108,6 +108,7 @@ class BitbucketNotifyPluginResult implements \Stringable
         return 'pls fix %s because it has increased from %d to %d errors';
     }
 
+    #[\Override]
     public function __toString(): string
     {
         return $this->plugin;

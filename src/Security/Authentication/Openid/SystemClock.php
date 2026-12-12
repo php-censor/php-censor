@@ -12,6 +12,7 @@ use Psr\Clock\ClockInterface;
  */
 final class SystemClock implements ClockInterface
 {
+    #[\Override]
     public function now(): \DateTimeImmutable
     {
         return new \DateTimeImmutable();

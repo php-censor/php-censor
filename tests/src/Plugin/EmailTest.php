@@ -33,6 +33,7 @@ class EmailTest extends TestCase
     private bool $mailDelivered;
     private StoreRegistry $storeRegistry;
 
+    #[\Override]
     protected function setUp(): void
     {
         $this->message       = [];

@@ -24,6 +24,7 @@ class Mage3 extends Plugin
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'mage3';
@@ -50,6 +51,7 @@ class Mage3 extends Plugin
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public function execute()
     {
         if (empty($this->mageEnv)) {
@@ -75,6 +77,8 @@ class Mage3 extends Plugin
      * Get mage log lines
      * @return array
      * @throws Exception
+     *
+     * @psalm-suppress TaintedInput
      */
     protected function getMageLog()
     {

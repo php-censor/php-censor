@@ -51,6 +51,7 @@ class PhpUnit extends Plugin implements ZeroConfigPluginInterface
     /**
      * @return string
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'php_unit';
@@ -87,6 +88,7 @@ class PhpUnit extends Plugin implements ZeroConfigPluginInterface
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public static function canExecuteOnStage($stage, Build $build)
     {
         if (Build::STAGE_TEST === $stage && !\is_null(PhpUnitOptions::findConfigFile($build->getBuildPath()))) {
@@ -101,6 +103,7 @@ class PhpUnit extends Plugin implements ZeroConfigPluginInterface
      *
      * @return bool
      */
+    #[\Override]
     public function execute()
     {
         $xmlConfigFiles = $this->phpunitOptions->getConfigFiles($this->build->getBuildPath());

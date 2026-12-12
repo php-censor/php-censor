@@ -43,6 +43,7 @@ class SensiolabsInsight extends Plugin
     /**
      * @return string
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'sensiolabs_insight';
@@ -78,6 +79,7 @@ class SensiolabsInsight extends Plugin
      *
      * @throws Exception
      */
+    #[\Override]
     public function execute()
     {
         $insightBinaryPath = $this->executable;

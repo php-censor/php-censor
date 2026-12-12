@@ -16,6 +16,7 @@ final class FrozenClock implements ClockInterface
     {
     }
 
+    #[\Override]
     public function now(): \DateTimeImmutable
     {
         return $this->now;

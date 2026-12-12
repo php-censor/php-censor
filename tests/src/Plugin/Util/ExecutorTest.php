@@ -28,6 +28,7 @@ class ExecutorTest extends TestCase
     private $buildStore;
     private StoreRegistry $storeRegistry;
 
+    #[\Override]
     protected function setUp(): void
     {
         parent::setUp();

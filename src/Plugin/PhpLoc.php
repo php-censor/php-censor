@@ -23,6 +23,7 @@ class PhpLoc extends Plugin implements ZeroConfigPluginInterface
     /**
      * @return string
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'php_loc';
@@ -31,6 +32,7 @@ class PhpLoc extends Plugin implements ZeroConfigPluginInterface
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public static function canExecuteOnStage($stage, Build $build)
     {
         if (Build::STAGE_TEST === $stage) {
@@ -53,6 +55,7 @@ class PhpLoc extends Plugin implements ZeroConfigPluginInterface
     /**
      * Runs PHP LOC in a specified directory.
      */
+    #[\Override]
     public function execute()
     {
         $ignore = '';

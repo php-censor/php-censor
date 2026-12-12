@@ -16,6 +16,7 @@ use PHPCensor\View;
  */
 class Text extends Input
 {
+    #[\Override]
     protected function onPreRender(View &$view): void
     {
         parent::onPreRender($view);

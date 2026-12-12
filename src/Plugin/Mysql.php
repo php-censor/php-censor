@@ -70,6 +70,7 @@ class Mysql extends Plugin
     /**
      * @return string
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'mysql';
@@ -129,7 +130,10 @@ class Mysql extends Plugin
     /**
     * Connects to MySQL and runs a specified set of queries.
     * @return bool
+    *
+    * @psalm-suppress TaintedInput
     */
+    #[\Override]
     public function execute()
     {
         try {

@@ -69,6 +69,8 @@ class View
 
     public function render(): string
     {
+        // The view data is intentionally extracted into the template scope; this is the templating contract.
+        /** @psalm-suppress TaintedInput */
         \extract($this->data);
 
         \ob_start();

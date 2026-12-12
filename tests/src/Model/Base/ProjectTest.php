@@ -17,6 +17,7 @@ class ProjectTest extends TestCase
 {
     private StoreRegistry $storeRegistry;
 
+    #[\Override]
     protected function setUp(): void
     {
         $configuration   = $this->createStub(ConfigurationInterface::class);

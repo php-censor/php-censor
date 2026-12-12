@@ -53,6 +53,7 @@ class BitbucketNotify extends Plugin
     /**
      * @return string
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'bitbucket_notify';
@@ -121,6 +122,7 @@ class BitbucketNotify extends Plugin
      * @return bool
      * @throws Exception
      */
+    #[\Override]
     public function execute()
     {
         $pullRequestId = $this->findPullRequestsByBranch();

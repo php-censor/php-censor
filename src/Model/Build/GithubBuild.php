@@ -48,6 +48,7 @@ class GithubBuild extends GitBuild
      *
      * @return string
      */
+    #[\Override]
     public function getCommitLink()
     {
         return '//' . $this->getDomain() . '/' . $this->getProject()->getReference() . '/commit/' . $this->getCommitId();
@@ -58,6 +59,7 @@ class GithubBuild extends GitBuild
      *
      * @return string
      */
+    #[\Override]
     public function getBranchLink()
     {
         return '//' . $this->getDomain() . '/' . $this->getProject()->getReference() . '/tree/' . $this->getBranch();
@@ -68,6 +70,7 @@ class GithubBuild extends GitBuild
      *
      * @return string
      */
+    #[\Override]
     public function getRemoteBranchLink()
     {
         $remoteBranch    = $this->getExtra('remote_branch');
@@ -81,6 +84,7 @@ class GithubBuild extends GitBuild
      *
      * @return string
      */
+    #[\Override]
     public function getTagLink()
     {
         return '//' . $this->getDomain() . '/' . $this->getProject()->getReference() . '/tree/' . $this->getTag();
@@ -91,6 +95,7 @@ class GithubBuild extends GitBuild
      *
      * @return bool
      */
+    #[\Override]
     public function sendStatusPostback()
     {
         if (!\in_array($this->getSource(), Build::$webhookSources, true)) {
@@ -170,6 +175,7 @@ class GithubBuild extends GitBuild
      *
      * @return string
      */
+    #[\Override]
     protected function getCloneUrl()
     {
         $key = \trim($this->getProject()->getSshPrivateKey());
@@ -192,6 +198,7 @@ class GithubBuild extends GitBuild
     /**
      * Get a parsed version of the commit message, with links to issues and commits.
      */
+    #[\Override]
     public function getCommitMessage(): ?string
     {
         $message = parent::getCommitMessage();
@@ -218,6 +225,7 @@ class GithubBuild extends GitBuild
      *
      * @return string|null
      */
+    #[\Override]
     public function getFileLinkTemplate()
     {
         $reference = $this->getProject()->getReference();
@@ -235,6 +243,7 @@ class GithubBuild extends GitBuild
     /**
      * @inheritDoc
      */
+    #[\Override]
     protected function postCloneSetup(Builder $builder, $cloneTo, ?array $extra = null)
     {
         $success = true;
@@ -272,6 +281,7 @@ class GithubBuild extends GitBuild
     /**
      * @inheritDoc
      */
+    #[\Override]
     public function reportError(
         Builder $builder,
         string $plugin,

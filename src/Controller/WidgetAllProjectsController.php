@@ -32,6 +32,7 @@ class WidgetAllProjectsController extends WebController
     /**
      * Initialise the controller, set up stores and services.
      */
+    #[\Override]
     public function init(): void
     {
         parent::init();

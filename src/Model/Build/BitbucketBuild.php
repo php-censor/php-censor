@@ -36,6 +36,7 @@ class BitbucketBuild extends GitBuild
      *
      * @return string
      */
+    #[\Override]
     public function getCommitLink()
     {
         return 'https://bitbucket.org/' . $this->getProject()->getReference() . '/commits/' . $this->getCommitId();
@@ -46,6 +47,7 @@ class BitbucketBuild extends GitBuild
      *
      * @return string
      */
+    #[\Override]
     public function getBranchLink()
     {
         return 'https://bitbucket.org/' . $this->getProject()->getReference() . '/src/?at=' . $this->getBranch();
@@ -56,6 +58,7 @@ class BitbucketBuild extends GitBuild
      *
      * @return string
      */
+    #[\Override]
     public function getRemoteBranchLink()
     {
         $remoteBranch = $this->getExtra('remote_branch');
@@ -69,6 +72,7 @@ class BitbucketBuild extends GitBuild
      *
      * @return string
      */
+    #[\Override]
     public function getTagLink()
     {
         return 'https://bitbucket.org/' . $this->getProject()->getReference() . '/src/?at=' . $this->getTag();
@@ -79,6 +83,7 @@ class BitbucketBuild extends GitBuild
      *
      * @return bool
      */
+    #[\Override]
     public function sendStatusPostback()
     {
         if (!\in_array($this->getSource(), Build::$webhookSources, true)) {
@@ -168,6 +173,7 @@ class BitbucketBuild extends GitBuild
      *
      * @return string
      */
+    #[\Override]
     protected function getCloneUrl()
     {
         $key = \trim($this->getProject()->getSshPrivateKey());
@@ -184,6 +190,7 @@ class BitbucketBuild extends GitBuild
      *
      * @return string
      */
+    #[\Override]
     public function getFileLinkTemplate()
     {
         $bitbucket = new Bitbucket($this->configuration);
@@ -194,6 +201,7 @@ class BitbucketBuild extends GitBuild
     /**
      * @inheritDoc
      */
+    #[\Override]
     protected function postCloneSetup(Builder $builder, $cloneTo, ?array $extra = null)
     {
         $success = true;
@@ -253,6 +261,7 @@ class BitbucketBuild extends GitBuild
     /**
      * @inheritDoc
      */
+    #[\Override]
     public function reportError(
         Builder $builder,
         $plugin,

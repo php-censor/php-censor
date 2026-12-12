@@ -18,6 +18,7 @@ class UserIdentityStoreMysqlTest extends BaseMysqlTestCase
 
     private UserStore $userStore;
 
+    #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
@@ -26,6 +27,7 @@ class UserIdentityStoreMysqlTest extends BaseMysqlTestCase
         $this->userStore = new UserStore($this->databaseManager, $this->storeRegistry);
     }
 
+    #[\Override]
     protected function getTestData(): array
     {
         return [

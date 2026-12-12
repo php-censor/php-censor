@@ -21,6 +21,7 @@ class BuildLoggerTest extends TestCase
     private $logger;
     private $build;
 
+    #[\Override]
     protected function setUp(): void
     {
         parent::setUp();

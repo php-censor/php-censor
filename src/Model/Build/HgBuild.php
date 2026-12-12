@@ -46,6 +46,7 @@ class HgBuild extends Build
      *
      * @throws Exception
      */
+    #[\Override]
     public function createWorkingCopy(Builder $builder, $buildPath)
     {
         $key = \trim($this->getProject()->getSshPrivateKey());

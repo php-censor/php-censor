@@ -21,9 +21,12 @@ class Utf8CleanFilter extends php_user_filter
      * @param bool     $closing
      *
      */
+    #[\Override]
     public function filter($in, $out, &$consumed, $closing): int
     {
         while ($bucket = \stream_bucket_make_writeable($in)) {
+            // stream_bucket_make_writeable() returns a mutable bucket; Psalm's stub marks $data as readonly.
+            /** @psalm-suppress InaccessibleProperty */
             $bucket->data = \preg_replace(self::PATTERN, '', (string) $bucket->data);
             $consumed     += $bucket->datalen;
 

@@ -52,6 +52,7 @@ class Pahout extends Plugin
     /**
      * @return bool
      */
+    #[\Override]
     public function execute()
     {
         $pahout = $this->executable;
@@ -103,6 +104,7 @@ class Pahout extends Plugin
     /**
      * @return string
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'pahout';

@@ -23,6 +23,7 @@ class EmailNotify extends Plugin
     /**
      * @return string
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'email_notify';
@@ -35,6 +36,7 @@ class EmailNotify extends Plugin
      *
      * @throws HttpException
      */
+    #[\Override]
     public function execute()
     {
         $addresses = $this->getEmailAddresses();

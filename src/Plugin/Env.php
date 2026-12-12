@@ -18,6 +18,7 @@ class Env extends Plugin
     /**
      * @return string
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'env';
@@ -26,6 +27,7 @@ class Env extends Plugin
     /**
     * Adds the specified environment variables to the builder environment
     */
+    #[\Override]
     public function execute()
     {
         $success = true;

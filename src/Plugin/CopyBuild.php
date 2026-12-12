@@ -24,6 +24,7 @@ class CopyBuild extends Plugin
     /**
      * @return string
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'copy_build';
@@ -46,6 +47,7 @@ class CopyBuild extends Plugin
      * @return bool
      * @throws RuntimeException
      */
+    #[\Override]
     public function execute()
     {
         $buildPath = $this->builder->buildPath;

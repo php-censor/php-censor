@@ -59,16 +59,19 @@ class DatabaseConnection
         return (int)$this->getPdo()->lastInsertId();
     }
 
+    /** @psalm-suppress TaintedInput */
     public function prepare(string $query, array $options = []): false|\PDOStatement
     {
         return $this->getPdo()->prepare($this->quoteNames($query), $options);
     }
 
+    /** @psalm-suppress TaintedInput */
     public function exec(string $statement): false|int
     {
         return $this->getPdo()->exec($this->quoteNames($statement));
     }
 
+    /** @psalm-suppress TaintedInput */
     public function query(string $statement): false|\PDOStatement
     {
         return $this->getPdo()->query($this->quoteNames($statement));

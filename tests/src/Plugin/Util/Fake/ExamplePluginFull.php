@@ -10,6 +10,7 @@ use PHPCensor\Plugin;
 
 class ExamplePluginFull extends Plugin
 {
+    #[\Override]
     public static function pluginName(): string
     {
         return 'example_plugin_full';
@@ -19,6 +20,7 @@ class ExamplePluginFull extends Plugin
     {
     }
 
+    #[\Override]
     public function execute(): void
     {
     }

@@ -54,6 +54,7 @@ class WebhookController extends Controller
     /**
      * Initialise the controller, set up stores and services.
      */
+    #[\Override]
     public function init(): void
     {
         $this->buildStore          = $this->storeRegistry->get('Build');
@@ -79,6 +80,7 @@ class WebhookController extends Controller
     /**
      * Handle the action, Ensuring to return a JsonResponse.
      */
+    #[\Override]
     public function handleAction(string $action, array $actionParams): Response
     {
         $response = new JsonResponse();
@@ -583,6 +585,8 @@ class WebhookController extends Controller
         }
 
         $client = new Client();
+        // The commits URL is validated above to be https://api.bitbucket.org; Psalm cannot follow that check.
+        /** @psalm-suppress TaintedInput */
         $commitsResponse = $client->get($commitsUrl, [
             'auth' => [$username, $appPassword],
         ]);
@@ -870,6 +874,8 @@ class WebhookController extends Controller
         }
 
         $client   = new Client();
+        // The commits URL is validated above to be https://api.github.com; Psalm cannot follow that check.
+        /** @psalm-suppress TaintedInput */
         $response = $client->get($url, [
             'headers' => $headers,
             'query'   => $params,

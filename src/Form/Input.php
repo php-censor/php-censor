@@ -160,6 +160,7 @@ class Input extends Element
         return $this;
     }
 
+    #[\Override]
     protected function onPreRender(View &$view): void
     {
         $view->value    = $this->getValue();

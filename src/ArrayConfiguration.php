@@ -15,6 +15,7 @@ use PHPCensor\Common\Application\ConfigurationInterface;
  */
 class ArrayConfiguration extends ParameterBag implements ConfigurationInterface
 {
+    #[\Override]
     public function load(): void
     {
     }

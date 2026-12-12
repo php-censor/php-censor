@@ -42,6 +42,7 @@ class CreateBuildCommand extends Command
         parent::__construct($configuration, $databaseManager, $storeRegistry, $logger, $name);
     }
 
+    #[\Override]
     protected function configure(): void
     {
         $this
@@ -62,6 +63,7 @@ class CreateBuildCommand extends Command
      * @throws RuntimeException
      * @throws HttpException
      */
+    #[\Override]
     public function execute(InputInterface $input, OutputInterface $output): int
     {
         $projectId   = (int)$input->getArgument('project-id');

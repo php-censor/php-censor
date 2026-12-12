@@ -28,6 +28,7 @@ class Composer extends Plugin implements ZeroConfigPluginInterface
     /**
      * @return string
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'composer';
@@ -67,6 +68,7 @@ class Composer extends Plugin implements ZeroConfigPluginInterface
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public static function canExecuteOnStage($stage, Build $build)
     {
         $path = $build->getBuildPath() . '/composer.json';
@@ -81,6 +83,7 @@ class Composer extends Plugin implements ZeroConfigPluginInterface
     /**
      * Executes Composer and runs a specified command (e.g. install / update)
      */
+    #[\Override]
     public function execute()
     {
         $composerLocation = $this->executable;

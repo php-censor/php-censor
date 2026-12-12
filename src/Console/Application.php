@@ -206,6 +206,7 @@ LOGO;
         $this->addCommand(new AddSecretCommand($this->configuration, $this->databaseManager, $this->storeRegistry, $logger, $secretStore));
     }
 
+    #[\Override]
     public function getHelp(): string
     {
         return self::LOGO . parent::getHelp();
@@ -216,6 +217,7 @@ LOGO;
      *
      * @return string The long application version
      */
+    #[\Override]
     public function getLongVersion(): string
     {
         return \sprintf('<info>%s</info> v%s', $this->getName(), $this->getVersion());

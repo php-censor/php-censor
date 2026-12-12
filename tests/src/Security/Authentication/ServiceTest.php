@@ -33,6 +33,7 @@ class ServiceTest extends TestCase
     private \PHPUnit\Framework\MockObject\Stub $configuration;
     private StoreRegistry $storeRegistry;
 
+    #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
@@ -351,10 +352,12 @@ class ServiceTest extends TestCase
 
 class DummyProvider extends AbstractProvider
 {
+    #[\Override]
     public function checkRequirements(): void
     {
     }
 
+    #[\Override]
     public function provisionUser(?string $identifier): ?User
     {
         return null;
@@ -366,6 +369,7 @@ class ServiceTestLogger extends AbstractLogger
     /** @var list<string> */
     public array $lines = [];
 
+    #[\Override]
     public function log($level, string|\Stringable $message, array $context = []): void
     {
         $this->lines[] = $level . ' ' . $message . ' ' . \json_encode($context);

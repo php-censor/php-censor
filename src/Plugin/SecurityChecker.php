@@ -41,6 +41,7 @@ class SecurityChecker extends Plugin implements ZeroConfigPluginInterface
     /**
      * @return string
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'security_checker';
@@ -72,6 +73,7 @@ class SecurityChecker extends Plugin implements ZeroConfigPluginInterface
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public static function canExecuteOnStage($stage, Build $build)
     {
         $path = $build->getBuildPath() . 'composer.lock';
@@ -83,6 +85,7 @@ class SecurityChecker extends Plugin implements ZeroConfigPluginInterface
         return false;
     }
 
+    #[\Override]
     public function execute()
     {
         $composerLockFile = $this->builder->buildPath . 'composer.lock';

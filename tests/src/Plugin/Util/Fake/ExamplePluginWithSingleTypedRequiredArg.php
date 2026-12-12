@@ -9,6 +9,7 @@ use stdClass;
 
 class ExamplePluginWithSingleTypedRequiredArg extends Plugin
 {
+    #[\Override]
     public static function pluginName(): string
     {
         return 'example_plugin_with_single_typed_required_arg';
@@ -21,6 +22,7 @@ class ExamplePluginWithSingleTypedRequiredArg extends Plugin
         $this->RequiredArgument = $requiredArgument;
     }
 
+    #[\Override]
     public function execute(): void
     {
     }

@@ -26,6 +26,7 @@ class PhpTalLint extends Plugin
     /**
      * @return string
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'php_tal_lint';
@@ -69,6 +70,7 @@ class PhpTalLint extends Plugin
     /**
      * Executes phptal lint
      */
+    #[\Override]
     public function execute()
     {
         $this->lintDirectory($this->directory);

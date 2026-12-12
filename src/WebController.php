@@ -41,6 +41,7 @@ abstract class WebController extends Controller
         $this->className = \substr(\array_pop($class), 0, -10);
     }
 
+    #[\Override]
     public function init(): void
     {
         if (!empty($this->layoutName)) {
@@ -81,6 +82,7 @@ abstract class WebController extends Controller
      *
      * @throws Common\Exception\RuntimeException
      */
+    #[\Override]
     public function handleAction(string $action, array $actionParams): Response
     {
         if (View::exists($this->className . '/' . $action)) {

@@ -32,6 +32,7 @@ class TestPlugin extends Plugin
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public function execute()
     {
         return true;
@@ -77,6 +78,7 @@ class PluginTest extends TestCase
     private string $currentDir;
     private StoreRegistry $storeRegistry;
 
+    #[\Override]
     protected function setUp(): void
     {
         $this->currentDir = \rtrim(\realpath(__DIR__ . '/../data/builds/build_x/'), '/\\') . '/';

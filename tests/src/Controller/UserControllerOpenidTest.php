@@ -33,6 +33,7 @@ class TestableUserController extends UserController
         $this->userService    = new UserService($this->storeRegistry, $userStore);
         $this->className      = 'User';
         $this->layout         = new class ('layout') extends View {
+            #[\Override]
             public function render(): string
             {
                 return (string) $this->content;
@@ -40,6 +41,7 @@ class TestableUserController extends UserController
         };
     }
 
+    #[\Override]
     public function init(): void
     {
     }
@@ -47,6 +49,7 @@ class TestableUserController extends UserController
     /** @var array<int, \DateTime|null> */
     public array $fakeSsoLastLogins = [];
 
+    #[\Override]
     protected function ssoLastLogins(): array
     {
         return $this->fakeSsoLastLogins;
@@ -64,6 +67,7 @@ class UserControllerOpenidTest extends TestCase
     /** @var \Prophecy\Prophecy\ObjectProphecy<UserStore> */
     private $userStore;
 
+    #[\Override]
     protected function setUp(): void
     {
         $this->configuration = new Configuration('');

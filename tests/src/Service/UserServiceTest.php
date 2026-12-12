@@ -28,6 +28,7 @@ class UserServiceTest extends TestCase
     private DatabaseManager $databaseManager;
     private StoreRegistry $storeRegistry;
 
+    #[\Override]
     protected function setUp(): void
     {
         $this->configuration   = $this->createStub(ConfigurationInterface::class);

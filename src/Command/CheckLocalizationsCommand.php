@@ -20,6 +20,7 @@ class CheckLocalizationsCommand extends Command
 
     protected array $excluded = ['lang.en.php'];
 
+    #[\Override]
     protected function configure(): void
     {
         $this
@@ -31,6 +32,7 @@ class CheckLocalizationsCommand extends Command
             ->setDescription('Check localizations');
     }
 
+    #[\Override]
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $output->writeln("\n<info>Check localizations!</info>");

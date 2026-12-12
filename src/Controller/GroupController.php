@@ -28,6 +28,7 @@ class GroupController extends WebController
 
     protected ProjectGroupStore $groupStore;
 
+    #[\Override]
     public function init(): void
     {
         parent::init();

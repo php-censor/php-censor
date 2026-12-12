@@ -15,6 +15,7 @@ class PharTest extends TestCase
 {
     private array $directories = [];
 
+    #[\Override]
     protected function tearDown(): void
     {
         $this->cleanSource();

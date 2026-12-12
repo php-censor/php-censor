@@ -31,6 +31,7 @@ class PhpDocblockChecker extends Plugin implements ZeroConfigPluginInterface
     /**
      * @return string
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'php_docblock_checker';
@@ -72,6 +73,7 @@ class PhpDocblockChecker extends Plugin implements ZeroConfigPluginInterface
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public static function canExecuteOnStage($stage, Build $build)
     {
         if (Build::STAGE_TEST === $stage) {
@@ -84,6 +86,7 @@ class PhpDocblockChecker extends Plugin implements ZeroConfigPluginInterface
     /**
      * Runs PHP Mess Detector in a specified directory.
      */
+    #[\Override]
     public function execute()
     {
         // Check that the binary exists:

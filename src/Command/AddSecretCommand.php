@@ -37,6 +37,7 @@ class AddSecretCommand extends Command
     /**
      * Configure.
      */
+    #[\Override]
     protected function configure(): void
     {
         $this
@@ -50,6 +51,7 @@ class AddSecretCommand extends Command
             ->setDescription('Update secret');
     }
 
+    #[\Override]
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $secretName  = (string)$input->getArgument('secret-name');

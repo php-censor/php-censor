@@ -50,6 +50,7 @@ class Psalm extends Plugin
     /**
      * @return bool
      */
+    #[\Override]
     public function execute()
     {
         $psalm = $this->executable;
@@ -116,6 +117,7 @@ class Psalm extends Plugin
     /**
      * @return string
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'psalm';

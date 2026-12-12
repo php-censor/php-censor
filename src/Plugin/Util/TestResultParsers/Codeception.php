@@ -53,6 +53,7 @@ class Codeception implements ParserInterface
     /**
      * @return array An array of key/value pairs for storage in the plugins result metadata
      */
+    #[\Override]
     public function parse()
     {
         $rtn           = [];
@@ -104,6 +105,7 @@ class Codeception implements ParserInterface
      *
      * @return int
      */
+    #[\Override]
     public function getTotalTests()
     {
         return $this->totalTests;
@@ -114,6 +116,7 @@ class Codeception implements ParserInterface
      *
      * @return mixed
      */
+    #[\Override]
     public function getTotalTimeTaken()
     {
         return $this->totalTimeTaken;
@@ -124,6 +127,7 @@ class Codeception implements ParserInterface
      *
      * @return mixed
      */
+    #[\Override]
     public function getTotalFailures()
     {
         return $this->totalFailures + $this->totalErrors;

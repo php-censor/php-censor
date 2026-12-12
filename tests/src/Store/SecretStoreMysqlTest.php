@@ -13,6 +13,7 @@ class SecretStoreMysqlTest extends BaseMysqlTestCase
 {
     private Store $store;
 
+    #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
@@ -20,6 +21,7 @@ class SecretStoreMysqlTest extends BaseMysqlTestCase
         $this->store = new SecretStore($this->databaseManager, $this->storeRegistry);
     }
 
+    #[\Override]
     protected function getTestData(): array
     {
         return [

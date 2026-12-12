@@ -29,6 +29,7 @@ class TelegramNotify extends Plugin
     /**
      * @return string
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'telegram_notify';
@@ -76,6 +77,7 @@ class TelegramNotify extends Plugin
      * Run Telegram plugin.
      * @return bool
      */
+    #[\Override]
     public function execute()
     {
         $message = $this->buildMessage();

@@ -26,6 +26,7 @@ class Behat extends Plugin
     /**
      * @return string
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'behat';
@@ -48,6 +49,7 @@ class Behat extends Plugin
     /**
      * Runs Behat tests.
      */
+    #[\Override]
     public function execute()
     {
         if (!$this->executable) {

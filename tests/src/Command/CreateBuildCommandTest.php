@@ -29,6 +29,7 @@ class CreateBuildCommandTest extends TestCase
     private DatabaseManager $databaseManager;
     private Logger $logger;
 
+    #[\Override]
     protected function setUp(): void
     {
         parent::setUp();

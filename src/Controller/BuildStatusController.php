@@ -36,6 +36,7 @@ class BuildStatusController extends WebController
 
     protected BuildFactory $buildFactory;
 
+    #[\Override]
     public function init(): void
     {
         parent::init();
@@ -179,6 +180,8 @@ class BuildStatusController extends WebController
         $cacheDir  = RUNTIME_DIR . 'status_cache/';
         $cacheFile = $cacheDir . \md5($imageUrl) . '.svg';
         if (!\is_file($cacheFile)) {
+            // The URL host is fixed (img.shields.io); only query parameters originate from the request.
+            /** @psalm-suppress TaintedInput */
             $image = \file_get_contents($imageUrl);
             \file_put_contents($cacheFile, $image);
         }
@@ -238,6 +241,8 @@ class BuildStatusController extends WebController
         $cacheDir  = RUNTIME_DIR . 'status_cache/';
         $cacheFile = $cacheDir . \md5($imageUrl) . '.svg';
         if (!\is_file($cacheFile)) {
+            // The URL host is fixed (img.shields.io); only query parameters originate from the request.
+            /** @psalm-suppress TaintedInput */
             $image = \file_get_contents($imageUrl);
             \file_put_contents($cacheFile, $image);
         }

@@ -20,6 +20,7 @@ class BitbucketHgBuild extends HgBuild
      *
      * @return string
      */
+    #[\Override]
     public function getCommitLink()
     {
         return 'https://bitbucket.org/' . $this->getProject()->getReference() . '/commits/' . $this->getCommitId();
@@ -30,6 +31,7 @@ class BitbucketHgBuild extends HgBuild
      *
      * @return string
      */
+    #[\Override]
     public function getBranchLink()
     {
         return 'https://bitbucket.org/' . $this->getProject()->getReference() . '/src/?at=' . $this->getBranch();
@@ -40,6 +42,7 @@ class BitbucketHgBuild extends HgBuild
      *
      * @return string
      */
+    #[\Override]
     public function getRemoteBranchLink()
     {
         $remoteBranch    = $this->getExtra('remote_branch');
@@ -53,6 +56,7 @@ class BitbucketHgBuild extends HgBuild
      *
      * @return string
      */
+    #[\Override]
     public function getTagLink()
     {
         return 'https://bitbucket.org/' . $this->getProject()->getReference() . '/src/?at=' . $this->getTag();
@@ -63,6 +67,7 @@ class BitbucketHgBuild extends HgBuild
      *
      * @return string
      */
+    #[\Override]
     protected function getCloneUrl()
     {
         $key = \trim($this->getProject()->getSshPrivateKey());
@@ -79,6 +84,7 @@ class BitbucketHgBuild extends HgBuild
      *
      * @return string|null
      */
+    #[\Override]
     public function getFileLinkTemplate()
     {
         $bitbucket = new Bitbucket($this->configuration);

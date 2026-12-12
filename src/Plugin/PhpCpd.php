@@ -24,6 +24,7 @@ class PhpCpd extends Plugin implements ZeroConfigPluginInterface
     /**
      * @return string
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'php_cpd';
@@ -42,6 +43,7 @@ class PhpCpd extends Plugin implements ZeroConfigPluginInterface
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public static function canExecuteOnStage($stage, Build $build)
     {
         if (Build::STAGE_TEST === $stage) {
@@ -54,6 +56,7 @@ class PhpCpd extends Plugin implements ZeroConfigPluginInterface
     /**
      * Runs PHP Copy/Paste Detector in a specified directory.
      */
+    #[\Override]
     public function execute()
     {
         $ignore              = '';

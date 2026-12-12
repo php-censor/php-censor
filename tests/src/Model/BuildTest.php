@@ -30,6 +30,7 @@ class BuildTest extends TestCase
     private DatabaseManager $databaseManager;
     private ProjectService $projectService;
 
+    #[\Override]
     protected function setUp(): void
     {
         $configuration   = $this->createStub(ConfigurationInterface::class);

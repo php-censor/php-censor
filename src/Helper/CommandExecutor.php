@@ -71,10 +71,13 @@ class CommandExecutor implements CommandExecutorInterface
     /**
      * Executes shell commands.
      *
+     * @psalm-suppress TaintedInput
+     *
      * @param array $args
      *
      * @return bool Indicates success
      */
+    #[\Override]
     public function executeCommand($args = [])
     {
         $this->lastOutput = [];
@@ -171,6 +174,7 @@ class CommandExecutor implements CommandExecutorInterface
      *
      * @return string
      */
+    #[\Override]
     public function getLastOutput()
     {
         return \implode(PHP_EOL, $this->lastOutput);
@@ -250,6 +254,7 @@ class CommandExecutor implements CommandExecutorInterface
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public function findBinary($binary, $priorityPath = 'local', $binaryPath = '', $binaryName = [])
     {
         $composerBin = $this->getComposerBinDir($this->buildPath);
@@ -366,6 +371,7 @@ class CommandExecutor implements CommandExecutorInterface
      *
      * @param string $path
      */
+    #[\Override]
     public function setBuildPath($path)
     {
         $this->buildPath = $path;

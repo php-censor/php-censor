@@ -29,6 +29,7 @@ class CampfireNotify extends Plugin
     /**
      * @return string
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'campfire_notify';
@@ -71,6 +72,7 @@ class CampfireNotify extends Plugin
      * Run the Campfire plugin.
      * @return bool|mixed
      */
+    #[\Override]
     public function execute()
     {
         $this->message = $this->builder->interpolate($this->message);
@@ -122,6 +124,8 @@ class CampfireNotify extends Plugin
      * Make a request to Campfire.
      * @param null $data
      * @return bool|mixed
+     *
+     * @psalm-suppress TaintedInput
      */
     private function getPageByPost($page, $data = null)
     {

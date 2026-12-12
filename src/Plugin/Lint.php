@@ -24,6 +24,7 @@ class Lint extends Plugin
     /**
      * @return string
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'lint';
@@ -61,6 +62,7 @@ class Lint extends Plugin
     /**
      * Executes parallel lint
      */
+    #[\Override]
     public function execute()
     {
         $success = true;

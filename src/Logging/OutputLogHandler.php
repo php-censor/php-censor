@@ -31,6 +31,7 @@ class OutputLogHandler extends AbstractProcessingHandler
     /**
      * Write a log entry to the terminal.
      */
+    #[\Override]
     protected function write(LogRecord $record): void
     {
         $this->output->write((string)$record->formatted);

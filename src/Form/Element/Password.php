@@ -15,11 +15,13 @@ use PHPCensor\View;
  */
 class Password extends Text
 {
+    #[\Override]
     public function render(?string $viewFile = null): string
     {
         return parent::render(($viewFile ?: 'Text'));
     }
 
+    #[\Override]
     protected function onPreRender(View &$view): void
     {
         parent::onPreRender($view);

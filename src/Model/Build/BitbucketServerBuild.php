@@ -27,6 +27,7 @@ class BitbucketServerBuild extends GitBuild
      *
      * @return string
      */
+    #[\Override]
     public function getCommitLink()
     {
         return $this->getProject()->getReference() . '/commits/' . $this->getCommitId();
@@ -37,6 +38,7 @@ class BitbucketServerBuild extends GitBuild
      *
      * @return string
      */
+    #[\Override]
     public function getBranchLink()
     {
         return $this->getProject()->getReference() . '/src/?at=' . $this->getBranch();
@@ -47,6 +49,7 @@ class BitbucketServerBuild extends GitBuild
      *
      * @return string
      */
+    #[\Override]
     public function getRemoteBranchLink()
     {
         $remoteBranch    = $this->getExtra('remote_branch');
@@ -60,6 +63,7 @@ class BitbucketServerBuild extends GitBuild
      *
      * @return string
      */
+    #[\Override]
     public function getTagLink()
     {
         return $this->getProject()->getReference() . '/src/?at=' . $this->getTag();
@@ -70,6 +74,7 @@ class BitbucketServerBuild extends GitBuild
      *
      * @return boolean
      */
+    #[\Override]
     public function sendStatusPostback()
     {
         // Just do success.  Will have to build a webhook in
@@ -82,6 +87,7 @@ class BitbucketServerBuild extends GitBuild
      *
      * @return string
      */
+    #[\Override]
     protected function getCloneUrl()
     {
         return $this->getProject()->getReference() . '.git';
@@ -92,6 +98,7 @@ class BitbucketServerBuild extends GitBuild
      *
      * @return string|null
      */
+    #[\Override]
     public function getFileLinkTemplate()
     {
         $reference = $this->getProject()->getReference();
@@ -110,6 +117,7 @@ class BitbucketServerBuild extends GitBuild
     /**
      * @inheritDoc
      */
+    #[\Override]
     protected function postCloneSetup(Builder $builder, $cloneTo, ?array $extra = null)
     {
         $success             = true;

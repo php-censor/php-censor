@@ -37,6 +37,7 @@ class PhpCsFixer extends Plugin
     /**
      * @return string
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'php_cs_fixer';
@@ -91,6 +92,7 @@ class PhpCsFixer extends Plugin
      *
      * @throws Exception
      */
+    #[\Override]
     public function execute()
     {
         $phpCsFixer = $this->executable;

@@ -18,6 +18,7 @@ use PHPCensor\Store\UserStore;
  */
 class Ldap extends AbstractProvider implements LoginPasswordProviderInterface
 {
+    #[\Override]
     public function verifyPassword(User $user, string $password): bool
     {
         // An empty password is an unauthenticated (anonymous) bind, which LDAP servers accept as a success.
@@ -62,6 +63,7 @@ class Ldap extends AbstractProvider implements LoginPasswordProviderInterface
         return false;
     }
 
+    #[\Override]
     public function checkRequirements(): void
     {
         // Always fine
@@ -70,6 +72,7 @@ class Ldap extends AbstractProvider implements LoginPasswordProviderInterface
     /**
      * @throws \PHPCensor\Common\Exception\RuntimeException
      */
+    #[\Override]
     public function provisionUser(?string $identifier): ?User
     {
         /** @var UserStore $user */

@@ -23,6 +23,7 @@ class Csrf extends Hidden
         parent::__construct($name);
     }
 
+    #[\Override]
     public function validate(): bool
     {
         $tokens = $this->session->get('csrf_tokens');
@@ -35,6 +36,7 @@ class Csrf extends Hidden
         return true;
     }
 
+    #[\Override]
     protected function onPreRender(View &$view): void
     {
         parent::onPreRender($view);

@@ -21,6 +21,7 @@ class PhpSpec extends Plugin
     /**
      * @return string
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'php_spec';
@@ -36,6 +37,7 @@ class PhpSpec extends Plugin
     /**
      * Runs PHP Spec tests.
      */
+    #[\Override]
     public function execute()
     {
         $phpspec = $this->executable;

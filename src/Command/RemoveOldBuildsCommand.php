@@ -38,6 +38,7 @@ class RemoveOldBuildsCommand extends Command
     /**
      * Configure.
      */
+    #[\Override]
     protected function configure(): void
     {
         $this
@@ -50,6 +51,7 @@ class RemoveOldBuildsCommand extends Command
      *
      * @throws HttpException
      */
+    #[\Override]
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $projects = $this->projectStore->getAll();

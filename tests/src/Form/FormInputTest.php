@@ -12,6 +12,7 @@ class FormInputTest extends TestCase
 {
     private ?Input $inputElement;
 
+    #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
@@ -19,6 +20,7 @@ class FormInputTest extends TestCase
         $this->inputElement = Input::create('test', 'Test');
     }
 
+    #[\Override]
     protected function tearDown(): void
     {
         $this->inputElement = null;

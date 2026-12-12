@@ -20,11 +20,13 @@ class Submit extends Button
      */
     protected $value = 'Submit';
 
+    #[\Override]
     public function render(?string $viewFile = null): string
     {
         return parent::render(($viewFile ?: 'Button'));
     }
 
+    #[\Override]
     protected function onPreRender(View &$view): void
     {
         parent::onPreRender($view);

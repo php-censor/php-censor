@@ -60,6 +60,7 @@ class TechnicalDebt extends Plugin implements ZeroConfigPluginInterface
     /**
      * @return string
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'technical_debt';
@@ -136,6 +137,7 @@ class TechnicalDebt extends Plugin implements ZeroConfigPluginInterface
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public static function canExecuteOnStage($stage, Build $build)
     {
         if (Build::STAGE_TEST === $stage) {
@@ -148,6 +150,7 @@ class TechnicalDebt extends Plugin implements ZeroConfigPluginInterface
     /**
     * Runs the plugin
     */
+    #[\Override]
     public function execute()
     {
         $success    = true;

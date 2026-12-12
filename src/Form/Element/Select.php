@@ -25,6 +25,7 @@ class Select extends Input
         return $this;
     }
 
+    #[\Override]
     protected function onPreRender(View &$view): void
     {
         parent::onPreRender($view);

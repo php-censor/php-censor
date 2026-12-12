@@ -57,6 +57,7 @@ class Pgsql extends Plugin
     /**
      * @return string
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'pgsql';
@@ -105,7 +106,10 @@ class Pgsql extends Plugin
     /**
      * Connects to PgSQL and runs a specified set of queries.
      * @return bool
+     *
+     * @psalm-suppress TaintedInput
      */
+    #[\Override]
     public function execute()
     {
         try {

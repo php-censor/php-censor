@@ -14,6 +14,7 @@ class StoreMysqlTest extends BaseMysqlTestCase
 {
     private Store $store;
 
+    #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
@@ -21,6 +22,7 @@ class StoreMysqlTest extends BaseMysqlTestCase
         $this->store = new ProjectGroupStore($this->databaseManager, $this->storeRegistry);
     }
 
+    #[\Override]
     protected function getTestData(): array
     {
         return [

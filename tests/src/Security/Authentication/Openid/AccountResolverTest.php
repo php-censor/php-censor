@@ -39,6 +39,7 @@ class AccountResolverTest extends TestCase
 
     private StoreRegistry $registry;
 
+    #[\Override]
     protected function setUp(): void
     {
         parent::setUp();

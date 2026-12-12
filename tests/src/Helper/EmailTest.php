@@ -13,6 +13,7 @@ class EmailTest extends TestCase
     private ConfigurationInterface $configuration;
     private Email $email;
 
+    #[\Override]
     protected function setUp(): void
     {
         parent::setUp();

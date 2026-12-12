@@ -23,6 +23,7 @@ class Mage extends Plugin
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'mage';
@@ -45,6 +46,7 @@ class Mage extends Plugin
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public function execute()
     {
         if (empty($this->mageEnv)) {

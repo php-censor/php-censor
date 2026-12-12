@@ -23,6 +23,7 @@ class CleanBuild extends Plugin
     /**
      * @return string
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'clean_build';
@@ -41,6 +42,7 @@ class CleanBuild extends Plugin
     /**
     * Executes Composer and runs a specified command (e.g. install / update)
     */
+    #[\Override]
     public function execute()
     {
         $cmd = 'rm -Rf "%s"';

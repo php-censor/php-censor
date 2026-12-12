@@ -25,6 +25,7 @@ class Deployer extends Plugin
     /**
      * @return string
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'deployer';
@@ -51,6 +52,7 @@ class Deployer extends Plugin
     /**
     * Copies files from the root of the build directory into the target folder
     */
+    #[\Override]
     public function execute()
     {
         if (empty($this->webhookUrl)) {

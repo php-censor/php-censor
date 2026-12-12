@@ -39,6 +39,7 @@ class Form extends FieldSet implements \Stringable
         $this->method = $method;
     }
 
+    #[\Override]
     protected function onPreRender(View &$view): void
     {
         $view->action = $this->getAction();
@@ -47,6 +48,7 @@ class Form extends FieldSet implements \Stringable
         parent::onPreRender($view);
     }
 
+    #[\Override]
     public function __toString(): string
     {
         return $this->render();

@@ -36,6 +36,7 @@ class CreateAdminCommand extends Command
         parent::__construct($configuration, $databaseManager, $storeRegistry, $logger, $name);
     }
 
+    #[\Override]
     protected function configure(): void
     {
         $this
@@ -51,6 +52,7 @@ class CreateAdminCommand extends Command
     /**
      * @throws InvalidArgumentException
      */
+    #[\Override]
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         /** @var $questionHelper QuestionHelper */

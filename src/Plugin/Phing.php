@@ -27,6 +27,7 @@ class Phing extends Plugin
     /**
      * @return string
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'phing';
@@ -64,6 +65,7 @@ class Phing extends Plugin
     /**
      * Executes Phing and runs a specified targets
      */
+    #[\Override]
     public function execute()
     {
         $phingExecutable = $this->executable;

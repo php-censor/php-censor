@@ -16,6 +16,7 @@ class InternalTest extends TestCase
     private Internal $provider;
     private StoreRegistry $storeRegistry;
 
+    #[\Override]
     protected function setUp(): void
     {
         $configuration   = $this->createStub(ConfigurationInterface::class);

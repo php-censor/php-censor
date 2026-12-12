@@ -23,6 +23,7 @@ use PHPCensor\Exception\HttpException;
  */
 class RebuildQueueCommand extends Command
 {
+    #[\Override]
     protected function configure(): void
     {
         $this
@@ -34,6 +35,7 @@ class RebuildQueueCommand extends Command
      * @throws RuntimeException
      * @throws HttpException
      */
+    #[\Override]
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         /** @var BuildStore $buildStore */

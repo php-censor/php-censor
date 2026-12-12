@@ -27,6 +27,7 @@ class GogsBuild extends GitBuild
      *
      * @return string
      */
+    #[\Override]
     public function getCommitLink()
     {
         return $this->getCleanedReferenceForLink() . '/commit/' . $this->getCommitId();
@@ -37,6 +38,7 @@ class GogsBuild extends GitBuild
      *
      * @return string
      */
+    #[\Override]
     public function getBranchLink()
     {
         return $this->getCleanedReferenceForLink() . '/src/' . $this->getBranch();
@@ -47,6 +49,7 @@ class GogsBuild extends GitBuild
      *
      * @return string|null
      */
+    #[\Override]
     public function getFileLinkTemplate()
     {
         return \sprintf(

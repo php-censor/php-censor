@@ -40,6 +40,7 @@ class BuildController extends WebController
 
     protected BuildFactory $buildFactory;
 
+    #[\Override]
     public function init(): void
     {
         parent::init();
@@ -104,6 +105,9 @@ class BuildController extends WebController
 
         $this->view->uiPlugins   = $this->getUiPlugins();
         $this->view->build       = $build;
+        // `data` is a view variable (used as $data in the template) assigned through View::__set();
+        // Psalm sees the protected View::$data property and cannot infer the magic setter call.
+        /** @psalm-suppress InaccessibleProperty */
         $this->view->data        = $data;
         $this->view->environment = $this->storeRegistry->get('Environment')->getById((int)$build->getEnvironmentId());
 

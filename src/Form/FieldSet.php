@@ -86,6 +86,7 @@ class FieldSet extends Element
         return $rtn;
     }
 
+    #[\Override]
     protected function onPreRender(View &$view): void
     {
         $rendered = [];

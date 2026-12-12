@@ -44,6 +44,7 @@ class WorkerCommand extends Command
         parent::__construct($configuration, $databaseManager, $storeRegistry, $logger, $name);
     }
 
+    #[\Override]
     protected function configure(): void
     {
         $this
@@ -107,6 +108,7 @@ class WorkerCommand extends Command
     /**
      * @throws Exception
      */
+    #[\Override]
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         parent::execute($input, $output);

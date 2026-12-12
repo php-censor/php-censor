@@ -31,6 +31,7 @@ class PhpParallelLint extends Plugin implements ZeroConfigPluginInterface
     /**
      * @return string
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'php_parallel_lint';
@@ -66,6 +67,7 @@ class PhpParallelLint extends Plugin implements ZeroConfigPluginInterface
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public static function canExecuteOnStage($stage, Build $build)
     {
         if (Build::STAGE_TEST === $stage) {
@@ -78,6 +80,7 @@ class PhpParallelLint extends Plugin implements ZeroConfigPluginInterface
     /**
      * Executes parallel lint
      */
+    #[\Override]
     public function execute()
     {
         [$ignore] = $this->getFlags();

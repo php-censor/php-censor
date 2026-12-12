@@ -13,6 +13,7 @@ class SecretStorePostgresTest extends BasePostgresTestCase
 {
     private Store $store;
 
+    #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
@@ -20,6 +21,7 @@ class SecretStorePostgresTest extends BasePostgresTestCase
         $this->store = new SecretStore($this->databaseManager, $this->storeRegistry);
     }
 
+    #[\Override]
     protected function getTestData(): array
     {
         return [

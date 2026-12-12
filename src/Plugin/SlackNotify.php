@@ -29,6 +29,7 @@ class SlackNotify extends Plugin
     /**
      * @return string
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'slack_notify';
@@ -82,6 +83,7 @@ class SlackNotify extends Plugin
      * Run the Slack plugin.
      * @return bool
      */
+    #[\Override]
     public function execute()
     {
         $body = $this->builder->interpolate($this->message);

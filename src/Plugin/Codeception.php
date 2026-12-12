@@ -47,6 +47,7 @@ class Codeception extends Plugin implements ZeroConfigPluginInterface
     /**
      * @return string
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'codeception';
@@ -79,6 +80,7 @@ class Codeception extends Plugin implements ZeroConfigPluginInterface
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public static function canExecuteOnStage($stage, Build $build)
     {
         return (Build::STAGE_TEST === $stage && !\is_null(self::findConfigFile($build->getBuildPath())));
@@ -106,6 +108,7 @@ class Codeception extends Plugin implements ZeroConfigPluginInterface
     /**
      * Runs Codeception tests
      */
+    #[\Override]
     public function execute()
     {
         if (empty($this->ymlConfigFile)) {
@@ -121,6 +124,8 @@ class Codeception extends Plugin implements ZeroConfigPluginInterface
      *
      * @return bool|mixed
      * @throws Exception
+     *
+     * @psalm-suppress TaintedInput
      */
     protected function runConfigFile()
     {

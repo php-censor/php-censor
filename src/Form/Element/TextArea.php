@@ -29,6 +29,7 @@ class TextArea extends Text
         return $this;
     }
 
+    #[\Override]
     protected function onPreRender(View &$view): void
     {
         parent::onPreRender($view);

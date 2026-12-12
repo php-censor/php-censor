@@ -47,7 +47,8 @@ class Application
      */
     public function init(): void
     {
-        $request = & $this->request;
+        // $this->request is readonly, so a plain copy is enough (a reference here is not analyzable by Psalm).
+        $request = $this->request;
         $route   = '/:controller/:action';
         $opts    = ['controller' => 'Home', 'action' => 'index'];
 
@@ -70,7 +71,7 @@ class Application
         $skipAuth = $this->shouldSkipAuth(...);
 
         // Handler for the route we're about to register, checks for a valid session where necessary:
-        $routeHandler = function ($route, Response &$response) use (&$request, $validateSession, $skipAuth, $session) {
+        $routeHandler = function ($route, Response &$response) use ($request, $validateSession, $skipAuth, $session) {
             $skipValidation = \in_array($route['controller'], ['session', 'webhook', 'build-status'], true);
 
             if (!$skipValidation && !$validateSession() && (!\is_callable($skipAuth) || !$skipAuth())) {

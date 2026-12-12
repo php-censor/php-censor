@@ -23,6 +23,7 @@ class Configuration extends ParameterBag implements ConfigurationInterface
         $this->load();
     }
 
+    #[\Override]
     public function load(): void
     {
         $parameters = [];

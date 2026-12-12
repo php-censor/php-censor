@@ -26,6 +26,7 @@ class BuildStatusServiceTest extends TestCase
     private string $timezone;
     private StoreRegistry $storeRegistry;
 
+    #[\Override]
     protected function setUp(): void
     {
         $configuration   = $this->createStub(ConfigurationInterface::class);
@@ -49,6 +50,7 @@ class BuildStatusServiceTest extends TestCase
         \date_default_timezone_set('UTC');
     }
 
+    #[\Override]
     protected function tearDown(): void
     {
         \date_default_timezone_set($this->timezone);

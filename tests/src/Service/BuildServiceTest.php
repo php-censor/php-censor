@@ -38,6 +38,7 @@ class BuildServiceTest extends TestCase
     private EnvironmentStore $environmentStore;
     private BuildFactory $buildFactory;
 
+    #[\Override]
     protected function setUp(): void
     {
         $this->configuration   = $this->createStub(ConfigurationInterface::class);

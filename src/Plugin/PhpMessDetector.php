@@ -37,6 +37,7 @@ class PhpMessDetector extends Plugin implements ZeroConfigPluginInterface
     /**
      * @return string
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'php_mess_detector';
@@ -67,6 +68,7 @@ class PhpMessDetector extends Plugin implements ZeroConfigPluginInterface
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public static function canExecuteOnStage($stage, Build $build)
     {
         if (Build::STAGE_TEST === $stage) {
@@ -79,6 +81,7 @@ class PhpMessDetector extends Plugin implements ZeroConfigPluginInterface
     /**
      * Runs PHP Mess Detector in a specified directory.
      */
+    #[\Override]
     public function execute()
     {
         if (!$this->tryAndProcessRules()) {

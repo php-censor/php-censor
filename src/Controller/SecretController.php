@@ -27,6 +27,7 @@ class SecretController extends WebController
 
     protected SecretStore $secretStore;
 
+    #[\Override]
     public function init(): void
     {
         parent::init();

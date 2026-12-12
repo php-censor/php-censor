@@ -33,6 +33,7 @@ class InstallCommand extends Command
 {
     protected string $configPath = APP_DIR . 'config.yml';
 
+    #[\Override]
     protected function configure(): void
     {
         $this
@@ -97,6 +98,7 @@ class InstallCommand extends Command
             ->setDescription('Install PHP Censor');
     }
 
+    #[\Override]
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $configFromFile = (bool)$input->getOption('config-from-file');

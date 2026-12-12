@@ -33,6 +33,7 @@ class Phan extends Plugin
     /**
      * @return string
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'phan';
@@ -54,6 +55,7 @@ class Phan extends Plugin
      *
      * @return bool
      */
+    #[\Override]
     public function execute()
     {
         if (!\file_exists($this->location)) {

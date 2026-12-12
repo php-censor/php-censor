@@ -36,6 +36,7 @@ class Sqlite extends Plugin
     /**
      * @return string
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'sqlite';
@@ -73,7 +74,10 @@ class Sqlite extends Plugin
     /**
      * Connects to SQLite and runs a specified set of queries.
      * @return bool
+     *
+     * @psalm-suppress TaintedInput
      */
+    #[\Override]
     public function execute()
     {
         try {

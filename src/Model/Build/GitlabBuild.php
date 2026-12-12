@@ -18,6 +18,7 @@ class GitlabBuild extends GitBuild
      *
      * @return string
      */
+    #[\Override]
     public function getCommitLink()
     {
         $domain = $this->getProject()->getAccessInformation('domain');
@@ -30,6 +31,7 @@ class GitlabBuild extends GitBuild
      *
      * @return string
      */
+    #[\Override]
     public function getBranchLink()
     {
         $domain = $this->getProject()->getAccessInformation('domain');
@@ -42,6 +44,7 @@ class GitlabBuild extends GitBuild
      *
      * @return string|null
      */
+    #[\Override]
     public function getFileLinkTemplate()
     {
         return \sprintf(
@@ -55,6 +58,7 @@ class GitlabBuild extends GitBuild
     /**
     * Get the URL to be used to clone this remote repository.
     */
+    #[\Override]
     protected function getCloneUrl()
     {
         $key = \trim($this->getProject()->getSshPrivateKey());

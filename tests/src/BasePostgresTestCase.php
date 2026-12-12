@@ -138,6 +138,7 @@ class BasePostgresTestCase extends TestCase
         return new ArrayConfiguration($configurationArray);
     }
 
+    #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
@@ -167,6 +168,7 @@ class BasePostgresTestCase extends TestCase
         $this->storeRegistry   = new StoreRegistry($this->databaseManager);
     }
 
+    #[\Override]
     protected function tearDown(): void
     {
         parent::tearDown();

@@ -14,6 +14,7 @@ use Symfony\Component\HttpFoundation\Session\Session;
 
 class TestController extends Controller
 {
+    #[\Override]
     public function init(): void
     {
     }
@@ -30,6 +31,7 @@ class ControllerTest extends TestCase
     private StoreRegistry $storeRegistry;
     private Configuration $configuration;
 
+    #[\Override]
     protected function setUp(): void
     {
         parent::setUp();

@@ -24,6 +24,7 @@ class PhpUnitResultJunit extends PhpUnitResult
      * @return $this
      * @throws Exception If fails to parse the output
      */
+    #[\Override]
     public function parse()
     {
         // Reset the parsing variables
@@ -42,6 +43,7 @@ class PhpUnitResultJunit extends PhpUnitResult
         return $this;
     }
 
+    #[\Override]
     protected function getSeverity($testCase)
     {
         $severity = self::SEVERITY_PASS;
@@ -82,6 +84,7 @@ class PhpUnitResultJunit extends PhpUnitResult
         return $severity;
     }
 
+    #[\Override]
     protected function buildMessage($testCase)
     {
         $tracePos = -1;
@@ -102,11 +105,13 @@ class PhpUnitResultJunit extends PhpUnitResult
         return $msg;
     }
 
+    #[\Override]
     protected function getOutput($testCase)
     {
         return (string)$testCase->{'system-out'};
     }
 
+    #[\Override]
     protected function buildTrace($testCase)
     {
         if (!\is_int($testCase['_tracePos'])) {
@@ -167,6 +172,7 @@ class PhpUnitResultJunit extends PhpUnitResult
         throw new RuntimeException($description);
     }
 
+    #[\Override]
     protected function getFileAndLine($testCase)
     {
         $attributes = $testCase->attributes();

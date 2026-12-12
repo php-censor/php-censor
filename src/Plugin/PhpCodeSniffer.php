@@ -70,6 +70,7 @@ class PhpCodeSniffer extends Plugin implements ZeroConfigPluginInterface
     /**
      * @return string
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'php_code_sniffer';
@@ -129,6 +130,7 @@ class PhpCodeSniffer extends Plugin implements ZeroConfigPluginInterface
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public static function canExecuteOnStage($stage, Build $build)
     {
         if (Build::STAGE_TEST === $stage) {
@@ -141,6 +143,7 @@ class PhpCodeSniffer extends Plugin implements ZeroConfigPluginInterface
     /**
      * Runs PHP Code Sniffer in a specified directory, to a specified standard.
      */
+    #[\Override]
     public function execute()
     {
         [$ignore, $standard, $suffixes, $severity, $errorSeverity, $warningSeverity] = $this->getFlags();

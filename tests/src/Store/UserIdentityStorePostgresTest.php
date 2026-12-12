@@ -18,6 +18,7 @@ class UserIdentityStorePostgresTest extends BasePostgresTestCase
 
     private UserStore $userStore;
 
+    #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
@@ -26,6 +27,7 @@ class UserIdentityStorePostgresTest extends BasePostgresTestCase
         $this->userStore = new UserStore($this->databaseManager, $this->storeRegistry);
     }
 
+    #[\Override]
     protected function getTestData(): array
     {
         return [

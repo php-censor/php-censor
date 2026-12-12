@@ -75,6 +75,7 @@ class Openid extends AbstractProvider implements RedirectProviderInterface
         $this->isPasswordProviderKey = $isPasswordProviderKey;
     }
 
+    #[\Override]
     public function getLabel(): string
     {
         $label = $this->config['label'] ?? null;
@@ -87,6 +88,7 @@ class Openid extends AbstractProvider implements RedirectProviderInterface
      *
      * @throws OpenidException
      */
+    #[\Override]
     public function checkRequirements(): void
     {
         $fail = fn (string $reason): OpenidException => new OpenidException(\sprintf('OpenID Connect provider "%s": %s', $this->safeKey(), $reason));
@@ -135,11 +137,13 @@ class Openid extends AbstractProvider implements RedirectProviderInterface
         }
     }
 
+    #[\Override]
     public function provisionUser(?string $identifier): ?User
     {
         return null;
     }
 
+    #[\Override]
     public function getAuthorizationUrl(string $redirectUri, SessionInterface $session): string
     {
         $state        = Client::generateRandomToken();
@@ -164,6 +168,7 @@ class Openid extends AbstractProvider implements RedirectProviderInterface
         return $url;
     }
 
+    #[\Override]
     public function handleCallback(Request $request, string $redirectUri, SessionInterface $session): User
     {
         // Single use: the flow state is consumed before anything else, whatever happens next.

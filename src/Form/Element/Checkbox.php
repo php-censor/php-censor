@@ -41,6 +41,7 @@ class Checkbox extends Input
     /**
      * @param mixed $value
      */
+    #[\Override]
     public function setValue($value): self
     {
         if (\is_bool($value) && $value === true) {
@@ -63,6 +64,7 @@ class Checkbox extends Input
         return $this;
     }
 
+    #[\Override]
     protected function onPreRender(View &$view): void
     {
         parent::onPreRender($view);

@@ -39,6 +39,7 @@ class Phar extends Plugin
     /**
      * @return string
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'phar';
@@ -162,7 +163,10 @@ class Phar extends Plugin
     /**
      * Run the phar plugin.
      * @return bool
+     *
+     * @psalm-suppress TaintedInput
      */
+    #[\Override]
     public function execute()
     {
         $success = false;

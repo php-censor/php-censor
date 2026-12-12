@@ -18,6 +18,7 @@ class AnsiFormatter extends LineFormatter
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public function format(LogRecord $record): string
     {
         return \str_replace(

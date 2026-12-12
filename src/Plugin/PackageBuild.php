@@ -23,6 +23,7 @@ class PackageBuild extends Plugin
     /**
      * @return string
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'package_build';
@@ -42,6 +43,7 @@ class PackageBuild extends Plugin
     /**
     * Executes Composer and runs a specified command (e.g. install / update)
     */
+    #[\Override]
     public function execute()
     {
         $path = $this->builder->buildPath;

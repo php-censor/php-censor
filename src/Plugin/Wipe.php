@@ -20,6 +20,7 @@ class Wipe extends Plugin
     /**
      * @return string
      */
+    #[\Override]
     public static function pluginName()
     {
         return 'wipe';
@@ -28,6 +29,7 @@ class Wipe extends Plugin
     /**
     * Wipes a directory's contents
     */
+    #[\Override]
     public function execute()
     {
         $build = $this->builder->buildPath;
