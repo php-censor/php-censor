@@ -383,8 +383,8 @@ class BuildController extends WebController
     {
         $page = (int) $this->getParam('page', 1);
         $perPage = (int) $this->getParam('per_page', 10);
-        $plugin = $this->getParam('plugin');
-        $isNew = $this->getParam('is_new');
+        $plugin = (string) $this->getParam('plugin', '');
+        $isNew = (string) $this->getParam('is_new', '');
 
         $severity = $this->getParam('severity');
         if (null !== $severity && '' !== $severity) {
