@@ -1,6 +1,6 @@
-<div class="control-group <?= $class; ?>">
+<div class="control-group <?= $this->e($class); ?>">
     <?php if ($label): ?>
-        <label class="control-label"><?= $label; ?></label>
+        <label class="control-label"><?= $this->e($label); ?></label>
     <?php endif; ?>
 
     <div class="controls">

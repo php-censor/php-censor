@@ -13,11 +13,11 @@ use PHPCensor\Model\User;
 
 ?>
 <script>
-    var PROJECT_ID          = <?= $project->getId(); ?>;
-    var PROJECT_ENVIRONMENT = '<?= $environment; ?>';
-    var PROJECT_BRANCH      = '<?= $branch; ?>';
-    var PER_PAGE            = <?= $perPage; ?>;
-    var PAGE                = <?= $page; ?>;
+    var PROJECT_ID          = <?= $this->js((int) $project->getId()); ?>;
+    var PROJECT_ENVIRONMENT = <?= $this->js((string) $environment); ?>;
+    var PROJECT_BRANCH      = <?= $this->js((string) $branch); ?>;
+    var PER_PAGE            = <?= $this->js((int) $perPage); ?>;
+    var PAGE                = <?= $this->js((int) $page); ?>;
 </script>
 
 <div class="clearfix"  style="margin-bottom: 20px;">
@@ -47,30 +47,30 @@ use PHPCensor\Model\User;
         <?php if (!$project->getArchived()): ?>
             <?php if ($user->getIsAdmin()): ?>
                 <?php if (!empty($environment)): ?>
-                    <a class="btn btn-warning" href="<?= $buildUrl . '?' . \http_build_query(['type' => 'environment', 'id' => $environment, 'debug' => 1]); ?>">
+                    <a class="btn btn-warning" href="<?= $this->e($buildUrl . '?' . \http_build_query(['type' => 'environment', 'id' => $environment, 'debug' => 1])); ?>">
                         <?= Lang::get('build_now_debug'); ?>
                     </a>
                 <?php elseif (!empty($branch)): ?>
-                    <a class="btn btn-warning" href="<?= $buildUrl . '?' . \http_build_query(['type' => 'branch', 'id' => $branch, 'debug' => 1]); ?>">
+                    <a class="btn btn-warning" href="<?= $this->e($buildUrl . '?' . \http_build_query(['type' => 'branch', 'id' => $branch, 'debug' => 1])); ?>">
                         <?= Lang::get('build_now_debug'); ?>
                     </a>
                 <?php else: ?>
-                    <a class="btn btn-warning" href="<?= $buildUrl . '?' . \http_build_query(['debug' => 1]); ?>">
+                    <a class="btn btn-warning" href="<?= $this->e($buildUrl . '?' . \http_build_query(['debug' => 1])); ?>">
                         <?= Lang::get('build_now_debug'); ?>
                     </a>
                 <?php endif; ?>
             <?php endif; ?>
 
             <?php if (!empty($environment)): ?>
-                <a class="btn btn-success" href="<?= $buildUrl . '?' . \http_build_query(['type' => 'environment', 'id' => $environment]); ?>">
+                <a class="btn btn-success" href="<?= $this->e($buildUrl . '?' . \http_build_query(['type' => 'environment', 'id' => $environment])); ?>">
                     <?= Lang::get('build_now'); ?>
                 </a>
             <?php elseif (!empty($branch)): ?>
-                <a class="btn btn-success" href="<?= $buildUrl . '?' . \http_build_query(['type' => 'branch', 'id' => $branch]); ?>">
+                <a class="btn btn-success" href="<?= $this->e($buildUrl . '?' . \http_build_query(['type' => 'branch', 'id' => $branch])); ?>">
                     <?= Lang::get('build_now'); ?>
                 </a>
             <?php else: ?>
-                <a class="btn btn-success" href="<?= $buildUrl; ?>">
+                <a class="btn btn-success" href="<?= $this->e($buildUrl); ?>">
                     <?= Lang::get('build_now'); ?>
                 </a>
             <?php endif; ?>
@@ -79,9 +79,9 @@ use PHPCensor\Model\User;
         <div class="btn-group branch-btn pull-right">
             <button type="button" class="btn btn-default dropdown-toggle" data-toggle="dropdown">
                 <?php if (!empty($environment)) {
-                    echo Lang::get('environment_x', $environment);
+                    echo $this->e(Lang::get('environment_x', $environment));
                 } elseif (!empty($branch)) {
-                    echo Lang::get('branch_x', $branch);
+                    echo $this->e(Lang::get('branch_x', $branch));
                 } else {
                     echo Lang::get('all');
                 } ?>&nbsp;&nbsp;<span class="caret"></span>
@@ -95,7 +95,7 @@ use PHPCensor\Model\User;
                     <?php foreach ($environments as $currentEnvironment) : ?>
                         <li <?= ($currentEnvironment == $environment) ? 'class="active"' : ''; ?>>
                             <a href="<?= APP_URL; ?>project/view/<?= $project->getId(); ?>?environment=<?= urlencode($currentEnvironment); ?>">
-                                <i class="fa fa-cog"></i><?= $currentEnvironment; ?>
+                                <i class="fa fa-cog"></i><?= $this->e($currentEnvironment); ?>
                             </a>
                         </li>
                     <?php endforeach; ?>
@@ -105,7 +105,7 @@ use PHPCensor\Model\User;
                 <?php foreach ($branches as $currentBranch) : ?>
                     <li <?= ($currentBranch == $branch) ? 'class="active"' : ''; ?>>
                         <a href="<?= APP_URL; ?>project/view/<?= $project->getId(); ?>?branch=<?= urlencode($currentBranch); ?>">
-                            <i class="fa fa-code-fork"></i><?= $currentBranch; ?>
+                            <i class="fa fa-code-fork"></i><?= $this->e($currentBranch); ?>
                         </a>
                     </li>
                 <?php endforeach; ?>
@@ -163,15 +163,15 @@ use PHPCensor\Model\User;
 
                 <div class="box-body">
                     <span style="word-wrap: break-word;">
-                        <a href="<?= APP_URL . 'build-status/view/' . $project->getId() . '?branch=' . $project->getDefaultBranch(); ?>">
-                            <img src="<?= APP_URL . 'build-status/image/' . $project->getId() . '?branch=' . $project->getDefaultBranch() . '&label=PHPCensor&style=flat-square'; ?>" />
+                        <a href="<?= $this->e(APP_URL . 'build-status/view/' . $project->getId() . '?branch=' . $project->getDefaultBranch()); ?>">
+                            <img src="<?= $this->e(APP_URL . 'build-status/image/' . $project->getId() . '?branch=' . $project->getDefaultBranch() . '&label=PHPCensor&style=flat-square'); ?>" />
                         </a>
 
                         <br /><br />
-                        <?= Lang::get('public_status_image'); ?>:<br /><strong><?= APP_URL . 'build-status/image/' . $project->getId() . '?branch=' . $project->getDefaultBranch() . '&label=PHPCensor&style=flat-square'; ?></strong>
+                        <?= Lang::get('public_status_image'); ?>:<br /><strong><?= $this->e(APP_URL . 'build-status/image/' . $project->getId() . '?branch=' . $project->getDefaultBranch() . '&label=PHPCensor&style=flat-square'); ?></strong>
 
                         <br /><br />
-                        <?= Lang::get('public_status_page'); ?>:<br /><strong><?= APP_URL . 'build-status/view/' . $project->getId() . '?branch=' . $project->getDefaultBranch(); ?></strong>
+                        <?= Lang::get('public_status_page'); ?>:<br /><strong><?= $this->e(APP_URL . 'build-status/view/' . $project->getId() . '?branch=' . $project->getDefaultBranch()); ?></strong>
                     </span>
                 </div>
             </div>
@@ -198,7 +198,7 @@ use PHPCensor\Model\User;
                     <?php switch ($project->getType()) {
                         case Project::TYPE_GITHUB:
                             $url = APP_URL . 'webhook/github/' . $project->getId();
-                            echo Lang::get('webhooks_help_github', $project->getReference());
+                            echo Lang::get('webhooks_help_github', $this->e($project->getReference()));
                             break;
 
                         case Project::TYPE_GITLAB:
@@ -209,14 +209,14 @@ use PHPCensor\Model\User;
                         case Project::TYPE_BITBUCKET:
                         case Project::TYPE_BITBUCKET_HG:
                             $url = APP_URL . 'webhook/bitbucket/' . $project->getId();
-                            echo Lang::get('webhooks_help_bitbucket', $project->getReference());
+                            echo Lang::get('webhooks_help_bitbucket', $this->e($project->getReference()));
                             break;
                         case Project::TYPE_GOGS:
                             $url = APP_URL . 'webhook/gogs/' . $project->getId();
-                            echo Lang::get('webhooks_help_gogs', $project->getReference());
+                            echo Lang::get('webhooks_help_gogs', $this->e($project->getReference()));
                             break;
                     } ?>
-                    <br><br><strong style="word-wrap: break-word;"><?= $url; ?></strong>
+                    <br><br><strong style="word-wrap: break-word;"><?= $this->e($url); ?></strong>
                 </div>
             </div>
         <?php endif; ?>
@@ -232,12 +232,12 @@ use PHPCensor\Model\User;
                     </div>
                 </div>
                 <div class="box-body">
-                    <p id="project-ssh-public-key" style="word-break: break-all;"><?= \htmlspecialchars($project->getSshPublicKey()); ?></p>
+                    <p id="project-ssh-public-key" style="word-break: break-all;"><?= $this->e($project->getSshPublicKey()); ?></p>
                     <?php if ($fingerprint = SshKey::getFingerprint($project->getSshPublicKey())): ?>
-                        <p><strong><?= Lang::get('public_key_fingerprint'); ?></strong> <code><?= \htmlspecialchars($fingerprint); ?></code></p>
+                        <p><strong><?= Lang::get('public_key_fingerprint'); ?></strong> <code><?= $this->e($fingerprint); ?></code></p>
                     <?php endif; ?>
                     <button type="button" class="btn btn-default btn-sm js-copy-to-clipboard" data-copy-target="#project-ssh-public-key"
-                        data-copied-caption="<?= \htmlspecialchars(Lang::get('copied')); ?>">
+                        data-copied-caption="<?= $this->e(Lang::get('copied')); ?>">
                         <i class="fa fa-clipboard"></i> <?= Lang::get('copy_to_clipboard'); ?>
                     </button>
                 </div>
@@ -250,25 +250,25 @@ use PHPCensor\Model\User;
     $(function() {
         $('#delete-project').on('click', function (e) {
             e.preventDefault();
-            confirmDelete("<?= APP_URL; ?>project/delete/<?= $project->getId(); ?>")
+            confirmDelete(<?= $this->js(APP_URL . 'project/delete/' . $project->getId()); ?>)
                 .onCloseConfirmed = function () {window.location = '/'};
         });
 
         $('#delete-page-builds').on('click', function (e) {
             e.preventDefault();
-            confirmDelete("<?= APP_URL; ?>project/delete/<?= $project->getId(); ?>")
+            confirmDelete(<?= $this->js(APP_URL . 'project/delete/' . $project->getId()); ?>)
                 .onCloseConfirmed = function () {window.location = '/'};
         });
 
         $('#delete-old-builds').on('click', function (e) {
             e.preventDefault();
-            confirmDelete("<?= APP_URL; ?>project/delete-old-builds/<?= $project->getId(); ?>")
+            confirmDelete(<?= $this->js(APP_URL . 'project/delete-old-builds/' . $project->getId()); ?>)
                 .onCloseConfirmed = function () {window.location = '/'};
         });
 
         $('#delete-all-builds').on('click', function (e) {
             e.preventDefault();
-            confirmDelete("<?= APP_URL; ?>project/delete-all-builds/<?= $project->getId(); ?>")
+            confirmDelete(<?= $this->js(APP_URL . 'project/delete-all-builds/' . $project->getId()); ?>)
                 .onCloseConfirmed = function () {window.location = '/'};
         });
     })
