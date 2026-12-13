@@ -5,6 +5,15 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/) a
 [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
 
+## [2.1.10 (Mr. Meeseeks)](https://github.com/php-censor/php-censor/tree/2.1.10) (2026-12-13)
+
+[Full Changelog](https://github.com/php-censor/php-censor/compare/2.1.9...2.1.10)
+
+### Fixed
+
+- Fixed security issues with templates.
+
+
 ## [2.1.9 (Mr. Meeseeks)](https://github.com/php-censor/php-censor/tree/2.1.9) (2026-12-10)
 
 [Full Changelog](https://github.com/php-censor/php-censor/compare/2.1.8...2.1.9)
