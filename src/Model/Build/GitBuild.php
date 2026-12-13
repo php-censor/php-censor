@@ -184,7 +184,11 @@ class GitBuild extends TypedBuild
         $commitId = $this->getCommitId();
         $chdir = 'cd %s';
 
-        if (empty($this->getEnvironmentId()) && !empty($commitId)) {
+        // A fresh environment build stays on its branch head: its commit may belong to one of the merged branches.
+        // A rebuild always checks out the commit of the build it copies, which is the head its parent built.
+        $isRebuild = null !== $this->getParentId();
+
+        if (!empty($commitId) && (empty($this->getEnvironmentId()) || $isRebuild)) {
             $cmd = $chdir . ' && git checkout %s --quiet';
             $success = $builder->executeCommand(
                 $cmd,
