@@ -27,7 +27,7 @@ use PHPCensor\Model\User;
         <tbody>
             <?php foreach ($groups as $group): ?>
             <tr>
-                <td><?= $group['title']; ?></td>
+                <td><?= $this->e($group['title']); ?></td>
                 <td><?= \count($group['projects']); ?></td>
                 <td>
                     <div class="btn-group btn-group-right">

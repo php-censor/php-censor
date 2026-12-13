@@ -1,7 +1,6 @@
 <?php
 
 use PHPCensor\Helper\Lang;
-use PHPCensor\Helper\Template;
 use PHPCensor\Model\User;
 
 /**
@@ -54,12 +53,12 @@ use PHPCensor\Model\User;
                         <tr class="<?= $cls; ?>">
                             <td>
                                 <?php if ($currentUser->getIsAdmin() || $currentUser == $user): ?>
-                                <a href="<?= APP_URL; ?>user/edit/<?= $user->getId(); ?>"><?= Template::clean($user->getEmail()); ?></a>
+                                <a href="<?= APP_URL; ?>user/edit/<?= $user->getId(); ?>"><?= $this->e($user->getEmail()); ?></a>
                                 <?php else: ?>
-                                <?= Template::clean($user->getEmail()); ?>
+                                <?= $this->e($user->getEmail()); ?>
                                 <?php endif; ?>
                             </td>
-                            <td><?= Template::clean($user->getName()); ?></td>
+                            <td><?= $this->e($user->getName()); ?></td>
                             <td><?= $status; ?></td>
                             <?php if ($currentUser->getIsAdmin()): ?>
                             <?php
@@ -71,9 +70,9 @@ use PHPCensor\Model\User;
                             <td class="user-sign-in">
                                 <?php if (isset($ssoLabels[$providerKey])): ?>
                                 <span class="label label-primary"><?= Lang::get('sso'); ?></span>
-                                <?= Template::clean($ssoLabels[$providerKey]); ?>
+                                <?= $this->e($ssoLabels[$providerKey]); ?>
                                 <?php else: ?>
-                                <?= Template::clean('' !== $providerKey ? $providerKey : 'internal'); ?>
+                                <?= $this->e('' !== $providerKey ? $providerKey : 'internal'); ?>
                                 <?php if ($hasIdentity): ?>
                                 <span class="label label-default"><?= Lang::get('sso_linked'); ?></span>
                                 <?php endif; ?>

@@ -9,7 +9,7 @@ use PHPCensor\Model\Build;
 
 foreach ($builds as $projectId => $projectEnvs):
     if (!isset($projects[$projectId])) {
-        echo '<!-- project '.$projectId.' not set -->';
+        echo '<!-- project ' . (int) $projectId . ' not set -->';
         continue;
     }
     $project = $projects[$projectId];
@@ -93,10 +93,10 @@ foreach ($builds as $projectId => $projectEnvs):
         <div class="inner">
             <h3 class="dashboard-box-title">
                 <a href="<?= APP_URL; ?>project/view/<?= $project->getId(); ?>">
-                    <?= $project->getTitle(); ?>
+                    <?= $this->e($project->getTitle()); ?>
                 </a>
                 <?php if (!empty($environment)) { ?>
-                    <sup title="<?= Lang::get('environment'); ?>"><?= $environment ?></sup>
+                    <sup title="<?= $this->e(Lang::get('environment')); ?>"><?= $this->e($environment); ?></sup>
                 <?php } ?>
             </h3>
 
@@ -106,7 +106,7 @@ foreach ($builds as $projectId => $projectEnvs):
 
         </div>
         <div class="icon">
-            <i class="fa fa-<?= $project->getIcon(); ?>"></i>
+            <i class="fa fa-<?= $this->e($project->getIcon()); ?>"></i>
         </div>
         <a href="<?= APP_URL; ?>project/view/<?= $project->getId(); ?>" class="small-box-footer small-box-footer-project">
             <div class="pull-left" style="margin-left: 10px">

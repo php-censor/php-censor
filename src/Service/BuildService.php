@@ -14,7 +14,6 @@ use Pheanstalk\Values\TubeName;
 use PHPCensor\BuildFactory;
 use PHPCensor\Common\Application\ConfigurationInterface;
 use PHPCensor\Exception\HttpException;
-use PHPCensor\Helper\Template;
 use PHPCensor\Model\Build;
 use PHPCensor\Model\Project;
 use PHPCensor\Store\BuildStore;
@@ -75,12 +74,7 @@ class BuildService
         $build->setEnvironmentid($environmentId);
 
         if (is_array($extra)) {
-            $cleanExtra = [];
-            foreach ($extra as $key => $value) {
-                $cleanExtra[$key] = Template::clean($value);
-            }
-
-            $build->setExtra($cleanExtra);
+            $build->setExtra($extra);
         }
 
         $branches = $project->getBranchesByEnvironment($environmentId);
@@ -92,16 +86,16 @@ class BuildService
             $userId = null;
         }
         $build->setUserId($userId);
-        $build->setCommitId(Template::clean($commitId));
+        $build->setCommitId($commitId);
 
         if (!empty($branch)) {
-            $build->setBranch(Template::clean($branch));
+            $build->setBranch($branch);
         } else {
             $build->setBranch($project->getDefaultBranch());
         }
 
         if (!empty($tag)) {
-            $build->setTag(Template::clean($tag));
+            $build->setTag($tag);
         }
 
         if (
@@ -112,7 +106,7 @@ class BuildService
         }
 
         if (!empty($commitMessage)) {
-            $build->setCommitMessage(Template::clean($commitMessage));
+            $build->setCommitMessage($commitMessage);
         }
 
         /** @var Build $build */

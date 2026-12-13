@@ -1,8 +1,3 @@
-<?php
-
-use PHPCensor\Helper\Template;
-
-?>
 <p style="margin: 10px; background: #fafafa">
-    <?= Template::clean($build->getCommitMessage()); ?>
+    <?= $this->e($build->getCommitMessage()); ?>
 </p>

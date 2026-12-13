@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace PHPCensor;
 
+use JsonException;
 use PHPCensor\Common\Exception\RuntimeException;
 
 use function extract;
 use function file_exists;
+use function htmlspecialchars;
+use function json_encode;
 use function ob_end_clean;
 use function ob_get_contents;
 use function ob_start;
@@ -65,6 +68,26 @@ class View
     public function __set(string $key, mixed $value): void
     {
         $this->data[$key] = $value;
+    }
+
+    public function e(mixed $value): string
+    {
+        if (null === $value) {
+            return '';
+        }
+
+        return htmlspecialchars((string) $value, \ENT_QUOTES | \ENT_SUBSTITUTE, 'UTF-8');
+    }
+
+    /**
+     * @throws JsonException
+     */
+    public function js(mixed $value): string
+    {
+        return json_encode(
+            $value,
+            \JSON_HEX_TAG | \JSON_HEX_APOS | \JSON_HEX_QUOT | \JSON_HEX_AMP | \JSON_UNESCAPED_UNICODE | \JSON_INVALID_UTF8_SUBSTITUTE | \JSON_THROW_ON_ERROR
+        );
     }
 
     public function render(): string
