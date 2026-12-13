@@ -36,6 +36,7 @@ class ApplicationTest extends TestCase
     private function createConfiguration(array $parameters = []): ConfigurationInterface
     {
         return new class($parameters) extends ParameterBag implements ConfigurationInterface {
+            #[Override]
             public function load(): void
             {
             }

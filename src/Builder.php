@@ -389,9 +389,9 @@ class Builder
 
         if (!empty($this->config['build_settings']['binary_path'])) {
             $this->binaryPath = rtrim(
-                    $this->interpolate($this->config['build_settings']['binary_path'], true),
-                    '/\\'
-                ) . '/';
+                $this->interpolate($this->config['build_settings']['binary_path'], true),
+                '/\\'
+            ) . '/';
         }
 
         if (!empty($this->config['build_settings']['priority_path'])
@@ -411,9 +411,9 @@ class Builder
         }
 
         $this->directory = rtrim(
-                $this->interpolate($directory, true),
-                '/\\'
-            ) . '/';
+            $this->interpolate($directory, true),
+            '/\\'
+        ) . '/';
 
         if (!$workingCopySuccess || !is_dir($this->buildPath)) {
             throw new RuntimeException('Could not create a working copy.');
