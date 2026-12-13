@@ -1,7 +1,6 @@
 <?php
 
 use PHPCensor\Helper\Lang;
-use PHPCensor\Helper\Template;
 use PHPCensor\Model\Build;
 use PHPCensor\Model\BuildError;
 use PHPCensor\Model\Environment;
@@ -28,8 +27,8 @@ use PHPCensor\Model\Environment;
                         <th><?= Lang::get('project'); ?></th>
                         <td style="text-align: right">
                             <a href="<?= APP_URL . 'project/view/' . $build->getProjectId(); ?>">
-                                <i class="fa fa-<?= $build->getProject()->getIcon(); ?>"></i>
-                                <?= $build->getProject()->getTitle(); ?>
+                                <i class="fa fa-<?= $this->e($build->getProject()->getIcon()); ?>"></i>
+                                <?= $this->e($build->getProject()->getTitle()); ?>
                             </a>
                         </td>
                     </tr>
@@ -38,18 +37,18 @@ use PHPCensor\Model\Environment;
                         <th><?= Lang::get('branch'); ?></th>
                         <td style="text-align: right">
                             <?php if (\in_array($build->getSource(), Build::$pullRequestSources, true)): ?>
-                                <a href="<?= $build->getRemoteBranchLink(); ?>">
+                                <a href="<?= $this->e($build->getRemoteBranchLink()); ?>">
                                     <i class="fa fa-code-fork"></i>
-                                    <?= $build->getRemoteBranch(); ?> :
+                                    <?= $this->e($build->getRemoteBranch()); ?> :
                                 </a>
                             <?php endif; ?>
-                            <a href="<?= $build->getBranchLink(); ?>">
+                            <a href="<?= $this->e($build->getBranchLink()); ?>">
                                 <i class="fa fa-code-fork"></i>
-                                <?= $build->getBranch(); ?>
+                                <?= $this->e($build->getBranch()); ?>
                             </a>
                             <?php if ($tag = $build->getTag()): ?> /
-                                <a href="<?= $build->getTagLink(); ?>">
-                                    <i class="fa fa-tag"></i> <?= $tag; ?>
+                                <a href="<?= $this->e($build->getTagLink()); ?>">
+                                    <i class="fa fa-tag"></i> <?= $this->e($tag); ?>
                                 </a>
                             <?php endif; ?>
                         </td>
@@ -63,7 +62,7 @@ use PHPCensor\Model\Environment;
                                     $environmentName = $environment->getName();
                                 }
 
-                                echo !empty($environmentName) ? ('<i class="fa fa-gear"> ' . $environmentName) : '—' ;
+                                echo !empty($environmentName) ? ('<i class="fa fa-gear"></i> ' . $this->e($environmentName)) : '—' ;
                             ?>
                         </td>
                     </tr>
@@ -71,14 +70,14 @@ use PHPCensor\Model\Environment;
                     <tr>
                         <th><?= Lang::get('merged_branches'); ?></th>
                         <td style="text-align: right">
-                            <a href="<?= $build->getBranchLink(); ?>">
-                                <i class="fa fa-code-fork"></i> <?= $build->getBranch(); ?>
+                            <a href="<?= $this->e($build->getBranchLink()); ?>">
+                                <i class="fa fa-code-fork"></i> <?= $this->e($build->getBranch()); ?>
                             </a>
                             + <?php
                             $branches = $build->getExtra('branches');
                             if (!empty($branches)) {
                                 foreach ($branches as $branch) {
-                                    ?><i class="fa fa-code-fork"></i> <?= $branch ?><?php
+                                    ?><i class="fa fa-code-fork"></i> <?= $this->e($branch); ?><?php
                                 }
                             } else {
                                 ?>&mdash;<?php
@@ -110,8 +109,8 @@ use PHPCensor\Model\Environment;
                     <tr>
                         <th><?= Lang::get('commit'); ?></th>
                         <td style="text-align: right">
-                            <a href="<?= $build->getCommitLink(); ?>">
-                                <?= substr($build->getCommitId(), 0, 7); ?>
+                            <a href="<?= $this->e($build->getCommitLink()); ?>">
+                                <?= $this->e(substr((string) $build->getCommitId(), 0, 7)); ?>
                             </a>
                         </td>
                     </tr>
@@ -119,14 +118,14 @@ use PHPCensor\Model\Environment;
                     <tr>
                         <th><?= Lang::get('committer'); ?></th>
                         <td style="text-align: right">
-                            <?= $build->getCommitterEmail(); ?>
+                            <?= $this->e($build->getCommitterEmail()); ?>
                         </td>
                     </tr>
 
                     <tr>
                         <th><?= Lang::get('commit_message'); ?></th>
                         <td style="text-align: right">
-                            <?= Template::clean($build->getCommitMessage()); ?>
+                            <?= $this->e($build->getCommitMessage()); ?>
                         </td>
                     </tr>
                 </table>
@@ -217,7 +216,7 @@ use PHPCensor\Model\Environment;
                         <div class="btn-group">
                             <button type="button" class="btn btn-default dropdown-toggle" data-toggle="dropdown">
                                 <?php if (!empty($isNew)) {
-                                echo Lang::get($isNew);
+                                echo $this->e(Lang::get($isNew));
                             } else {
                                 echo Lang::get('all_errors');
                             } ?>&nbsp;&nbsp;<span class="caret"></span>
@@ -232,7 +231,7 @@ use PHPCensor\Model\Environment;
                                     <?php foreach ($isNews as $currentIsNew) : ?>
                                         <li <?= ($currentIsNew === $isNew) ? 'class="active"' : ''; ?>>
                                             <a href="<?= APP_URL; ?>build/view/<?= $build->getId(); ?>?is_new=<?= urlencode($currentIsNew); ?>&plugin=<?= urlencode($plugin); ?>&severity=<?= urlencode($severity); ?>#errors">
-                                                <?= Lang::get($currentIsNew); ?>
+                                                <?= $this->e(Lang::get($currentIsNew)); ?>
                                             </a>
                                         </li>
                                     <?php endforeach; ?>
@@ -242,7 +241,7 @@ use PHPCensor\Model\Environment;
                         <div class="btn-group">
                             <button type="button" class="btn btn-default dropdown-toggle" data-toggle="dropdown">
                                 <?php if (!empty($plugin)) {
-                                echo Lang::get('plugin') . ': ' . Lang::get($plugin);
+                                echo $this->e(Lang::get('plugin') . ': ' . Lang::get($plugin));
                             } else {
                                 echo Lang::get('all_plugins');
                             } ?>&nbsp;&nbsp;<span class="caret"></span>
@@ -257,7 +256,7 @@ use PHPCensor\Model\Environment;
                                     <?php foreach ($plugins as $currentPlugin) : ?>
                                         <li <?= ($currentPlugin === $plugin) ? 'class="active"' : ''; ?>>
                                             <a href="<?= APP_URL; ?>build/view/<?= $build->getId(); ?>?is_new=<?= urlencode($isNew); ?>&plugin=<?= urlencode($currentPlugin); ?>&severity=<?= urlencode($severity); ?>#errors">
-                                                <?= Lang::get($currentPlugin); ?>
+                                                <?= $this->e(Lang::get($currentPlugin)); ?>
                                             </a>
                                         </li>
                                     <?php endforeach; ?>
@@ -267,7 +266,7 @@ use PHPCensor\Model\Environment;
                         <div class="btn-group">
                             <button type="button" class="btn btn-default dropdown-toggle" data-toggle="dropdown">
                                 <?php if ('' !== $severity) {
-                                echo Lang::get('severity') . ': ' . Lang::get(BuildError::getSeverityName($severity));
+                                echo $this->e(Lang::get('severity') . ': ' . Lang::get(BuildError::getSeverityName($severity)));
                             } else {
                                 echo Lang::get('all_severities');
                             } ?>&nbsp;&nbsp;<span class="caret"></span>
@@ -282,7 +281,7 @@ use PHPCensor\Model\Environment;
                                     <?php foreach ($severities as $currentSeverity) : ?>
                                         <li <?= ($currentSeverity === $severity) ? 'class="active"' : ''; ?>>
                                             <a href="<?= APP_URL; ?>build/view/<?= $build->getId(); ?>?is_new=<?= urlencode($isNew); ?>&plugin=<?= urlencode($plugin); ?>&severity=<?= urlencode($currentSeverity); ?>#errors">
-                                                <?= Lang::get(BuildError::getSeverityName($currentSeverity)); ?>
+                                                <?= $this->e(Lang::get(BuildError::getSeverityName($currentSeverity))); ?>
                                             </a>
                                         </li>
                                     <?php endforeach; ?>
@@ -320,14 +319,14 @@ use PHPCensor\Model\Environment;
 
 <script src="<?= APP_URL; ?>assets/js/build.js"></script>
 <script>
-    var PER_PAGE       = <?= $perPage; ?>;
-    var PAGE           = <?= $page; ?>;
-    var BUILD_PLUGIN   = '<?= $plugin; ?>';
-    var BUILD_SEVERITY = '<?= $severity; ?>';
-    var BUILD_IS_NEW   = '<?= $isNew; ?>';
+    var PER_PAGE       = <?= $this->js((int) $perPage); ?>;
+    var PAGE           = <?= $this->js((int) $page); ?>;
+    var BUILD_PLUGIN   = <?= $this->js((string) $plugin); ?>;
+    var BUILD_SEVERITY = <?= $this->js((string) $severity); ?>;
+    var BUILD_IS_NEW   = <?= $this->js((string) $isNew); ?>;
 
-    var ActiveBuild = new Build(<?= $build->getId(); ?>);
-    ActiveBuild.setupBuild(<?= \json_encode($data); ?>, <?= \json_encode($build->getFileLinkTemplate()); ?>);
+    var ActiveBuild = new Build(<?= $this->js((int) $build->getId()); ?>);
+    ActiveBuild.setupBuild(<?= $this->js($data); ?>, <?= $this->js($build->getFileLinkTemplate()); ?>);
 
     var url = document.location.toString();
     if (url.match('#')) {
@@ -342,7 +341,7 @@ use PHPCensor\Model\Environment;
 
 <?php
 foreach ($uiPlugins as $uiPlugin) {
-    print '<script src="' . APP_URL . 'assets/js/build-plugins/' . $uiPlugin . '"></script>' . PHP_EOL;
+    print '<script src="' . $this->e(APP_URL . 'assets/js/build-plugins/' . $uiPlugin) . '"></script>' . PHP_EOL;
 }
 ?>
 
@@ -352,8 +351,8 @@ foreach ($uiPlugins as $uiPlugin) {
 
         $('#delete-build').on('click', function (e) {
             e.preventDefault();
-            confirmDelete("<?= APP_URL; ?>build/delete/<?= $build->getId(); ?>")
-                .onCloseConfirmed = function () {window.location = '<?= APP_URL; ?>project/view/<?= $build->getProjectId(); ?>'};
+            confirmDelete(<?= $this->js(APP_URL . 'build/delete/' . $build->getId()); ?>)
+                .onCloseConfirmed = function () {window.location = <?= $this->js(APP_URL . 'project/view/' . $build->getProjectId()); ?>};
         });
     });
 </script>

@@ -1,11 +1,10 @@
 <?php
 
-use PHPCensor\Helper\Template;
 use SensioLabs\AnsiConverter\AnsiToHtmlConverter;
 
 ?>
 <p style="margin: 10px; background: #fafafa">
-    <?= Template::clean($build->getCommitMessage()); ?>
+    <?= $this->e($build->getCommitMessage()); ?>
 </p>
 <pre class="ansi_color_bg_black ansi_color_fg_white" style="padding: 4px">
     <?php

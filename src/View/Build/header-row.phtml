@@ -17,7 +17,7 @@ use PHPCensor\Model\Build;
         <?php endif; ?>
 
         <h4>
-            <?= $build->getProject()->getTitle(); ?>
+            <?= $this->e($build->getProject()->getTitle()); ?>
 
             <?php if ($build->getStatus() == Build::STATUS_PENDING): ?>
                 <small class="pull-right">
@@ -30,7 +30,7 @@ use PHPCensor\Model\Build;
             <?php endif; ?>
         </h4>
         <p>
-            <?= Lang::get('branch_x', $build->getBranch()); ?>
+            <?= $this->e(Lang::get('branch_x', $build->getBranch())); ?>
         </p>
     </a>
 </li>

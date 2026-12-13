@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PHPCensor;
 
+use JsonException;
 use PHPCensor\Common\Exception\RuntimeException;
 
 /**
@@ -68,6 +69,26 @@ class View
     public function __set(string $key, $value): void
     {
         $this->data[$key] = $value;
+    }
+
+    public function e($value): string
+    {
+        if (null === $value) {
+            return '';
+        }
+
+        return \htmlspecialchars((string) $value, \ENT_QUOTES | \ENT_SUBSTITUTE, 'UTF-8');
+    }
+
+    /**
+     * @throws JsonException
+     */
+    public function js($value): string
+    {
+        return \json_encode(
+            $value,
+            \JSON_HEX_TAG | \JSON_HEX_APOS | \JSON_HEX_QUOT | \JSON_HEX_AMP | \JSON_UNESCAPED_UNICODE | \JSON_INVALID_UTF8_SUBSTITUTE | \JSON_THROW_ON_ERROR
+        );
     }
 
     public function render(): string

@@ -4,19 +4,19 @@ use PHPCensor\Form\Element\CheckboxGroup;
 
 ?>
 <?php if (!($parent instanceof CheckboxGroup)): ?>
-<div class="control-group <?= $containerClass ?> <?= (isset($error) ? 'error' : ''); ?>">
+<div class="control-group <?= $this->e($containerClass); ?> <?= (isset($error) ? 'error' : ''); ?>">
     <div class="controls">
         <div class="checkbox">
             <?php endif; ?>
-            <label class="checkbox <?= $class; ?>" for="<?= $id ?>">
-                <input type="checkbox" id="<?= $id; ?>" name="<?= $name; ?>"
-                    value="<?= $checkedValue; ?>"
+            <label class="checkbox <?= $this->e($class); ?>" for="<?= $this->e($id); ?>">
+                <input type="checkbox" id="<?= $this->e($id); ?>" name="<?= $this->e($name); ?>"
+                    value="<?= $this->e($checkedValue); ?>"
                     <?= ($checked ? 'checked' : ''); ?> <?= $required ? 'required' : '' ?>
                 >
-                <?= $label; ?>
+                <?= $this->e($label); ?>
             </label>
             <?php if (isset($error)): ?>
-                <span class="help-block"><?= $error; ?></span>
+                <span class="help-block"><?= $this->e($error); ?></span>
             <?php endif; ?>
             <?php if (!($parent instanceof CheckboxGroup)): ?>
         </div>

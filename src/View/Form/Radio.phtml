@@ -1,21 +1,21 @@
-<div id="<?= $id; ?>" class="control-group <?= $containerClass; ?>">
+<div id="<?= $this->e($id); ?>" class="control-group <?= $this->e($containerClass); ?>">
     <?php if ($label): ?>
-        <label class="control-label"><?= $label; ?></label>
+        <label class="control-label"><?= $this->e($label); ?></label>
     <?php endif; ?>
     <div class="controls">
         <?php foreach ($options as $val => $lbl): ?>
-            <label class="radio" for="radio-<?= $id; ?>-<?= $val; ?>">
-                <input type="radio" id="radio-<?= $id; ?>-<?= $val; ?>" class="<?= $class; ?>"
-                    name="<?= $name; ?>"
-                    value="<?= $val; ?>"
+            <label class="radio" for="radio-<?= $this->e($id); ?>-<?= $this->e($val); ?>">
+                <input type="radio" id="radio-<?= $this->e($id); ?>-<?= $this->e($val); ?>" class="<?= $this->e($class); ?>"
+                    name="<?= $this->e($name); ?>"
+                    value="<?= $this->e($val); ?>"
                     <?= ($value == $val) ? ' checked="checked"' : ''; ?> <?= $required ? 'required' : '' ?>
                 >
-                <?= $lbl; ?>
+                <?= $this->e($lbl); ?>
             </label>
         <?php endforeach; ?>
 
         <?php if (isset($error)): ?>
-            <span class="help-block"><?= $error; ?></span>
+            <span class="help-block"><?= $this->e($error); ?></span>
         <?php endif; ?>
     </div>
 </div>
