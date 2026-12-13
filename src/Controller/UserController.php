@@ -100,7 +100,13 @@ class UserController extends WebController
         // then match: only admins change emails (here or in /user/edit).
         $emailLocked = $locked || (!$user->getIsAdmin() && $this->authentication->hasRedirectProviderConfigured());
 
-        if ('POST' === $this->request->getMethod()) {
+        $csrf = new Csrf($this->session, 'profile_form');
+        // Read from the request body only; all() because InputBag::get() rejects arrays.
+        $csrf->setValue($this->request->request->all()['profile_form'] ?? null);
+
+        if ('POST' === $this->request->getMethod() && !$csrf->validate()) {
+            $this->view->error = Lang::get('form_token_invalid');
+        } elseif ('POST' === $this->request->getMethod()) {
             $name = $this->getParam('name', null);
             $email = $emailLocked ? (string) $user->getEmail() : $this->getParam('email', null);
             $password = $locked ? null : $this->getParam('password', null);

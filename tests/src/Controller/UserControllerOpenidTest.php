@@ -137,6 +137,12 @@ class UserControllerOpenidTest extends TestCase
 
     private function controller(array $post, ?Service $authentication = null): TestableUserController
     {
+        // The profile form checks its CSRF token: send a valid one, as the rendered form would.
+        $tokens = $this->session->get('csrf_tokens', []);
+        $tokens['profile_form'] = 'profile-tok';
+        $this->session->set('csrf_tokens', $tokens);
+        $post += ['profile_form' => 'profile-tok'];
+
         $request = new Request([], $post);
         $request->setMethod('POST');
 
