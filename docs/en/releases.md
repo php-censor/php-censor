@@ -3,12 +3,12 @@ Releases
 
 PHP Censor release versions:
 
-|       Version        |  Latest  |    Branch     |                            Status                             | Minimal PHP Version |
+|       Version        |  Latest  |    Branch     |                            Status                             | PHP Version |
 |:--------------------:|:--------:|:-------------:|:-------------------------------------------------------------:|:-------------------:|
 | `1.0` (Morty Smith)  | `1.0.16` | `release-1.0` |                 Old version (**UNSUPPORTED**)                 |    `>=5.6, <8.0`    |
 |  `1.1` (Birdperson)  | `1.1.6`  | `release-1.1` |                 Old version (**UNSUPPORTED**)                 |    `>=5.6, <8.0`    |
 | `1.2` (Summer Smith) | `1.2.4`  | `release-1.2` |                 Old version (**UNSUPPORTED**)                 |    `>=5.6, <8.0`    |
 | `1.3` (Jerry Smith)  | `1.3.7`  | `release-1.3` |                 Old version (**UNSUPPORTED**)                 |    `>=5.6, <8.0`    |
-| `2.0` (Rick Sanchez) | `2.0.17` | `release-2.0` | Old version ([Upgrade from v1 to v2](upgrades/UPGRADE_2.0.md)) (**UNSUPPORTED**) |       `>=7.4`       |
-| `2.1` (Mr. Meeseeks) | `2.1.9`  | `release-2.1` |                      Current stable version                      |       `>=7.4`       |
+| `2.0` (Rick Sanchez) | `2.0.18` | `release-2.0` | Old version ([Upgrade from v1 to v2](upgrades/UPGRADE_2.0.md)) (**UNSUPPORTED**) |       `>=7.4, <8.6`       |
+| `2.1` (Mr. Meeseeks) | `2.1.10`  | `release-2.1` |                      Current stable version                      |       `>=7.4, <8.6`       |
 |        `3.0`         | - |   `master`    | Current unstable branch (3.0 in the future)                   |       `>=8.4`       |
