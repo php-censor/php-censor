@@ -10,28 +10,30 @@ use Override;
 use PDO;
 use Pdo\Mysql;
 use Pheanstalk\Contract\SocketFactoryInterface;
+use Phinx\Console\Command\AbstractCommand as PhinxAbstractCommand;
 use PHPCensor\Command\Action\CreateAdmin;
 use PHPCensor\Common\Exception\InvalidArgumentException;
 use PHPCensor\Common\Exception\RuntimeException;
+use PHPCensor\Console\Application;
 use PHPCensor\Model\ProjectGroup;
 use PHPCensor\Store\ProjectGroupStore;
 use PHPCensor\Store\UserStore;
 use Symfony\Component\Console\Helper\QuestionHelper;
+use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
+use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Question\Question;
 use Symfony\Component\Yaml\Dumper;
 use Throwable;
 
-use function exec;
 use function extension_loaded;
 use function file_exists;
 use function file_get_contents;
 use function file_put_contents;
 use function filter_var;
 use function function_exists;
-use function implode;
 use function rtrim;
 use function strtolower;
 use function trim;
@@ -534,24 +536,28 @@ class InstallCommand extends Command
     private function setupDatabase(OutputInterface $output): bool
     {
         $output->write('Setting up your database...');
-
-        exec(
-            ROOT_DIR . 'bin/console php-censor-migrations:migrate',
-            $outputMigration,
-            $status
-        );
-
         $output->writeln('');
-        $output->writeln(implode(\PHP_EOL, $outputMigration));
-        if (0 === $status) {
-            $output->writeln('<info>OK</info>');
 
-            return true;
+        $application = $this->getApplication();
+        $migrateCommand = $application->find('php-censor-migrations:migrate');
+
+        $childOutput = new BufferedOutput();
+
+        try {
+            if ($application instanceof Application && $migrateCommand instanceof PhinxAbstractCommand) {
+                $migrateCommand->setConfig($application->createPhinxConfig());
+            }
+
+            $returnCode = $migrateCommand->run(new ArrayInput([]), $childOutput);
+        } catch (Throwable $ex) {
+            $output->writeln('<error>Migration did not finish. Exception: ' . $ex->getMessage() . '</error>');
+
+            return false;
         }
 
-        $output->writeln('<error>Migration did not finish</error>');
+        $output->writeln($childOutput->fetch());
 
-        return false;
+        return 0 === $returnCode;
     }
 
     /**
