@@ -156,7 +156,9 @@ branch-dev:
 
 Section `build_settings` contents common build settings:
 
-* Option `php` set php executable path (For example: `php: php7.4` or `php: /usr/local/bin/php`. Default value: `php: php`).
+* Option `php` sets PHP executable path and overrides the global
+  [`php-censor.php`](configuring_application.md#php-executable-for-builds) option (For example: `php: php8.4` or
+  `php: /usr/local/bin/php`. Default value: `php-censor.php` from `config.yml`, or `php` if not set).
 
 * Option `verbose` enable/disable verbosity of plugins output (Default value: `verbose: true`).
 

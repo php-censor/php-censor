@@ -22,6 +22,7 @@ php-censor:
     name:     php-censor-db
     username: php-censor-user
     password: php-censor-password
+  php:      php # Default PHP executable path for builds (for example: 'php8.4' or '/usr/local/bin/php'; default: 'php')
   language: en
   per_page: 10
   url:      'http://php-censor.local'
@@ -95,6 +96,21 @@ php-censor:
     last_builds:
       side: right
 ```
+
+PHP executable for builds
+-------------------------
+
+The `php-censor.php` option sets the default PHP CLI executable path used to run plugins during builds (default: `php`).
+Use it when builds should run with a specific PHP binary by default instead of `php` from `PATH`:
+
+```yml
+php-censor:
+  php: php8.4 # or '/usr/local/bin/php'
+```
+
+Individual projects can override this setting using the `build_settings.php` option in their
+[build configuration](configuring_project.md#common-build-settings) (`.php-censor.yml` or project build configuration in
+the web interface).
 
 Dashboard widgets
 -----------------
