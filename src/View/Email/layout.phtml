@@ -9,17 +9,17 @@
     <body>
         <div style="background: #<?= ($build->isSuccessful() ? '090' : '900'); ?>; padding: 25px;">
             <div style="background: #fff; padding: 15px; border-radius: 5px">
-                <header><?= $project->getTitle(); ?> - Build #<?= $build->getId(); ?></header>
+                <header><?= $this->e($project->getTitle()); ?> - Build #<?= (int) $build->getId(); ?></header>
                 <div>
                     <p>
-                        Your commit <strong><?= $build->getCommitId(); ?></strong> generated a
+                        Your commit <strong><?= $this->e($build->getCommitId()); ?></strong> generated a
                         <?= ($build->isSuccessful() ? 'success' : 'failed'); ?> build in project
-                        <strong><?= $project->getTitle(); ?></strong>.
+                        <strong><?= $this->e($project->getTitle()); ?></strong>.
                     </p>
                     <?= $content; ?>
                 </div>
                 <footer>
-                    You can review <a href="<?= $build->getCommitLink(); ?>">your commit</a>
+                    You can review <a href="<?= $this->e($build->getCommitLink()); ?>">your commit</a>
                     and the <a href="<?= APP_URL . 'build/view/' . $build->getId(); ?>">build log</a>.
                 </footer>
             </div>

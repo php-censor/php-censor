@@ -1,7 +1,6 @@
 <?php
 
 use PHPCensor\Helper\Lang;
-use PHPCensor\Helper\Template;
 use PHPCensor\Model\Build;
 use PHPCensor\Store\EnvironmentStore;
 use PHPCensor\Store\Factory;
@@ -71,7 +70,7 @@ use PHPCensor\Store\Factory;
         <!-- /.timeline-label -->
         <!-- timeline item -->
         <li>
-            <i class="fa fa-<?= $build->getProject()->getIcon(); ?> bg-<?= $color; ?>"></i>
+            <i class="fa fa-<?= $this->e($build->getProject()->getIcon()); ?> bg-<?= $color; ?>"></i>
             <div class="timeline-item">
                 <span class="time"><i class="fa fa-clock-o"></i>
                 <?php
@@ -91,45 +90,35 @@ use PHPCensor\Store\Factory;
                         <?= Lang::get('build'); ?> #<?= $build->getId(); ?>
                     </a>
                     &mdash;
-                    <?= $build->getSourceHumanize(); ?>
-
-                    &mdash;
-                    <?= Lang::get('total_errors'); ?>:
-                    <?= (int)$build->getErrorsTotal(); ?>
-                    <?php if (!in_array($build->getStatus(), [Build::STATUS_PENDING, Build::STATUS_RUNNING], true)): ?>
-                        <?php $trend = $build->getErrorsTrend(); ?>
-                        <?php if (1 === $trend): ?>
-                            <i class="fa fa-arrow-down arrow_trend_positive"></i>
-                        <?php elseif (-1 === $trend): ?>
-                            <i class="fa fa-arrow-up arrow_trend_negative"></i>
-                        <?php endif; ?>
-                    <?php endif; ?>
-
-                    <?php if ($newErrorsCount = $build->getErrorsNew()): ?>
-                        /
-                        <?= Lang::get('new_errors'); ?>:
-                        <?= $newErrorsCount; ?>
+                    <a href="<?= APP_URL; ?>project/view/<?= $build->getProjectId(); ?>">
+                        <?= $this->e($build->getProject()->getTitle()); ?>
+                    </a>
+                    <?php if ($environment): ?>
+                        &mdash;
+                        <i class="fa fa-gear"></i>
+                        <span style="color: #999"><?= $this->e($environment); ?></span>
                     <?php endif; ?>
                 </h3>
 
                 <div class="timeline-body">
                     <p>
-                    <?php if (in_array($build->getSource(), Build::$pullRequestSources, true)): ?>
-                        <a href="<?= $build->getRemoteBranchLink(); ?>">
+                    <?= $build->getSourceHumanize(); ?> &mdash;
+                    <?php if (\in_array($build->getSource(), Build::$pullRequestSources, true)): ?>
+                        <a href="<?= $this->e($build->getRemoteBranchLink()); ?>">
                             <i class="fa fa-code-fork"></i>
-                            <?= $build->getRemoteBranch(); ?> :
+                            <?= $this->e($build->getRemoteBranch()); ?> :
                         </a>
                     <?php endif; ?>
 
-                    <a href="<?= $build->getBranchLink(); ?>">
+                    <a href="<?= $this->e($build->getBranchLink()); ?>">
                         <i class="fa fa-code-fork"></i>
-                        <?= $build->getBranch(); ?>
+                        <?= $this->e($build->getBranch()); ?>
                     </a>
-                    <?= $branches ? ' + '.implode(', ', $branches) : ''; ?>
+                    <?= $branches ? ' + ' . $this->e(\implode(', ', $branches)) : ''; ?>
                     <?php if ($tag = $build->getTag()): ?> /
-                        <a href="<?= $build->getTagLink(); ?>">
+                        <a href="<?= $this->e($build->getTagLink()); ?>">
                             <i class="fa fa-tag"></i>
-                            <?= $tag; ?>
+                            <?= $this->e($tag); ?>
                         </a>
                     <?php endif; ?>
                     <?php
@@ -137,14 +126,14 @@ use PHPCensor\Store\Factory;
                             echo ' &mdash; ';
                             echo sprintf(
                                 '<a href="%s">%s %s</a>',
-                                $build->getCommitLink(),
-                                substr($build->getCommitId(), 0, 7),
-                                $build->getCommitterEmail() ? ('(' . $build->getCommitterEmail() . ')') : ''
+                                $this->e($build->getCommitLink()),
+                                $this->e(substr((string) $build->getCommitId(), 0, 7)),
+                                $build->getCommitterEmail() ? ('(' . $this->e($build->getCommitterEmail()) . ')') : ''
                             );
-                            $buildCommitMessage = Template::clean($build->getCommitMessage());
+                            $buildCommitMessage = $build->getCommitMessage();
                             if ($buildCommitMessage) {
-                                echo '</p><p>';
-                                echo $buildCommitMessage;
+                                echo ' &mdash; ';
+                                echo $this->e($buildCommitMessage);
                             }
                         }
                     ?>

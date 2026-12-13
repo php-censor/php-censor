@@ -17,11 +17,11 @@ $user = $this->getUser();
 
     <?php if ($user && $user->getIsAdmin()): ?>
         <div class="box-body">
-            <strong>Message</strong>: <?= $exception->getMessage(); ?><br />
-            <strong>File</strong>: <?= $exception->getFile(); ?><br />
-            <strong>Line</strong>: <?= $exception->getLine(); ?><br />
+            <strong>Message</strong>: <?= $this->e($exception->getMessage()); ?><br />
+            <strong>File</strong>: <?= $this->e($exception->getFile()); ?><br />
+            <strong>Line</strong>: <?= $this->e($exception->getLine()); ?><br />
             <strong>Trace</strong>:
-            <pre style="white-space: pre-wrap"><?= $exception->getTraceAsString(); ?></pre>
+            <pre style="white-space: pre-wrap"><?= $this->e($exception->getTraceAsString()); ?></pre>
         </div>
     <?php endif; ?>
 </div>

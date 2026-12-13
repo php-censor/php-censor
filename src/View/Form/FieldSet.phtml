@@ -1,6 +1,6 @@
-<fieldset class="row <?= $class; ?>">
+<fieldset class="row <?= $this->e($class); ?>">
     <?php if ($label): ?>
-        <legend><?= $label; ?></legend>
+        <legend><?= $this->e($label); ?></legend>
     <?php endif; ?>
 
     <?php foreach ($children as $field): ?>

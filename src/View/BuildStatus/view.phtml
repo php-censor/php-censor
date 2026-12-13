@@ -1,7 +1,6 @@
 <?php
 
 use PHPCensor\Helper\Lang;
-use PHPCensor\Helper\Template;
 use PHPCensor\Model\Build;
 use PHPCensor\Store\EnvironmentStore;
 use PHPCensor\Store\Factory;
@@ -37,24 +36,24 @@ if (!empty($latest)): ?>
     <div class="small-box small-box-full bg-<?= $statusClass; ?>">
         <div class="inner">
             <h3 class="box-title">
-                <?= $latest->getProject()->getTitle(); ?> #<?= $latest->getId(); ?> (<?= $statusText; ?>)
+                <?= $this->e($latest->getProject()->getTitle()); ?> #<?= (int) $latest->getId(); ?> (<?= $this->e($statusText); ?>)
             </h3>
             <p>
-                <?php $latestCommitMessage = Template::clean($latest->getCommitMessage()); ?>
+                <?php $latestCommitMessage = $latest->getCommitMessage(); ?>
                 <?php if ($latestCommitMessage): ?>
-                    <?= $latestCommitMessage; ?><br /><br />
+                    <?= $this->e($latestCommitMessage); ?><br /><br />
                 <?php endif; ?>
 
-                <strong>Branch: </strong> <?= $latest->getBranch(); ?><br />
-                <strong>Committer: </strong> <?= $latest->getCommitterEmail(); ?>
+                <strong>Branch: </strong> <?= $this->e($latest->getBranch()); ?><br />
+                <strong>Committer: </strong> <?= $this->e($latest->getCommitterEmail()); ?>
 
                 <?php if (!empty($latest->getCommitId())): ?>
-                    <br /><strong>Commit: </strong> <?= $latest->getCommitId(); ?><br>
+                    <br /><strong>Commit: </strong> <?= $this->e($latest->getCommitId()); ?><br>
                 <?php endif; ?>
             </p>
         </div>
         <div class="icon">
-            <i class="fa fa-<?= $project->getIcon(); ?>"></i>
+            <i class="fa fa-<?= $this->e($project->getIcon()); ?>"></i>
         </div>
         <div style="clear: both;"></div>
     </div>
@@ -120,9 +119,9 @@ if (!empty($latest)): ?>
                     if (!empty($build->getCommitId())) {
                         print sprintf(
                             '<a href="%s">%s %s</a>',
-                            $build->getCommitLink(),
-                            substr($build->getCommitId(), 0, 7),
-                            $build->getCommitterEmail() ? ('(' . $build->getCommitterEmail() . ')') : ''
+                            $this->e($build->getCommitLink()),
+                            $this->e(substr((string) $build->getCommitId(), 0, 7)),
+                            $build->getCommitterEmail() ? ('(' . $this->e($build->getCommitterEmail()) . ')') : ''
                         );
                     } else {
                         print '&mdash;';
@@ -131,22 +130,22 @@ if (!empty($latest)): ?>
                 </td>
 
                 <td>
-                    <?php if (in_array($build->getSource(), Build::$pullRequestSources, true)): ?>
-                        <a href="<?= $build->getRemoteBranchLink(); ?>">
+                    <?php if (\in_array($build->getSource(), Build::$pullRequestSources, true)): ?>
+                        <a href="<?= $this->e($build->getRemoteBranchLink()); ?>">
                             <i class="fa fa-code-fork"></i>
-                            <?= $build->getRemoteBranch(); ?> :
+                            <?= $this->e($build->getRemoteBranch()); ?> :
                         </a>
                     <?php endif; ?>
-                    <a href="<?= $build->getBranchLink();?>">
+                    <a href="<?= $this->e($build->getBranchLink()); ?>">
                         <i class="fa fa-code-fork"></i>
-                        <?= $build->getBranch(); ?>
+                        <?= $this->e($build->getBranch()); ?>
                     </a>
                     <?php $branches = $build->getExtra('branches'); ?>
-                    <?= $branches ? ' + '.implode(', ', $branches) : ''; ?>
+                    <?= $branches ? ' + ' . $this->e(\implode(', ', $branches)) : ''; ?>
                     <?php if ($tag = $build->getTag()): ?> /
-                        <a href="<?= $build->getTagLink(); ?>">
+                        <a href="<?= $this->e($build->getTagLink()); ?>">
                             <i class="fa fa-tag"></i>
-                            <?= $tag; ?>
+                            <?= $this->e($tag); ?>
                         </a>
                     <?php endif; ?>
                 </td>
@@ -163,7 +162,7 @@ if (!empty($latest)): ?>
                             }
                         }
 
-                        echo !empty($environment) ? $environment : '—' ;
+                        echo !empty($environment) ? $this->e($environment) : '—' ;
                     ?>
                 </td>
                 <td>

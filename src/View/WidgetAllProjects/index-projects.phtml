@@ -93,7 +93,7 @@ foreach ($projects as $project):
         <div class="inner">
             <h3>
                 <a href="<?= APP_URL; ?>project/view/<?= $project->getId(); ?>">
-                    <?= $project->getTitle(); ?>
+                    <?= $this->e($project->getTitle()); ?>
                 </a>
             </h3>
 
@@ -103,7 +103,7 @@ foreach ($projects as $project):
 
         </div>
         <div class="icon">
-            <i class="fa fa-<?= $project->getIcon(); ?>"></i>
+            <i class="fa fa-<?= $this->e($project->getIcon()); ?>"></i>
         </div>
         <a href="<?= APP_URL; ?>project/view/<?= $project->getId(); ?>" class="small-box-footer small-box-footer-project">
             <div class="pull-left" style="margin-left: 10px">

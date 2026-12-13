@@ -145,11 +145,14 @@ class ProjectController extends WebController
 
         $this->layout->title    = $project->getTitle();
         $this->layout->subtitle = '';
+        $this->layout->subtitleIcon = '';
 
         if (!empty($this->view->environment)) {
-            $this->layout->subtitle = '<i class="fa fa-gear"></i> ' . $this->view->environment;
+            $this->layout->subtitleIcon = 'gear';
+            $this->layout->subtitle = $this->view->environment;
         } elseif (!empty($this->view->branch)) {
-            $this->layout->subtitle = '<i class="fa fa-code-fork"></i> ' . $this->view->branch;
+            $this->layout->subtitleIcon = 'code-fork';
+            $this->layout->subtitle = $this->view->branch;
         }
 
         return $this->view->render();

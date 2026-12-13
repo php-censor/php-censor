@@ -6,6 +6,7 @@ use PHPCensor\Model\User;
 use PHPCensor\Store\Factory;
 use PHPCensor\Store\UserStore;
 use RuntimeException;
+use JsonException;
 
 class View
 {
@@ -95,10 +96,27 @@ class View
         $this->data[$key] = $value;
     }
 
+    public function e($value): string
+    {
+        if (null === $value) {
+            return '';
+        }
+
+        return \htmlspecialchars((string) $value, \ENT_QUOTES | \ENT_SUBSTITUTE, 'UTF-8');
+    }
+
     /**
-     * @return string
+     * @throws JsonException
      */
-    public function render()
+    public function js($value): string
+    {
+        return \json_encode(
+            $value,
+            \JSON_HEX_TAG | \JSON_HEX_APOS | \JSON_HEX_QUOT | \JSON_HEX_AMP | \JSON_UNESCAPED_UNICODE | \JSON_INVALID_UTF8_SUBSTITUTE | \JSON_THROW_ON_ERROR
+        );
+    }
+
+    public function render(): string
     {
         extract($this->data);
 

@@ -1,7 +1,6 @@
 <?php
 
 use PHPCensor\Helper\Lang;
-use PHPCensor\Helper\Template;
 use PHPCensor\Model\Build;
 use PHPCensor\Model\BuildError;
 
@@ -10,19 +9,19 @@ use PHPCensor\Model\BuildError;
  * @var BuildError[] $errors
  */
 
-$linkTemplate = $build->getFileLinkTemplate();
+$linkTemplate = (string) $build->getFileLinkTemplate();
 
 foreach ($errors as $error):
 
-    $link = str_replace('{BASEFILE}', basename($error->getFile()), $linkTemplate);
-    $link = str_replace('{FILE}', $error->getFile(), $link);
-    $link = str_replace('{LINE}', $error->getLineStart(), $link);
+    $link = \str_replace('{BASEFILE}', \basename((string) $error->getFile()), $linkTemplate);
+    $link = \str_replace('{FILE}', (string) $error->getFile(), $link);
+    $link = \str_replace('{LINE}', (string) $error->getLineStart(), $link);
 
     if ($error->getLineStart() == $error->getLineEnd() || !$error->getLineEnd()) {
         # For Github
         $link = str_replace('-L{LINE_END}', '', $link);
     } else {
-        $link = str_replace('{LINE_END}', $error->getLineEnd(), $link);
+        $link = \str_replace('{LINE_END}', (string) $error->getLineEnd(), $link);
     }
 ?>
    <tr>
@@ -32,23 +31,23 @@ foreach ($errors as $error):
            <?php endif; ?>
        </td>
        <td>
-           <span class="label label-<?= $error->getSeverityClass(); ?>">
-               <?= Lang::get($error->getSeverityString()); ?>
+           <span class="label label-<?= $this->e($error->getSeverityClass()); ?>">
+               <?= $this->e(Lang::get($error->getSeverityString())); ?>
            </span>
        </td>
-       <td><?= Lang::get($error->getPlugin()); ?></td>
-       <td><a href="<?= $link; ?>"><?= $error->getFile(); ?></a></td>
+       <td><?= $this->e(Lang::get($error->getPlugin())); ?></td>
+       <td><a href="<?= $this->e($link); ?>"><?= $this->e($error->getFile()); ?></a></td>
        <td>
-           <a href="<?= $link; ?>">
+           <a href="<?= $this->e($link); ?>">
            <?php
            if ($error->getLineStart() == $error->getLineEnd() || !$error->getLineEnd()) {
-               echo $error->getLineStart();
+               echo $this->e($error->getLineStart());
            } else {
-               echo $error->getLineStart() . ' - ' . $error->getLineEnd();
+               echo $this->e($error->getLineStart()) . ' - ' . $this->e($error->getLineEnd());
            }
            ?>
            </a>
        </td>
-       <td class="visible-line-breaks"><?= Template::clean(trim($error->getMessage())); ?></td>
+       <td class="visible-line-breaks"><?= $this->e(trim((string) $error->getMessage())); ?></td>
    </tr>
 <?php endforeach; ?>

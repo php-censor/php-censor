@@ -10,20 +10,20 @@ use PHPCensor\Helper\Lang;
 ?>
 <ul class="pagination">
     <?php if ($paginator->getPrevUrl()): ?>
-        <li><a href="<?= $paginator->getPrevUrl(); ?>"><?= Lang::get('prev_link'); ?></a></li>
+        <li><a href="<?= $this->e($paginator->getPrevUrl()); ?>"><?= Lang::get('prev_link'); ?></a></li>
     <?php endif; ?>
 
     <?php foreach ($paginator->getPages() as $pageArray): ?>
         <?php if ($pageArray['url']): ?>
             <li <?= $pageArray['isCurrent'] ? 'class="active"' : ''; ?>>
-                <a href="<?= $pageArray['url']; ?>"><?= $pageArray['num']; ?></a>
+                <a href="<?= $this->e($pageArray['url']); ?>"><?= $this->e($pageArray['num']); ?></a>
             </li>
         <?php else: ?>
-            <li class="disabled"><span><?= $pageArray['num']; ?></span></li>
+            <li class="disabled"><span><?= $this->e($pageArray['num']); ?></span></li>
         <?php endif; ?>
     <?php endforeach; ?>
 
     <?php if ($paginator->getNextUrl()): ?>
-        <li><a href="<?= $paginator->getNextUrl(); ?>"><?= Lang::get('next_link'); ?></a></li>
+        <li><a href="<?= $this->e($paginator->getNextUrl()); ?>"><?= Lang::get('next_link'); ?></a></li>
     <?php endif; ?>
 </ul>

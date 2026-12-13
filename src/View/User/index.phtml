@@ -1,7 +1,6 @@
 <?php
 
 use PHPCensor\Helper\Lang;
-use PHPCensor\Helper\Template;
 
 $currentUser = $this->getUser();
 
@@ -45,12 +44,12 @@ $currentUser = $this->getUser();
                         <tr class="<?= $cls; ?>">
                             <td>
                                 <?php if ($currentUser->getIsAdmin() || $currentUser == $user): ?>
-                                <a href="<?= APP_URL; ?>user/edit/<?= $user->getId(); ?>"><?= $user->getEmail(); ?></a>
+                                <a href="<?= APP_URL; ?>user/edit/<?= $user->getId(); ?>"><?= $this->e($user->getEmail()); ?></a>
                                 <?php else: ?>
-                                <?= $user->getEmail(); ?>
+                                <?= $this->e($user->getEmail()); ?>
                                 <?php endif; ?>
                             </td>
-                            <td><?= Template::clean($user->getName()); ?></td>
+                            <td><?= $this->e($user->getName()); ?></td>
                             <td><?= $status; ?></td>
                             <td>
                                 <div class="btn-group btn-group-right">

@@ -21,7 +21,7 @@ $user = $this->getUser();
 <html>
 <head>
     <meta charset="UTF-8">
-    <title><?= $title; ?><?= (!empty($subtitle) ? ' - ' . $subtitle : ''); ?></title>
+    <title><?= $this->e($title); ?><?= (!empty($subtitle) ? ' - ' . $this->e($subtitle) : ''); ?></title>
     <meta content='width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no' name='viewport'>
 
     <link href="<?= APP_URL; ?>assets/vendor/admin-lte/bootstrap/css/bootstrap.min.css" rel="stylesheet" type="text/css" />
@@ -46,18 +46,15 @@ $user = $this->getUser();
     <script src="<?= APP_URL; ?>assets/js/app.js?v2" type="text/javascript"></script>
 
     <script>
-        var APP_URL = '<?= APP_URL; ?>';
-        var LANGUAGE = '<?= Lang::getLanguage(); ?>';
+        var APP_URL = <?= $this->js(APP_URL); ?>;
+        var REALTIME_UI = <?= $this->js((bool) REALTIME_UI); ?>;
+        var LANGUAGE = <?= $this->js(Lang::getLanguage()); ?>;
 
-        <?php if (defined('JSON_UNESCAPED_UNICODE')): ?>
-            var STRINGS = <?= json_encode(Lang::getStrings(), JSON_UNESCAPED_UNICODE); ?>;
-        <?php else: ?>
-            var STRINGS = <?= json_encode(Lang::getStrings()); ?>;
-        <?php endif; ?>
+        var STRINGS = <?= $this->js(Lang::getStrings()); ?>;
     </script>
 
 </head>
-<body class="app-layout <?= (!empty($skin) ? 'skin-' . $skin : 'skin-black'); ?>">
+<body class="app-layout <?= (!empty($skin) ? 'skin-' . $this->e($skin) : 'skin-black'); ?>">
 <div class="wrapper row-offcanvas row-offcanvas-left">
 
 <!-- header logo: style can be found in header.less -->
@@ -110,14 +107,14 @@ $user = $this->getUser();
     <li class="dropdown user user-menu">
         <a href="#" class="dropdown-toggle" data-toggle="dropdown">
             <i class="glyphicon glyphicon-user"></i>
-            <span><?= $user->getName(); ?> <i class="caret"></i></span>
+            <span><?= $this->e($user->getName()); ?> <i class="caret"></i></span>
         </a>
         <ul class="dropdown-menu">
             <!-- User image -->
             <li class="user-header">
-                <img src="https://www.gravatar.com/avatar/<?= md5($user->getEmail()); ?>?d=mm" class="img-circle" alt="<?= $user->getName(); ?>" />
+                <img src="https://www.gravatar.com/avatar/<?= md5($user->getEmail()); ?>?d=mm" class="img-circle" alt="<?= $this->e($user->getName()); ?>" />
                 <p>
-                    <?= $user->getName(); ?>
+                    <?= $this->e($user->getName()); ?>
                 </p>
             </li>
 
@@ -146,10 +143,10 @@ $user = $this->getUser();
             <!-- Sidebar user panel -->
             <div class="user-panel">
                 <div class="pull-left image">
-                    <img src="https://www.gravatar.com/avatar/<?= md5($user->getEmail()); ?>?d=mm" class="img-circle" alt="<?= $user->getName(); ?>" />
+                    <img src="https://www.gravatar.com/avatar/<?= md5($user->getEmail()); ?>?d=mm" class="img-circle" alt="<?= $this->e($user->getName()); ?>" />
                 </div>
                 <div class="pull-left info">
-                    <p><?= Lang::get('hello_name', $user->getName()); ?></p>
+                    <p><?= $this->e(Lang::get('hello_name', $user->getName())); ?></p>
                 </div>
             </div>
             <?php endif; ?>
@@ -193,7 +190,7 @@ $user = $this->getUser();
                     <li class="treeview">
                         <a href="#">
                             <i class="fa fa-folder"></i>
-                            <span><?= $group['title']; ?></span>
+                            <span><?= $this->e($group['title']); ?></span>
                             <i class="fa fa-angle-left pull-right"></i>
                         </a>
 
@@ -202,8 +199,8 @@ $user = $this->getUser();
                             <?php foreach ($group['projects'] as $project): ?>
                             <li>
                                 <a href="<?= APP_URL; ?>project/view/<?= $project->getId(); ?>">
-                                    <i class="fa fa-<?= $project->getIcon(); ?>"></i>
-                                    <span><?= $project->getTitle(); ?></span>
+                                    <i class="fa fa-<?= $this->e($project->getIcon()); ?>"></i>
+                                    <span><?= $this->e($project->getTitle()); ?></span>
                                 </a>
                             </li>
                             <?php endforeach; ?>
@@ -224,8 +221,8 @@ $user = $this->getUser();
                             <?php foreach ($archivedProjects as $archivedProject): ?>
                                 <li>
                                     <a href="<?= APP_URL; ?>project/view/<?= $archivedProject->getId(); ?>">
-                                        <i class="fa fa-<?= $archivedProject->getIcon(); ?>"></i>
-                                        <span><?= $archivedProject->getTitle(); ?></span>
+                                        <i class="fa fa-<?= $this->e($archivedProject->getIcon()); ?>"></i>
+                                        <span><?= $this->e($archivedProject->getTitle()); ?></span>
                                     </a>
                                 </li>
                             <?php endforeach; ?>
@@ -247,10 +244,10 @@ $user = $this->getUser();
             </div>
 
             <h1>
-                <?= (!empty($title) ? $title : 'PHP Censor'); ?>
+                <?= (!empty($title) ? $this->e($title) : 'PHP Censor'); ?>
 
                 <?php if (!empty($subtitle)): ?>
-                <small><?= $subtitle; ?></small>
+                <small><?php if (!empty($subtitleIcon)): ?><i class="fa fa-<?= $this->e($subtitleIcon); ?>"></i> <?php endif; ?><?= $this->e($subtitle); ?></small>
                 <?php endif; ?>
             </h1>
 
@@ -262,7 +259,7 @@ $user = $this->getUser();
             if (!empty($_SESSION['global_error'])) {
                 $message = $_SESSION['global_error'];
                 unset($_SESSION['global_error']);
-                print '<div class="alert alert-danger">' . $message . '</div>';
+                print '<div class="alert alert-danger">' . $this->e($message) . '</div>';
             }
             ?>
 
@@ -270,7 +267,7 @@ $user = $this->getUser();
         </section>
     </aside>
     <footer class="main-footer">
-        PHP Censor v<?= $version; ?>
+        PHP Censor v<?= $this->e($version); ?>
     </footer>
 </div>
 </body>
