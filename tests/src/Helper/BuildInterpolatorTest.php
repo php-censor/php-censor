@@ -12,14 +12,12 @@ use PHPCensor\Model\Build;
 use PHPCensor\Store\EnvironmentStore;
 use PHPCensor\Store\SecretStore;
 use PHPCensor\StoreRegistry;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use Prophecy\PhpUnit\ProphecyTrait;
 
 /**
  * @internal
  */
-#[CoversNothing]
 class BuildInterpolatorTest extends TestCase
 {
     use ProphecyTrait;

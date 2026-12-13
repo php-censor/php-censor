@@ -6,7 +6,6 @@ namespace Tests\PHPCensor\Plugin\Option;
 
 use PHPCensor\Common\Application\ConfigurationInterface;
 use PHPCensor\Plugin\Option\PhpUnitOptions;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -17,7 +16,6 @@ use PHPUnit\Framework\TestCase;
  *
  * @internal
  */
-#[CoversNothing]
 class PhpUnitOptionsTest extends TestCase
 {
     #[DataProvider('provideCommandArgumentsCases')]

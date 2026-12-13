@@ -17,7 +17,6 @@ use PHPCensor\Store\BuildStore;
 use PHPCensor\Store\EnvironmentStore;
 use PHPCensor\Store\ProjectStore;
 use PHPCensor\StoreRegistry;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -35,7 +34,6 @@ use function unlink;
  *
  * @internal
  */
-#[CoversNothing]
 class BuildServiceTest extends TestCase
 {
     private BuildService $testedService;

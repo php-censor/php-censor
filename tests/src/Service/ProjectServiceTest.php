@@ -11,7 +11,6 @@ use PHPCensor\Model\Project;
 use PHPCensor\Service\ProjectService;
 use PHPCensor\Store\ProjectStore;
 use PHPCensor\StoreRegistry;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -23,7 +22,6 @@ use PHPUnit\Framework\TestCase;
  *
  * @internal
  */
-#[CoversNothing]
 class ProjectServiceTest extends TestCase
 {
     private ProjectService $testedService;

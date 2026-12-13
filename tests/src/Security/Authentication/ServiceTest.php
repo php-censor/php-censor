@@ -19,7 +19,6 @@ use PHPCensor\Security\Authentication\UserProvider\Internal;
 use PHPCensor\Security\Authentication\UserProvider\Openid;
 use PHPCensor\Security\Authentication\UserProviderInterface;
 use PHPCensor\StoreRegistry;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -39,7 +38,6 @@ use function json_encode;
 /**
  * @internal
  */
-#[CoversNothing]
 class ServiceTest extends TestCase
 {
     use ProphecyTrait;

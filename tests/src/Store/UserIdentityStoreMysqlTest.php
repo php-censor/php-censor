@@ -11,7 +11,6 @@ use PHPCensor\Model\User;
 use PHPCensor\Model\UserIdentity;
 use PHPCensor\Store\UserIdentityStore;
 use PHPCensor\Store\UserStore;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use Tests\PHPCensor\BaseMysqlTestCase;
 
 use function array_keys;
@@ -19,7 +18,6 @@ use function array_keys;
 /**
  * @internal
  */
-#[CoversNothing]
 class UserIdentityStoreMysqlTest extends BaseMysqlTestCase
 {
     private const string ISSUER = 'https://idp.example.test';

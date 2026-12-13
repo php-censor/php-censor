@@ -8,13 +8,11 @@ use Override;
 use PHPCensor\Model\ProjectGroup;
 use PHPCensor\Store;
 use PHPCensor\Store\ProjectGroupStore;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use Tests\PHPCensor\BasePostgresTestCase;
 
 /**
  * @internal
  */
-#[CoversNothing]
 class ProjectGroupStorePostgresTest extends BasePostgresTestCase
 {
     private Store $store;

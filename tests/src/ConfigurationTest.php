@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\PHPCensor;
 
 use PHPCensor\Configuration;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 use function dirname;
@@ -13,7 +12,6 @@ use function dirname;
 /**
  * @internal
  */
-#[CoversNothing]
 class ConfigurationTest extends TestCase
 {
     public function testEmptyYamlConfig(): void

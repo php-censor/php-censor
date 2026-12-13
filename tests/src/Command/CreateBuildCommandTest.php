@@ -15,7 +15,6 @@ use PHPCensor\Model\Project;
 use PHPCensor\Service\BuildService;
 use PHPCensor\Store\ProjectStore;
 use PHPCensor\StoreRegistry;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Application;
@@ -27,7 +26,6 @@ use function array_slice;
 /**
  * @internal
  */
-#[CoversNothing]
 class CreateBuildCommandTest extends TestCase
 {
     private CreateBuildCommand $command;

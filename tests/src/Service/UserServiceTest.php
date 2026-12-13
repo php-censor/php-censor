@@ -11,7 +11,6 @@ use PHPCensor\Model\User;
 use PHPCensor\Service\UserService;
 use PHPCensor\Store\UserStore;
 use PHPCensor\StoreRegistry;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 
@@ -25,7 +24,6 @@ use function password_verify;
  *
  * @internal
  */
-#[CoversNothing]
 class UserServiceTest extends TestCase
 {
     private UserService $testedService;

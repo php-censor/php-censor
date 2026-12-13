@@ -12,13 +12,11 @@ use PHPCensor\Model;
 use PHPCensor\Model\Base\ProjectGroup;
 use PHPCensor\Model\Base\WebhookRequest;
 use PHPCensor\StoreRegistry;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 /**
  * @internal
  */
-#[CoversNothing]
 class WebhookRequestTest extends TestCase
 {
     private StoreRegistry $storeRegistry;

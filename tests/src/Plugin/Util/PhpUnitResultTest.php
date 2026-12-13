@@ -7,7 +7,6 @@ namespace Tests\PHPCensor\Plugin\Util;
 use PHPCensor\Plugin\Util\PhpUnitResult;
 use PHPCensor\Plugin\Util\PhpUnitResultJson;
 use PHPCensor\Plugin\Util\PhpUnitResultJunit;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\ExpectationFailedException;
 use PHPUnit\Framework\TestCase;
@@ -19,7 +18,6 @@ use PHPUnit\Framework\TestCase;
  *
  * @internal
  */
-#[CoversNothing]
 class PhpUnitResultTest extends TestCase
 {
     /**

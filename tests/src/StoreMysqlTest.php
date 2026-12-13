@@ -12,12 +12,10 @@ use PHPCensor\Model\Project;
 use PHPCensor\Model\ProjectGroup;
 use PHPCensor\Store;
 use PHPCensor\Store\ProjectGroupStore;
-use PHPUnit\Framework\Attributes\CoversNothing;
 
 /**
  * @internal
  */
-#[CoversNothing]
 class StoreMysqlTest extends BaseMysqlTestCase
 {
     private Store $store;

@@ -8,14 +8,12 @@ use Exception;
 use Override;
 use PHPCensor\Helper\CommandExecutor;
 use PHPCensor\Logging\BuildLogger;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use Prophecy\PhpUnit\ProphecyTrait;
 
 /**
  * @internal
  */
-#[CoversNothing]
 class CommandExecutorTest extends TestCase
 {
     use ProphecyTrait;

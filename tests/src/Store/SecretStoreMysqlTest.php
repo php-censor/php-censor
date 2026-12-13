@@ -8,13 +8,11 @@ use Override;
 use PHPCensor\Model\Secret;
 use PHPCensor\Store;
 use PHPCensor\Store\SecretStore;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use Tests\PHPCensor\BaseMysqlTestCase;
 
 /**
  * @internal
  */
-#[CoversNothing]
 class SecretStoreMysqlTest extends BaseMysqlTestCase
 {
     private Store $store;

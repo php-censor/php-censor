@@ -12,7 +12,6 @@ use PHPCensor\DatabaseManager;
 use PHPCensor\Model;
 use PHPCensor\Model\Base\Build;
 use PHPCensor\StoreRegistry;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 use function define;
@@ -20,7 +19,6 @@ use function define;
 /**
  * @internal
  */
-#[CoversNothing]
 class BuildTest extends TestCase
 {
     private StoreRegistry $storeRegistry;

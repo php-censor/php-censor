@@ -15,7 +15,6 @@ use PHPCensor\Plugin\Util\Executor;
 use PHPCensor\Plugin\Util\Factory;
 use PHPCensor\Store\BuildStore;
 use PHPCensor\StoreRegistry;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
@@ -25,7 +24,6 @@ use function sprintf;
 /**
  * @internal
  */
-#[CoversNothing]
 class ExecutorTest extends TestCase
 {
     use ProphecyTrait;

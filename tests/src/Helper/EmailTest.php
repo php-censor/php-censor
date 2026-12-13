@@ -7,13 +7,11 @@ namespace Tests\PHPCensor\Helper;
 use Override;
 use PHPCensor\Common\Application\ConfigurationInterface;
 use PHPCensor\Helper\Email;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 /**
  * @internal
  */
-#[CoversNothing]
 class EmailTest extends TestCase
 {
     private ConfigurationInterface $configuration;

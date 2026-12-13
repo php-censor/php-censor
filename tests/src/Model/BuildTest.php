@@ -18,7 +18,6 @@ use PHPCensor\Model\Project;
 use PHPCensor\Service\ProjectService;
 use PHPCensor\Store\ProjectStore;
 use PHPCensor\StoreRegistry;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use Throwable;
 use TypeError;
@@ -30,7 +29,6 @@ use TypeError;
  *
  * @internal
  */
-#[CoversNothing]
 class BuildTest extends TestCase
 {
     private StoreRegistry $storeRegistry;

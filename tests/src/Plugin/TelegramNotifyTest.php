@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\PHPCensor\Plugin;
 
 use PHPCensor\Plugin\TelegramNotify;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
@@ -13,7 +12,6 @@ use ReflectionClass;
 /**
  * @internal
  */
-#[CoversNothing]
 class TelegramNotifyTest extends TestCase
 {
     #[DataProvider('provideSplitChatIdAndTopicIdCases')]

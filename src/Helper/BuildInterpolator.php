@@ -109,7 +109,10 @@ class BuildInterpolator
             $finalSecrets = [];
 
             foreach ($matches[0] as $index => $match) {
-                $finalSecrets[$index] = $secrets[$matches[1][$index]]->getValue();
+                $secretName = $matches[1][$index];
+                $finalSecrets[$index] = isset($secrets[$secretName])
+                    ? $secrets[$secretName]->getValue()
+                    : $match;
             }
 
             $input = str_replace($matches[0], $finalSecrets, $input);

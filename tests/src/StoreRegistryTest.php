@@ -8,13 +8,11 @@ use PHPCensor\Common\Exception\RuntimeException;
 use PHPCensor\DatabaseManager;
 use PHPCensor\Store\BuildStore;
 use PHPCensor\StoreRegistry;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 /**
  * @internal
  */
-#[CoversNothing]
 class StoreRegistryTest extends TestCase
 {
     public function testConstructor(): void

@@ -12,6 +12,7 @@ use Monolog\Level;
 use Monolog\Logger;
 use Override;
 use Phinx\Config\Config as PhinxConfig;
+use Phinx\Console\Command\AbstractCommand as PhinxAbstractCommand;
 use Phinx\Console\Command\Create;
 use Phinx\Console\Command\Migrate;
 use Phinx\Console\Command\Rollback;
@@ -36,6 +37,9 @@ use PHPCensor\Store\SecretStore;
 use PHPCensor\Store\UserStore;
 use PHPCensor\StoreRegistry;
 use Symfony\Component\Console\Application as BaseApplication;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Output\OutputInterface;
 
 use function array_key_exists;
 use function file_get_contents;
@@ -93,79 +97,20 @@ class Application extends BaseApplication
 
         parent::__construct($name, $version);
 
-        $oldDatabaseSettings = $this->configuration->get('b8.database', []);
-        $databaseSettings = $this->configuration->get('php-censor.database', []);
-        if ($oldDatabaseSettings && !$databaseSettings) {
-            throw new InvalidArgumentException('Missing database settings in application config "config.yml" (Section: "php-censor.database")');
-        }
-
-        $phinxSettings = [];
-        if ($databaseSettings) {
-            $phinxSettings = [
-                'paths' => [
-                    'migrations' => ROOT_DIR . 'src/Migrations',
-                ],
-                // Keep the Phinx 0.12 schema defaults the existing migrations were written for
-                // (signed primary keys matching the signed foreign key columns, NOT NULL columns by default).
-                'feature_flags' => [
-                    'unsigned_primary_keys' => false,
-                    'column_null_default' => false,
-                ],
-                'environments' => [
-                    'default_migration_table' => 'migrations',
-                    'default_environment' => 'php-censor',
-                    'php-censor' => [
-                        'adapter' => $databaseSettings['type'],
-                        'host' => $databaseSettings['servers']['write'][0]['host'],
-                        'name' => $databaseSettings['name'],
-                        'user' => $databaseSettings['username'],
-                        'pass' => $databaseSettings['password'],
-                    ],
-                ],
-            ];
-        }
-
-        if (!empty($databaseSettings['port'])) {
-            $phinxSettings['environments']['php-censor']['port'] =
-                (int) $databaseSettings['port'];
-        }
-
-        if (!empty($databaseSettings['servers']['write'][0]['port'])) {
-            $phinxSettings['environments']['php-censor']['port'] =
-                (int) $databaseSettings['servers']['write'][0]['port'];
-        }
-
-        if (!empty($databaseSettings['type'])
-            && 'pgsql' === $databaseSettings['type']
-        ) {
-            if (!array_key_exists('pgsql-sslmode', $databaseSettings['servers']['write'][0])) {
-                $databaseSettings['servers']['write'][0]['pgsql-sslmode'] = 'prefer';
-            }
-
-            $phinxSettings['environments']['php-censor']['host'] .=
-                ';sslmode=' . $databaseSettings['servers']['write'][0]['pgsql-sslmode'];
-        }
-
-        $phinxConfig = new PhinxConfig($phinxSettings);
-
         $this->addCommand(
             new Create()
-                ->setConfig($phinxConfig)
                 ->setName('php-censor-migrations:create')
         );
         $this->addCommand(
             new Migrate()
-                ->setConfig($phinxConfig)
                 ->setName('php-censor-migrations:migrate')
         );
         $this->addCommand(
             new Rollback()
-                ->setConfig($phinxConfig)
                 ->setName('php-censor-migrations:rollback')
         );
         $this->addCommand(
             new Status()
-                ->setConfig($phinxConfig)
                 ->setName('php-censor-migrations:status')
         );
 
@@ -203,6 +148,68 @@ class Application extends BaseApplication
         $this->addCommand(new WorkerCommand($this->configuration, $this->databaseManager, $this->storeRegistry, $logger, $buildService, $buildFactory));
         $this->addCommand(new RebuildQueueCommand($this->configuration, $this->databaseManager, $this->storeRegistry, $logger));
         $this->addCommand(new AddSecretCommand($this->configuration, $this->databaseManager, $this->storeRegistry, $logger, $secretStore));
+    }
+
+    public function createPhinxConfig(): PhinxConfig
+    {
+        $databaseSettings = $this->configuration->get('php-censor.database', []);
+        if (!$databaseSettings) {
+            throw new InvalidArgumentException('Missing database settings in application config "config.yml" (Section: "php-censor.database")');
+        }
+
+        $phinxSettings = [
+            'paths' => [
+                'migrations' => ROOT_DIR . 'src/Migrations',
+            ],
+            'feature_flags' => [
+                'unsigned_primary_keys' => false,
+                'column_null_default' => false,
+            ],
+            'environments' => [
+                'default_migration_table' => 'migrations',
+                'default_environment' => 'php-censor',
+                'php-censor' => [
+                    'adapter' => $databaseSettings['type'],
+                    'host' => $databaseSettings['servers']['write'][0]['host'],
+                    'name' => $databaseSettings['name'],
+                    'user' => $databaseSettings['username'],
+                    'pass' => $databaseSettings['password'],
+                ],
+            ],
+        ];
+
+        if (!empty($databaseSettings['port'])) {
+            $phinxSettings['environments']['php-censor']['port'] =
+                (int) $databaseSettings['port'];
+        }
+
+        if (!empty($databaseSettings['servers']['write'][0]['port'])) {
+            $phinxSettings['environments']['php-censor']['port'] =
+                (int) $databaseSettings['servers']['write'][0]['port'];
+        }
+
+        if (!empty($databaseSettings['type'])
+            && 'pgsql' === $databaseSettings['type']
+        ) {
+            if (!array_key_exists('pgsql-sslmode', $databaseSettings['servers']['write'][0])) {
+                $databaseSettings['servers']['write'][0]['pgsql-sslmode'] = 'prefer';
+            }
+
+            $phinxSettings['environments']['php-censor']['host'] .=
+                ';sslmode=' . $databaseSettings['servers']['write'][0]['pgsql-sslmode'];
+        }
+
+        return new PhinxConfig($phinxSettings);
+    }
+
+    #[Override]
+    protected function doRunCommand(Command $command, InputInterface $input, OutputInterface $output): int
+    {
+        if ($command instanceof PhinxAbstractCommand) {
+            $command->setConfig($this->createPhinxConfig());
+        }
+
+        return parent::doRunCommand($command, $input, $output);
     }
 
     #[Override]

@@ -14,7 +14,6 @@ use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use PHPCensor\Security\Authentication\Openid\Client;
 use PHPCensor\Security\Authentication\Openid\OpenidException;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\RequestInterface;
@@ -35,7 +34,6 @@ use function strtr;
 /**
  * @internal
  */
-#[CoversNothing]
 class ClientTest extends TestCase
 {
     private const string ISSUER = 'https://idp.test/app/';

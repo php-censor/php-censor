@@ -10,7 +10,6 @@ use PHPCensor\DatabaseManager;
 use PHPCensor\Model\User;
 use PHPCensor\Security\Authentication\UserProvider\Internal;
 use PHPCensor\StoreRegistry;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 use function password_hash;
@@ -18,7 +17,6 @@ use function password_hash;
 /**
  * @internal
  */
-#[CoversNothing]
 class InternalTest extends TestCase
 {
     private Internal $provider;

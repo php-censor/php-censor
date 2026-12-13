@@ -11,7 +11,6 @@ use PHPCensor\Logging\BuildLogger;
 use PHPCensor\Model\Build;
 use PHPCensor\Plugin;
 use PHPCensor\Plugin\CopyBuild;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
@@ -28,7 +27,6 @@ use function unlink;
 /**
  * @internal
  */
-#[CoversNothing]
 class CopyBuildTest extends TestCase
 {
     private string $buildPath;

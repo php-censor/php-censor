@@ -16,6 +16,7 @@ return (new Config())
         '@Symfony:risky' => true,
         '@autoPHPUnitMigration:risky' => true,
         'php_unit_test_case_static_method_calls' => ['call_type' => 'this'],
+        'php_unit_test_class_requires_covers' => false,
         'php_unit_attributes' => true,
         'concat_space' => [
             'spacing' => 'one',

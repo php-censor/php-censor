@@ -12,7 +12,6 @@ use PHPCensor\Logging\BuildLogger;
 use PHPCensor\Model\Build;
 use PHPCensor\Plugin\PhpUnit;
 use PHPCensor\StoreRegistry;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\MockObject\MockBuilder;
 use PHPUnit\Framework\TestCase;
 
@@ -26,7 +25,6 @@ use function array_slice;
  *
  * @internal
  */
-#[CoversNothing]
 class PhpUnitTest extends TestCase
 {
     public function testSingleConfigFile(): void

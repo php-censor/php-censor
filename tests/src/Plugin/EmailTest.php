@@ -16,7 +16,6 @@ use PHPCensor\Plugin\EmailNotify as EmailPlugin;
 use PHPCensor\Store\EnvironmentStore;
 use PHPCensor\Store\SecretStore;
 use PHPCensor\StoreRegistry;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -26,7 +25,6 @@ use PHPUnit\Framework\TestCase;
  *
  * @internal
  */
-#[CoversNothing]
 class EmailTest extends TestCase
 {
     private EmailPlugin $testedEmailPlugin;

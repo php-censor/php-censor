@@ -10,7 +10,6 @@ use PHPCensor\Builder;
 use PHPCensor\Model\Build;
 use PHPCensor\Plugin;
 use PHPCensor\Plugin\Phar as PharPlugin;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 use function file_put_contents;
@@ -26,7 +25,6 @@ use function unlink;
 /**
  * @internal
  */
-#[CoversNothing]
 class PharTest extends TestCase
 {
     private array $directories = [];

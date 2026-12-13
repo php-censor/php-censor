@@ -15,7 +15,6 @@ use PHPCensor\Store\BuildStore;
 use PHPCensor\Store\EnvironmentStore;
 use PHPCensor\Store\SecretStore;
 use PHPCensor\StoreRegistry;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 use function dirname;
@@ -74,7 +73,6 @@ class TestPlugin extends Plugin
 /**
  * @internal
  */
-#[CoversNothing]
 class PluginTest extends TestCase
 {
     private Builder $builder;

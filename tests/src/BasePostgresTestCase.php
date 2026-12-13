@@ -12,7 +12,6 @@ use PHPCensor\ArrayConfiguration;
 use PHPCensor\Common\Application\ConfigurationInterface;
 use PHPCensor\DatabaseManager;
 use PHPCensor\StoreRegistry;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Input\ArgvInput;
 use Symfony\Component\Console\Output\ConsoleOutput;
@@ -28,7 +27,6 @@ use function sprintf;
 /**
  * @internal
  */
-#[CoversNothing]
 class BasePostgresTestCase extends TestCase
 {
     protected ?PDO $connection = null;
@@ -54,7 +52,8 @@ class BasePostgresTestCase extends TestCase
                 'default_environment' => 'php-censor',
                 'php-censor' => [
                     'adapter' => 'pgsql',
-                    'host' => '127.0.0.1',
+                    'host' => getenv('POSTGRESQL_HOST'),
+                    'port' => getenv('POSTGRESQL_PORT'),
                     'name' => getenv('POSTGRESQL_DBNAME'),
                     'user' => getenv('POSTGRESQL_USER'),
                     'pass' => getenv('POSTGRESQL_PASSWORD'),
@@ -136,10 +135,10 @@ class BasePostgresTestCase extends TestCase
                 'database' => [
                     'servers' => [
                         'read' => [
-                            ['host' => '127.0.0.1'],
+                            ['host' => getenv('POSTGRESQL_HOST'), 'port' => getenv('POSTGRESQL_PORT')],
                         ],
                         'write' => [
-                            ['host' => '127.0.0.1'],
+                            ['host' => getenv('POSTGRESQL_HOST'), 'port' => getenv('POSTGRESQL_PORT')],
                         ],
                     ],
                     'type' => 'pgsql',
@@ -160,7 +159,7 @@ class BasePostgresTestCase extends TestCase
 
         try {
             $this->connection = new PDO(
-                'pgsql:host=127.0.0.1;dbname=' . getenv('POSTGRESQL_DBNAME'),
+                'pgsql:host=' . getenv('POSTGRESQL_HOST') . ';port=' . getenv('POSTGRESQL_PORT') . ';dbname=' . getenv('POSTGRESQL_DBNAME'),
                 getenv('POSTGRESQL_USER'),
                 getenv('POSTGRESQL_PASSWORD')
             );

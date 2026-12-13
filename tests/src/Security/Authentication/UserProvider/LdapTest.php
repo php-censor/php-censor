@@ -10,7 +10,6 @@ use PHPCensor\DatabaseManager;
 use PHPCensor\Model\User;
 use PHPCensor\Security\Authentication\UserProvider\Ldap;
 use PHPCensor\StoreRegistry;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
 use TypeError;
@@ -18,7 +17,6 @@ use TypeError;
 /**
  * @internal
  */
-#[CoversNothing]
 class LdapTest extends TestCase
 {
     private StoreRegistry $storeRegistry;

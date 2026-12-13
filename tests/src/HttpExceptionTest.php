@@ -6,13 +6,11 @@ namespace Tests\PHPCensor;
 
 use Exception;
 use PHPCensor\Exception\HttpException;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 /**
  * @internal
  */
-#[CoversNothing]
 class HttpExceptionTest extends TestCase
 {
     public function testHttpExceptionIsException(): void
