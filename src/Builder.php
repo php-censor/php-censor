@@ -26,6 +26,7 @@ use Throwable;
 use function chdir;
 use function file_get_contents;
 use function in_array;
+use function is_dir;
 use function json_decode;
 use function rtrim;
 use function sprintf;
@@ -113,6 +114,10 @@ class Builder
             $this->build->getProjectId(),
             $this->build->getId()
         );
+
+        if ($this->configuration->has('php-censor.php')) {
+            $this->phpExecutable = $this->configuration->get('php-censor.php');
+        }
     }
 
     public function getBuildLogger(): BuildLogger
@@ -363,8 +368,6 @@ class Builder
             $workingCopySuccess = false;
         }
 
-        chdir($this->buildPath);
-
         $version = trim(file_get_contents(ROOT_DIR . 'VERSION.md'));
         $version = !empty($version) ? $version : '0.0.0 (UNKNOWN)';
 
@@ -386,9 +389,9 @@ class Builder
 
         if (!empty($this->config['build_settings']['binary_path'])) {
             $this->binaryPath = rtrim(
-                $this->interpolate($this->config['build_settings']['binary_path'], true),
-                '/\\'
-            ) . '/';
+                    $this->interpolate($this->config['build_settings']['binary_path'], true),
+                    '/\\'
+                ) . '/';
         }
 
         if (!empty($this->config['build_settings']['priority_path'])
@@ -408,15 +411,17 @@ class Builder
         }
 
         $this->directory = rtrim(
-            $this->interpolate($directory, true),
-            '/\\'
-        ) . '/';
+                $this->interpolate($directory, true),
+                '/\\'
+            ) . '/';
 
-        $this->buildLogger->logSuccess(sprintf('Working copy created: %s', $this->buildPath));
-
-        if (!$workingCopySuccess) {
+        if (!$workingCopySuccess || !is_dir($this->buildPath)) {
             throw new RuntimeException('Could not create a working copy.');
         }
+
+        chdir($this->buildPath);
+
+        $this->buildLogger->logSuccess(sprintf('Working copy created: %s', $this->buildPath));
 
         return true;
     }
