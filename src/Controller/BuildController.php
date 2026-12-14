@@ -14,6 +14,7 @@ use PHPCensor\Exception\HttpException\NotFoundException;
 use PHPCensor\Helper\Lang;
 use PHPCensor\Model\Build;
 use PHPCensor\Model\User;
+use PHPCensor\Security\RequirePost;
 use PHPCensor\Service\BuildService;
 use PHPCensor\Store\BuildErrorStore;
 use PHPCensor\Store\BuildStore;
@@ -335,6 +336,7 @@ class BuildController extends WebController
      * @throws RuntimeException
      * @throws HttpException
      */
+    #[RequirePost]
     public function delete(int $buildId): Response
     {
         $this->requireAdmin();

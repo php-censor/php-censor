@@ -8,11 +8,11 @@ use Override;
 use PHPCensor\Configuration;
 use PHPCensor\Controller\UserController;
 use PHPCensor\DatabaseManager;
-use PHPCensor\Form\Element\Csrf;
 use PHPCensor\Helper\Lang;
 use PHPCensor\Model\User;
 use PHPCensor\Security\Authentication\Service;
 use PHPCensor\Security\Authentication\UserProvider\Internal;
+use PHPCensor\Security\CsrfTokenManager;
 use PHPCensor\Service\UserService;
 use PHPCensor\Store\UserStore;
 use PHPCensor\StoreRegistry;
@@ -111,13 +111,9 @@ class UserControllerEditTest extends TestCase
         return $controller;
     }
 
-    private function csrfToken(string $formName): string
+    private function csrfToken(): string
     {
-        // Rendering the field stores a token in the session, as the edit form does.
-        $csrf = new Csrf($this->session, $formName);
-        $csrf->render();
-
-        return (string) $csrf->getValue();
+        return new CsrfTokenManager($this->session)->getToken();
     }
 
     public function testAdminEditKeepsTheUserPreferences(): void
@@ -127,7 +123,7 @@ class UserControllerEditTest extends TestCase
         $this->session->set('php-censor-user-id', 1);
 
         $response = $this->controller([
-            'user_form' => $this->csrfToken('user_form'),
+            CsrfTokenManager::FIELD_NAME => $this->csrfToken(),
             'name' => 'Jane Doe',
             'email' => 'jane2@example.com',
             'password' => '',
@@ -145,7 +141,7 @@ class UserControllerEditTest extends TestCase
         $this->session->set('php-censor-user-id', 2);
 
         $response = $this->controller([
-            'user_form' => $this->csrfToken('user_form'),
+            CsrfTokenManager::FIELD_NAME => $this->csrfToken(),
             'name' => 'Jane Doe',
             'email' => 'jane2@example.com',
             'password' => '',

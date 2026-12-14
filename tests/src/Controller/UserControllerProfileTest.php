@@ -8,11 +8,12 @@ use Override;
 use PHPCensor\Configuration;
 use PHPCensor\Controller\UserController;
 use PHPCensor\DatabaseManager;
-use PHPCensor\Form\Element\Csrf;
+use PHPCensor\Exception\HttpException\ForbiddenException;
 use PHPCensor\Helper\Lang;
 use PHPCensor\Model\User;
 use PHPCensor\Security\Authentication\Service;
 use PHPCensor\Security\Authentication\UserProvider\Internal;
+use PHPCensor\Security\CsrfTokenManager;
 use PHPCensor\Service\UserService;
 use PHPCensor\Store\UserStore;
 use PHPCensor\StoreRegistry;
@@ -109,10 +110,7 @@ class UserControllerProfileTest extends TestCase
 
     private function issueToken(): string
     {
-        $csrf = new Csrf($this->session, 'profile_form');
-        $csrf->render();
-
-        return (string) $csrf->getValue();
+        return new CsrfTokenManager($this->session)->getToken();
     }
 
     private function post(array $extra): array
@@ -130,7 +128,7 @@ class UserControllerProfileTest extends TestCase
     {
         $this->userStore->save(Argument::any())->shouldBeCalled()->willReturnArgument(0);
 
-        $html = $this->controller($this->post(['profile_form' => $this->issueToken()]))
+        $html = $this->controller($this->post([CsrfTokenManager::FIELD_NAME => $this->issueToken()]))
             ->handleAction('profile', [])
             ->getContent()
         ;
@@ -145,11 +143,12 @@ class UserControllerProfileTest extends TestCase
     {
         $this->userStore->save(Argument::any())->shouldNotBeCalled();
 
-        $html = $this->controller($this->post([]))->handleAction('profile', [])->getContent();
-
-        $this->assertUserUnchanged();
-        $this->assertStringNotContainsString(Lang::get('your_details_updated'), $html);
-        $this->assertStringContainsString(Lang::get('form_token_invalid'), $html);
+        try {
+            $this->controller($this->post([]))->handleAction('profile', []);
+            $this->fail('Expected ForbiddenException was not thrown.');
+        } catch (ForbiddenException) {
+            $this->assertUserUnchanged();
+        }
     }
 
     public function testProfileIsNotUpdatedWithAForgedToken(): void
@@ -157,9 +156,12 @@ class UserControllerProfileTest extends TestCase
         $this->issueToken();
         $this->userStore->save(Argument::any())->shouldNotBeCalled();
 
-        $this->controller($this->post(['profile_form' => 'forged']))->handleAction('profile', []);
-
-        $this->assertUserUnchanged();
+        try {
+            $this->controller($this->post([CsrfTokenManager::FIELD_NAME => 'forged']))->handleAction('profile', []);
+            $this->fail('Expected ForbiddenException was not thrown.');
+        } catch (ForbiddenException) {
+            $this->assertUserUnchanged();
+        }
     }
 
     private function assertUserUnchanged(): void

@@ -19,6 +19,7 @@ use PHPCensor\Helper\Lang;
 use PHPCensor\Helper\SshKey;
 use PHPCensor\Model\Build;
 use PHPCensor\Model\Project;
+use PHPCensor\Security\RequirePost;
 use PHPCensor\Service\BuildService;
 use PHPCensor\Service\ProjectService;
 use PHPCensor\Store\BuildStore;
@@ -310,6 +311,7 @@ class ProjectController extends WebController
      * @throws PHPCensor\Exception\HttpException
      * @throws PHPCensor\Exception\HttpException\ForbiddenException
      */
+    #[RequirePost]
     public function delete($projectId)
     {
         $this->requireAdmin();
@@ -327,6 +329,7 @@ class ProjectController extends WebController
      * @throws PHPCensor\Exception\HttpException
      * @throws PHPCensor\Exception\HttpException\ForbiddenException
      */
+    #[RequirePost]
     public function clone(int $projectId)
     {
         $this->requireAdmin();
@@ -354,6 +357,7 @@ class ProjectController extends WebController
      * @throws PHPCensor\Exception\HttpException
      * @throws PHPCensor\Exception\HttpException\ForbiddenException
      */
+    #[RequirePost]
     public function deleteAllBuilds($projectId)
     {
         $this->requireAdmin();
@@ -371,6 +375,7 @@ class ProjectController extends WebController
      * @throws PHPCensor\Exception\HttpException
      * @throws PHPCensor\Exception\HttpException\ForbiddenException
      */
+    #[RequirePost]
     public function deleteOldBuilds($projectId)
     {
         $this->requireAdmin();
@@ -583,7 +588,7 @@ class ProjectController extends WebController
         $form->setMethod('POST');
         $form->setAction(APP_URL . 'project/' . $type);
 
-        $form->addField(new Csrf($this->session, 'project_form'));
+        $form->addField(new Csrf($this->csrfTokenManager));
 
         $options = [
             'choose' => Lang::get('select_repository_type'),

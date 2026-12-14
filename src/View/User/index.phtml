@@ -4,9 +4,9 @@ use PHPCensor\Helper\Lang;
 use PHPCensor\Model\User;
 
 /**
- * @var User                         $currentUser
- * @var array<string, string>        $ssoLabels
- * @var array<int, \DateTime|null>   $ssoLastLogins
+ * @var User                       $currentUser
+ * @var array<string, string>      $ssoLabels
+ * @var array<int, \DateTime|null> $ssoLastLogins
  */
 
 ?>
@@ -112,7 +112,7 @@ use PHPCensor\Model\User;
     $(document).ready(function() {
         $('.delete-user').on('click', function (e) {
             e.preventDefault();
-            confirmDelete(e.target.href)
+            confirmDelete(e.currentTarget.href)
                 .onCloseConfirmed = function () {window.location = window.location.href};
         });
     });

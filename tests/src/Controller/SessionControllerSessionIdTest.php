@@ -8,11 +8,11 @@ use Override;
 use PHPCensor\Configuration;
 use PHPCensor\Controller\SessionController;
 use PHPCensor\DatabaseManager;
-use PHPCensor\Form\Element\Csrf;
 use PHPCensor\Helper\Lang;
 use PHPCensor\Model\User;
 use PHPCensor\Security\Authentication\Service;
 use PHPCensor\Security\Authentication\UserProvider\Internal;
+use PHPCensor\Security\CsrfTokenManager;
 use PHPCensor\Store\UserStore;
 use PHPCensor\StoreRegistry;
 use PHPCensor\View;
@@ -106,11 +106,10 @@ class SessionControllerSessionIdTest extends TestCase
 
     private function loginPost(string $password): Request
     {
-        $csrf = new Csrf($this->session, 'login_form');
-        $csrf->render();
+        $token = new CsrfTokenManager($this->session)->getToken();
 
         $request = new Request([], [
-            'login_form' => $csrf->getValue(),
+            CsrfTokenManager::FIELD_NAME => $token,
             'email' => 'jane@example.com',
             'password' => $password,
         ]);
@@ -124,12 +123,16 @@ class SessionControllerSessionIdTest extends TestCase
         $this->userStore->getByEmailOrName('jane@example.com')->willReturn($this->user);
         $request = $this->loginPost('secret');
         $sessionId = $this->session->getId();
+        $csrfToken = $this->session->get(CsrfTokenManager::SESSION_KEY);
 
         $response = $this->controller($request)->handleAction('login', []);
 
         $this->assertInstanceOf(RedirectResponse::class, $response);
         $this->assertSame(7, $this->session->get('php-censor-user-id'));
         $this->assertNotSame($sessionId, $this->session->getId());
+        $this->assertIsString($this->session->get(CsrfTokenManager::SESSION_KEY));
+        $this->assertNotSame('', $this->session->get(CsrfTokenManager::SESSION_KEY));
+        $this->assertNotSame($csrfToken, $this->session->get(CsrfTokenManager::SESSION_KEY));
     }
 
     public function testFailedFormLoginKeepsTheSessionId(): void
@@ -137,12 +140,14 @@ class SessionControllerSessionIdTest extends TestCase
         $this->userStore->getByEmailOrName('jane@example.com')->willReturn($this->user);
         $request = $this->loginPost('wrong');
         $sessionId = $this->session->getId();
+        $csrfToken = $this->session->get(CsrfTokenManager::SESSION_KEY);
 
         $response = $this->controller($request)->handleAction('login', []);
 
         $this->assertNotInstanceOf(RedirectResponse::class, $response);
         $this->assertNull($this->session->get('php-censor-user-id'));
         $this->assertSame($sessionId, $this->session->getId());
+        $this->assertSame($csrfToken, $this->session->get(CsrfTokenManager::SESSION_KEY));
     }
 
     public function testLoginRedirectSurvivesTheSessionIdChange(): void
@@ -161,20 +166,26 @@ class SessionControllerSessionIdTest extends TestCase
         $this->userStore->getByRememberKey('remember-key')->willReturn($this->user);
         $request = new Request([], [], [], ['remember_key' => 'remember-key']);
         $sessionId = $this->session->getId();
+        $csrfToken = new CsrfTokenManager($this->session)->getToken();
 
         $response = $this->controller($request)->handleAction('login', []);
 
         $this->assertInstanceOf(RedirectResponse::class, $response);
         $this->assertSame(7, $this->session->get('php-censor-user-id'));
         $this->assertNotSame($sessionId, $this->session->getId());
+        $this->assertNotSame($csrfToken, $this->session->get(CsrfTokenManager::SESSION_KEY));
     }
 
     public function testPasswordResetLoginChangesTheSessionId(): void
     {
         $this->userStore->getById(7)->willReturn($this->user);
         $key = md5(date('Y-m-d') . $this->user->getHash());
+        $csrfToken = new CsrfTokenManager($this->session)->getToken();
 
-        $request = new Request([], ['password' => 'new-secret']);
+        $request = new Request([], [
+            CsrfTokenManager::FIELD_NAME => $csrfToken,
+            'password' => 'new-secret',
+        ]);
         $request->setMethod('POST');
         $sessionId = $this->session->getId();
 
@@ -183,6 +194,7 @@ class SessionControllerSessionIdTest extends TestCase
         $this->assertInstanceOf(RedirectResponse::class, $response);
         $this->assertSame(7, $this->session->get('php-censor-user-id'));
         $this->assertNotSame($sessionId, $this->session->getId());
+        $this->assertNotSame($csrfToken, $this->session->get(CsrfTokenManager::SESSION_KEY));
     }
 
     public function testLogoutChangesTheSessionId(): void

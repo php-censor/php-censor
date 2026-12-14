@@ -15,6 +15,7 @@ use PHPCensor\Form\Element\Csrf;
 use PHPCensor\Helper\Lang;
 use PHPCensor\Model\User;
 use PHPCensor\Security\Authentication\Service;
+use PHPCensor\Security\RequirePost;
 use PHPCensor\Service\UserService;
 use PHPCensor\Store\UserIdentityStore;
 use PHPCensor\Store\UserStore;
@@ -100,13 +101,7 @@ class UserController extends WebController
         // then match: only admins change emails (here or in /user/edit).
         $emailLocked = $locked || (!$user->getIsAdmin() && $this->authentication->hasRedirectProviderConfigured());
 
-        $csrf = new Csrf($this->session, 'profile_form');
-        // Read from the request body only; all() because InputBag::get() rejects arrays.
-        $csrf->setValue($this->request->request->all()['profile_form'] ?? null);
-
-        if ('POST' === $this->request->getMethod() && !$csrf->validate()) {
-            $this->view->error = Lang::get('form_token_invalid');
-        } elseif ('POST' === $this->request->getMethod()) {
+        if ('POST' === $this->request->getMethod()) {
             $name = $this->getParam('name', null);
             $email = $emailLocked ? (string) $user->getEmail() : $this->getParam('email', null);
             $password = $locked ? null : $this->getParam('password', null);
@@ -134,7 +129,7 @@ class UserController extends WebController
         $form->setAction(APP_URL . 'user/profile');
         $form->setMethod('POST');
 
-        $form->addField(new Csrf($this->session, 'profile_form'));
+        $form->addField(new Csrf($this->csrfTokenManager));
 
         $name = new Form\Element\Text('name');
         $name->setClass('form-control');
@@ -330,7 +325,7 @@ class UserController extends WebController
         $form->setMethod('POST');
         $form->setAction(APP_URL . 'user/' . $type);
 
-        $form->addField(new Csrf($this->session, 'user_form'));
+        $form->addField(new Csrf($this->csrfTokenManager));
 
         $field = new Form\Element\Email('email');
         $field->setRequired(true);
@@ -387,6 +382,7 @@ class UserController extends WebController
      * @throws NotFoundException
      * @throws HttpException
      */
+    #[RequirePost]
     public function delete(int $userId): Response
     {
         $this->requireAdmin();

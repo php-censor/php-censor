@@ -9,6 +9,7 @@ use PHPCensor\Model\User;
 /**
  * @var Paginator $paginator
  * @var User      $user
+ * @var string    $csrfToken
  */
 
 ?>
@@ -24,9 +25,12 @@ use PHPCensor\Model\User;
     <a class="btn btn-default" href="<?= APP_URL . 'project/edit/' . $project->getId(); ?>">
         <?= Lang::get('edit_project'); ?>
     </a>
-    <a class="btn btn-default" href="<?= APP_URL . 'project/clone/' . $project->getId(); ?>">
-        <?= Lang::get('clone_project'); ?>
-    </a>
+    <form method="POST" action="<?= APP_URL . 'project/clone/' . $project->getId(); ?>" style="display: inline-block;">
+        <input type="hidden" name="_csrf" value="<?= $this->e($csrfToken ?? ''); ?>">
+        <button type="submit" class="btn btn-default">
+            <?= Lang::get('clone_project'); ?>
+        </button>
+    </form>
 
     <?php if ($user->getIsAdmin()): ?>
         <a class="btn btn-danger" id="delete-project">
