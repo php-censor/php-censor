@@ -257,6 +257,8 @@ class UserController extends WebController
         $currentUser = $this->getUser();
 
         $method = $this->request->getMethod();
+
+        /** @var User|null $user */
         $user = $this->userStore->getById($userId);
 
         if (!$currentUser->getIsAdmin() && $currentUser !== $user) {
@@ -293,7 +295,16 @@ class UserController extends WebController
             $isAdmin = (bool) $this->getParam('is_admin', 0);
         }
 
-        $this->userService->updateUser($user, $name, $email, $password, $isAdmin);
+        // This form has no language or "per page" field: keep the user's own preferences.
+        $this->userService->updateUser(
+            $user,
+            $name,
+            $email,
+            $password,
+            $isAdmin,
+            $user->getLanguage(),
+            $user->getPerPage(),
+        );
 
         return new RedirectResponse(APP_URL . 'user');
     }
