@@ -12,7 +12,6 @@ use function array_key_exists;
 use function array_map;
 use function array_values;
 use function explode;
-use function is_a;
 use function is_array;
 use function is_bool;
 use function is_float;
@@ -100,7 +99,7 @@ class Model
                 return is_array($value) ? $value : json_decode((string) $value, true);
 
             case 'datetime':
-                if (is_a($value, DateTime::class)) {
+                if ($value instanceof DateTime) {
                     return $value;
                 }
                 try {
