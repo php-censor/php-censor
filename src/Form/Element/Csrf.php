@@ -9,6 +9,8 @@ use PHPCensor\View;
 use Symfony\Component\HttpFoundation\Session\Session;
 
 use function base64_encode;
+use function hash_equals;
+use function is_string;
 use function random_bytes;
 use function rtrim;
 use function strtr;
@@ -32,11 +34,12 @@ class Csrf extends Hidden
         $tokens = $this->session->get('csrf_tokens');
         $sessionToken = $tokens[$this->getName()] ?? null;
 
-        if ($this->value !== $sessionToken) {
+        // No token issued for this form (or an empty one): nothing can match it.
+        if (!is_string($sessionToken) || '' === $sessionToken || !is_string($this->value)) {
             return false;
         }
 
-        return true;
+        return hash_equals($sessionToken, $this->value);
     }
 
     #[Override]
