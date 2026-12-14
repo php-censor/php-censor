@@ -25,6 +25,8 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/) a
 
 ### Fixed
 
+- Session fixation: the session id was kept when logging in (form, "remember me" cookie, password reset) and when
+  logging out. It is now regenerated.
 - Saving the user edit form reset the user's language and "items per page" preferences to the defaults.
 - PHP 8.6 deprecation in `Model`: `is_a()` called with a string.
 

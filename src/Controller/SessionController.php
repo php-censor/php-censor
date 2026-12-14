@@ -17,6 +17,7 @@ use PHPCensor\Form\Element\Submit;
 use PHPCensor\Form\Element\Text;
 use PHPCensor\Helper\Email;
 use PHPCensor\Helper\Lang;
+use PHPCensor\Model\User;
 use PHPCensor\Security\Authentication\Openid\AccessDeniedException;
 use PHPCensor\Security\Authentication\Openid\OpenidException;
 use PHPCensor\Security\Authentication\Service;
@@ -115,7 +116,7 @@ class SessionController extends WebController
             $user = $this->userStore->getByRememberKey($rememberKey);
             // A password-locked account (OpenID Connect) must sign in through its provider, never with a remember-me cookie.
             if ($user && !$this->authentication->isPasswordLocked($user)) {
-                $this->session->set('php-censor-user-id', $user->getId());
+                $this->logUserIn($user);
 
                 return new RedirectResponse($this->getLoginRedirect());
             }
@@ -167,7 +168,7 @@ class SessionController extends WebController
                 }
 
                 if (!$isLoginFailure) {
-                    $this->session->set('php-censor-user-id', $user->getId());
+                    $this->logUserIn($user);
 
                     $response = new RedirectResponse($this->getLoginRedirect());
                     if ($rememberMe) {
@@ -253,8 +254,7 @@ class SessionController extends WebController
                 $this->session
             );
 
-            $this->session->migrate(true);
-            $this->session->set('php-censor-user-id', $user->getId());
+            $this->logUserIn($user);
 
             return new RedirectResponse($this->getLoginRedirect());
         } catch (AccessDeniedException $e) {
@@ -288,8 +288,8 @@ class SessionController extends WebController
      */
     public function logout(): Response
     {
-        $this->session->remove('php-censor-user-id');
-        $this->session->clear();
+        // Empty the session and give it a new id.
+        $this->session->invalidate();
 
         $response = new RedirectResponse(APP_URL);
         $response->headers->setCookie(new Cookie(
@@ -369,7 +369,7 @@ class SessionController extends WebController
 
             $this->userStore->save($user);
 
-            $this->session->set('php-censor-user-id', $user->getId());
+            $this->logUserIn($user);
 
             return new RedirectResponse(APP_URL);
         }
@@ -378,6 +378,16 @@ class SessionController extends WebController
         $this->view->key = $key;
 
         return $this->view->render();
+    }
+
+    /**
+     * Open the user's session under a new session id, so that an id known before the login (session fixation) is
+     * worthless. The session data (e.g. the login redirect) is kept.
+     */
+    protected function logUserIn(User $user): void
+    {
+        $this->session->migrate(true);
+        $this->session->set('php-censor-user-id', $user->getId());
     }
 
     /**
