@@ -121,7 +121,7 @@ test:
     binary_name:   phpmd-local
   php_code_sniffer_step:
     plugin: php_code_sniffer
-    standard: "PSR2"
+    standard: "PSR12"
   php_cpd_step:
     plugin: php_cpd
     allow_failures: true
