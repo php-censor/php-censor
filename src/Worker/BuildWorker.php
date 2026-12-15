@@ -191,16 +191,18 @@ class BuildWorker
                 $build->setStatusFailed();
                 $build->setFinishDate(new DateTime());
 
+                $buildDbLog->flush();
+
                 $buildStore->save($build);
 
                 $build->sendStatusPostback();
+            } finally {
+                // After execution we no longer want to record the information back to this specific build so the handler
+                // should be flushed and removed.
+                $buildDbLog->close();
+                $this->logger->popHandler();
+                unset($buildDbLog);
             }
-
-            // After execution we no longer want to record the information back to this specific build so the handler
-            // should be removed.
-            $this->logger->popHandler();
-            // destructor implicitly call flush
-            unset($buildDbLog);
 
             $this->deleteJob($job);
         }

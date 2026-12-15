@@ -5,9 +5,14 @@ declare(strict_types=1);
 namespace Tests\PHPCensor\Logging;
 
 use Exception;
+use Monolog\Level;
+use Monolog\Logger;
 use Override;
+use PHPCensor\Logging\BuildDBLogHandler;
 use PHPCensor\Logging\BuildLogger;
 use PHPCensor\Model\Build;
+use PHPCensor\Store\BuildStore;
+use PHPCensor\Store\SecretStore;
 use PHPUnit\Framework\TestCase;
 use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
@@ -93,5 +98,33 @@ class BuildLoggerTest extends TestCase
         ;
 
         $this->testedBuildLogger->logFailure($message, $exception);
+    }
+
+    public function testFlushFlushesBuildDBLogHandler(): void
+    {
+        $secretStore = $this->createStub(SecretStore::class);
+        $secretStore->method('getAll')->willReturn(['items' => [], 'count' => 0]);
+
+        $build = $this->createStub(Build::class);
+        $build->method('getId')->willReturn(1);
+        $build->method('getLog')->willReturn('');
+        $build->method('getBuildPath')->willReturn('/tmp/build/');
+
+        $buildStore = $this->createMock(BuildStore::class);
+        $buildStore
+            ->expects($this->exactly(2))
+            ->method('save')
+            ->with($build)
+            ->willReturn($build)
+        ;
+
+        $handler = new BuildDBLogHandler($secretStore, $buildStore, $build, Level::Debug);
+        $logger = new Logger('php-censor', [$handler]);
+        $buildLogger = new BuildLogger($logger, $build);
+
+        $buildLogger->log('First');
+        $buildLogger->log('Second');
+        $buildLogger->flush();
+        $buildLogger->flush();
     }
 }
