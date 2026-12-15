@@ -68,7 +68,7 @@ class SessionController extends WebController
         $form->setMethod('POST');
         $form->setAction(APP_URL . 'session/login');
 
-        $form->addField(new Csrf($this->session, 'login_form'));
+        $form->addField(new Csrf($this->csrfTokenManager));
 
         $email = new Text('email');
         $email->setLabel(Lang::get('login'));
@@ -135,61 +135,57 @@ class SessionController extends WebController
         $isLoginFailure = false;
 
         if ('POST' === $this->request->getMethod()) {
-            if (!$form->getChild('login_form')->validate()) {
-                $isLoginFailure = true;
+            $email = $this->getParam('email');
+            $password = $this->getParam('password', '');
+            $rememberMe = (bool) $this->getParam('remember_me', 0);
+            $isLoginFailure = true;
+
+            $user = $this->userStore->getByEmailOrName($email);
+            $providers = $this->authentication->getLoginPasswordProviders();
+
+            if (null !== $user) {
+                // Delegate password verification to the user provider, if found
+                $key = $user->getProviderKey();
+                $isLoginFailure = !isset($providers[$key]) || !$providers[$key]->verifyPassword($user, $password);
             } else {
-                $email = $this->getParam('email');
-                $password = $this->getParam('password', '');
-                $rememberMe = (bool) $this->getParam('remember_me', 0);
-                $isLoginFailure = true;
-
-                $user = $this->userStore->getByEmailOrName($email);
-                $providers = $this->authentication->getLoginPasswordProviders();
-
-                if (null !== $user) {
-                    // Delegate password verification to the user provider, if found
-                    $key = $user->getProviderKey();
-                    $isLoginFailure = !isset($providers[$key]) || !$providers[$key]->verifyPassword($user, $password);
-                } else {
-                    // Ask each provider to provision the user
-                    foreach ($providers as $provider) {
-                        $user = $provider->provisionUser($email);
-                        if ($user && $provider->verifyPassword($user, $password)) {
-                            $this->userStore->save($user);
-                            $isLoginFailure = false;
-
-                            break;
-                        }
-                        if ($user && null !== $user->getId()) {
-                            // A failed login must never leave a provisioned row behind (it would squat the email).
-                            $this->userStore->delete($user);
-                        }
-                    }
-                }
-
-                if (!$isLoginFailure) {
-                    $this->logUserIn($user);
-
-                    $response = new RedirectResponse($this->getLoginRedirect());
-                    if ($rememberMe) {
-                        $rememberKey = md5(random_bytes(64));
-
-                        $user->setRememberKey($rememberKey);
+                // Ask each provider to provision the user
+                foreach ($providers as $provider) {
+                    $user = $provider->provisionUser($email);
+                    if ($user && $provider->verifyPassword($user, $password)) {
                         $this->userStore->save($user);
+                        $isLoginFailure = false;
 
-                        $response->headers->setCookie(new Cookie(
-                            'remember_key',
-                            $rememberKey,
-                            time() + 60 * 60 * 24 * 30,
-                            '/',
-                            null,
-                            false,
-                            true
-                        ));
+                        break;
                     }
-
-                    return $response;
+                    if ($user && null !== $user->getId()) {
+                        // A failed login must never leave a provisioned row behind (it would squat the email).
+                        $this->userStore->delete($user);
+                    }
                 }
+            }
+
+            if (!$isLoginFailure) {
+                $this->logUserIn($user);
+
+                $response = new RedirectResponse($this->getLoginRedirect());
+                if ($rememberMe) {
+                    $rememberKey = md5(random_bytes(64));
+
+                    $user->setRememberKey($rememberKey);
+                    $this->userStore->save($user);
+
+                    $response->headers->setCookie(new Cookie(
+                        'remember_key',
+                        $rememberKey,
+                        time() + 60 * 60 * 24 * 30,
+                        '/',
+                        null,
+                        false,
+                        true
+                    ));
+                }
+
+                return $response;
             }
         }
 
@@ -387,6 +383,7 @@ class SessionController extends WebController
     protected function logUserIn(User $user): void
     {
         $this->session->migrate(true);
+        $this->csrfTokenManager->rotateToken();
         $this->session->set('php-censor-user-id', $user->getId());
     }
 

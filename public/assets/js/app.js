@@ -100,6 +100,21 @@ function handleFailedAjax(xhr)
     PHPCensor.handleFailedAjax(xhr);
 }
 
+function getCsrfToken()
+{
+    return $('meta[name="csrf-token"]').attr('content') || '';
+}
+
+$.ajaxPrefilter(function (options, originalOptions, jqXHR) {
+    var method = (options.type || options.method || 'GET').toUpperCase();
+    if (!options.crossDomain && method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS' && method !== 'TRACE') {
+        var csrfToken = getCsrfToken();
+        if (csrfToken) {
+            jqXHR.setRequestHeader('X-CSRF-Token', csrfToken);
+        }
+    }
+});
+
 /**
  * See https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Function/bind
  * for the details of code below
@@ -151,6 +166,10 @@ function confirmDelete(url, reloadAfter)
              */
             $.ajax({
                 url: url,
+                type: 'POST',
+                data: {
+                    _csrf: getCsrfToken()
+                },
                 success: function (data) {
                     if (reloadAfter) {
                         dialog.onClose = function () {

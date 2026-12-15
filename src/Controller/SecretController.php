@@ -15,6 +15,7 @@ use PHPCensor\Form\Element\Csrf;
 use PHPCensor\Helper\Lang;
 use PHPCensor\Model\Secret;
 use PHPCensor\Model\User;
+use PHPCensor\Security\RequirePost;
 use PHPCensor\Store\SecretStore;
 use PHPCensor\WebController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -95,7 +96,7 @@ class SecretController extends WebController
         $form->setMethod('POST');
         $form->setAction(APP_URL . 'secret/edit' . (null !== $secretId ? '/' . $secretId : ''));
 
-        $form->addField(new Csrf($this->session, 'secret_form'));
+        $form->addField(new Csrf($this->csrfTokenManager));
 
         $field = Form\Element\Text::create('name', Lang::get('secret_name'), true);
         $field
@@ -128,6 +129,7 @@ class SecretController extends WebController
      * @throws InvalidArgumentException
      * @throws HttpException
      */
+    #[RequirePost]
     public function delete(int $secretId): Response
     {
         $this->requireAdmin();

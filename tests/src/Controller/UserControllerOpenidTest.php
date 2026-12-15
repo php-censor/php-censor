@@ -14,6 +14,7 @@ use PHPCensor\Model\User;
 use PHPCensor\Security\Authentication\RedirectProviderInterface;
 use PHPCensor\Security\Authentication\Service;
 use PHPCensor\Security\Authentication\UserProvider\Internal;
+use PHPCensor\Security\CsrfTokenManager;
 use PHPCensor\Service\UserService;
 use PHPCensor\Store\UserStore;
 use PHPCensor\StoreRegistry;
@@ -137,11 +138,8 @@ class UserControllerOpenidTest extends TestCase
 
     private function controller(array $post, ?Service $authentication = null): TestableUserController
     {
-        // The profile form checks its CSRF token: send a valid one, as the rendered form would.
-        $tokens = $this->session->get('csrf_tokens', []);
-        $tokens['profile_form'] = 'profile-tok';
-        $this->session->set('csrf_tokens', $tokens);
-        $post += ['profile_form' => 'profile-tok'];
+        $token = new CsrfTokenManager($this->session)->getToken();
+        $post += [CsrfTokenManager::FIELD_NAME => $token];
 
         $request = new Request([], $post);
         $request->setMethod('POST');
@@ -277,11 +275,9 @@ class UserControllerOpenidTest extends TestCase
     {
         $admin = $this->user(4, 'internal', true);
         $this->session->set('php-censor-user-id', 4);
-        $this->session->set('csrf_tokens', ['user_form' => 'tok']);
 
         $target = $this->user(3, 'authentik');
         $response = $this->controller([
-            'user_form' => 'tok',
             'name' => 'Renamed',
             'email' => 'jane@example.com',
             'password' => 'newpass',
@@ -319,10 +315,8 @@ class UserControllerOpenidTest extends TestCase
         $target = $this->user(5, 'internal');
         $this->user(4, 'internal', true);
         $this->session->set('php-censor-user-id', 4);
-        $this->session->set('csrf_tokens', ['user_form' => 'tok']);
 
         $this->controller([
-            'user_form' => 'tok',
             'name' => 'Jane',
             'email' => 'jane@example.com',
             'password' => 'newpass',

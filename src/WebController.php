@@ -9,7 +9,10 @@ use PHPCensor\Common\Application\ConfigurationInterface;
 use PHPCensor\Exception\HttpException;
 use PHPCensor\Exception\HttpException\ForbiddenException;
 use PHPCensor\Model\User;
+use PHPCensor\Security\CsrfTokenManager;
+use PHPCensor\Security\RequirePost;
 use PHPCensor\Store\UserStore;
+use ReflectionMethod;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
@@ -18,6 +21,7 @@ use function array_pop;
 use function explode;
 use function file_get_contents;
 use function is_string;
+use function method_exists;
 use function substr;
 use function trim;
 
@@ -30,6 +34,8 @@ abstract class WebController extends Controller
 
     protected ?View $view = null;
 
+    protected CsrfTokenManager $csrfTokenManager;
+
     public string $layoutName = '';
 
     public ?View $layout = null;
@@ -41,6 +47,8 @@ abstract class WebController extends Controller
         Session $session,
     ) {
         parent::__construct($configuration, $storeRegistry, $request, $session);
+
+        $this->csrfTokenManager = new CsrfTokenManager($this->session);
 
         $class = explode('\\', static::class);
         $this->className = substr(array_pop($class), 0, -10);
@@ -86,12 +94,26 @@ abstract class WebController extends Controller
      * Handle the incoming request.
      *
      * @throws Common\Exception\RuntimeException
+     * @throws HttpException
      */
     #[Override]
     public function handleAction(string $action, array $actionParams): Response
     {
+        if (
+            method_exists($this, $action)
+            && [] !== new ReflectionMethod($this, $action)->getAttributes(RequirePost::class)
+            && 'POST' !== $this->request->getMethod()
+        ) {
+            throw new ForbiddenException('You do not have permission to do that.');
+        }
+
+        if ('POST' === $this->request->getMethod() && !$this->csrfTokenManager->validateRequest($this->request)) {
+            throw new ForbiddenException('You do not have permission to do that.');
+        }
+
         if (View::exists($this->className . '/' . $action)) {
             $this->view = new View($this->className . '/' . $action);
+            $this->view->csrfToken = $this->csrfTokenManager->getToken();
         }
 
         $result = parent::handleAction($action, $actionParams);
@@ -104,11 +126,13 @@ abstract class WebController extends Controller
         if (is_string($result)) {
             $content = $result;
         } elseif ($this->view) {
+            $this->view->csrfToken = $this->csrfTokenManager->getToken();
             $content = $this->view->render();
         }
 
         $response = new Response();
         if ($this->layout) {
+            $this->layout->csrfToken = $this->csrfTokenManager->getToken();
             $this->layout->content = $content;
 
             $response->setContent($this->layout->render());
