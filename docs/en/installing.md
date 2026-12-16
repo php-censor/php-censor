@@ -65,7 +65,8 @@ cd ./php-censor.local
     --admin-email='admin@php-censor.local' \
     --queue-host=localhost \
     --queue-port=11300 \
-    --queue-name=php-censor
+    --queue-name=php-censor \
+    --php='php8.4'
 
 # Non-interactive installation with prepared config.yml file
 ./bin/console php-censor:install \

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PHPCensor\Logging;
 
+use Monolog\Logger;
 use PHPCensor\Model\Build;
 use Psr\Log\LoggerInterface;
 use Psr\Log\LogLevel;
@@ -64,6 +65,19 @@ class BuildLogger
     {
         if ($this->build->isDebug()) {
             $this->log("\033[0;36m" . $message . "\033[0m", LogLevel::DEBUG);
+        }
+    }
+
+    public function flush(): void
+    {
+        if (!$this->logger instanceof Logger) {
+            return;
+        }
+
+        foreach ($this->logger->getHandlers() as $handler) {
+            if ($handler instanceof BuildDBLogHandler) {
+                $handler->flush();
+            }
         }
     }
 }

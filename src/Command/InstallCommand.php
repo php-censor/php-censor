@@ -103,6 +103,12 @@ class InstallCommand extends Command
                 'Beanstalkd queue name'
             )
             ->addOption(
+                'php',
+                null,
+                InputOption::VALUE_OPTIONAL,
+                'PHP alternative path (default: php)'
+            )
+            ->addOption(
                 'config-from-file',
                 null,
                 InputOption::VALUE_NONE,
@@ -261,10 +267,20 @@ class InstallCommand extends Command
             $url = $helper->ask($input, $output, $question);
         }
 
+        $php = $input->getOption('php');
+        if (empty($php)) {
+            $question = new Question(
+                'Enter alternative PHP path (default: "php"): ',
+                'php'
+            );
+            $url = $helper->ask($input, $output, $question);
+        }
+
         $queueConfig = $this->getQueueInformation($input, $output);
 
         return [
             'language' => 'en',
+            'php' => $php,
             'per_page' => 10,
             'url' => $url,
             'queue' => $queueConfig,

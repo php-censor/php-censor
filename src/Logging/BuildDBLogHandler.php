@@ -38,6 +38,8 @@ class BuildDBLogHandler extends AbstractProcessingHandler
      */
     protected int $flushDelay = 1;
 
+    protected bool $dirty = false;
+
     public function __construct(
         private readonly SecretStore $secretStore,
         protected BuildStore $buildStore,
@@ -54,6 +56,21 @@ class BuildDBLogHandler extends AbstractProcessingHandler
     #[Override]
     public function __destruct()
     {
+        $this->close();
+    }
+
+    #[Override]
+    public function close(): void
+    {
+        $this->flush();
+    }
+
+    public function flush(): void
+    {
+        if (!$this->dirty) {
+            return;
+        }
+
         $this->flushData();
     }
 
@@ -66,6 +83,7 @@ class BuildDBLogHandler extends AbstractProcessingHandler
         $this->buildStore->save($this->build);
 
         $this->flushTimestamp = time();
+        $this->dirty = false;
     }
 
     private function sanitize(string $message): string
@@ -110,8 +128,12 @@ class BuildDBLogHandler extends AbstractProcessingHandler
                 $record->message
             )
         ) . \PHP_EOL;
+        $this->dirty = true;
 
-        if ($this->flushTimestamp < (time() - $this->flushDelay)) {
+        if (
+            $record->level->value >= Level::Error->value
+            || $this->flushTimestamp <= (time() - $this->flushDelay)
+        ) {
             $this->flushData();
         }
     }

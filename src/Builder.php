@@ -262,6 +262,8 @@ class Builder
         $this->setErrorTrend();
         $this->setTestCoverageTrend();
 
+        $this->buildLogger->flush();
+
         $this->store->save($this->build);
     }
 
