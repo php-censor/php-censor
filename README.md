@@ -1,7 +1,7 @@
 [![Minimum PHP version: 8.4.0](https://img.shields.io/badge/php-8.4.0%2B-blue.svg?label=PHP)](https://packagist.org/packages/php-censor/php-censor)
 [![Actions](https://github.com/php-censor/php-censor/actions/workflows/ci.yaml/badge.svg)](https://github.com/php-censor/php-censor/actions)
 [![PHP Censor](http://ci.corpsee.com/build-status/image/2?branch=master&label=PHP%20Censor)](http://ci.corpsee.com/build-status/view/2?branch=master)
-[![Codecov](https://codecov.io/gh/php-censor/php-censor/branch/master/graph/badge.svg)](https://codecov.io/gh/php-censor/php-censor)
+[![Coverage](http://ci.corpsee.com/build-status/phpunit-coverage-image/2?branch=master&label=Coverage)](http://ci.corpsee.com/build-status/view/2?branch=master)
 [![Latest Version](https://img.shields.io/packagist/v/php-censor/php-censor.svg?label=Version)](https://packagist.org/packages/php-censor/php-censor)
 [![Total downloads](https://img.shields.io/packagist/dt/php-censor/php-censor.svg?label=Downloads)](https://packagist.org/packages/php-censor/php-censor)
 [![License](https://img.shields.io/packagist/l/php-censor/php-censor.svg?label=License)](https://packagist.org/packages/php-censor/php-censor)
