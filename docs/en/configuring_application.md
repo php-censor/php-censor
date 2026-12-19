@@ -69,6 +69,8 @@ php-censor:
     writer_buffer_size:     500   # BuildErrorWriter buffer size (count of inserts in one SQL query)
     allow_public_artifacts: false # This option allow/deny to generate public artifacts (PHPUnit code coverage html report, Pdepend html reports)
     keep_builds:            100   # How much builds is keeping when cleaning old builds.
+    timeout:                86400 # Maximum duration of one build command, in seconds (default: 86400)
+    idle_timeout:           600   # Maximum time one build command can run without any output, in seconds (default: 600)
   security:
     disable_auth:    false # This option allows/deny you to disable authentication for PHP Censor
     default_user_id: 1     # Default user when authentication disabled

@@ -42,6 +42,10 @@ use function trim;
  */
 class CommandExecutor implements CommandExecutorInterface
 {
+    public const int DEFAULT_TIMEOUT = 86400;
+
+    public const int DEFAULT_IDLE_TIMEOUT = 600;
+
     /**
      * @var array
      */
@@ -86,11 +90,15 @@ class CommandExecutor implements CommandExecutorInterface
     /**
      * @param string $rootDir
      * @param bool   $verbose
+     * @param int    $timeout     Total time limit of a command, in seconds
+     * @param int    $idleTimeout Time limit of a command without output, in seconds
      */
     public function __construct(
         protected BuildLogger $logger,
         protected $rootDir,
         protected $verbose = false,
+        protected int $timeout = self::DEFAULT_TIMEOUT,
+        protected int $idleTimeout = self::DEFAULT_IDLE_TIMEOUT,
     ) {
     }
 
@@ -129,7 +137,7 @@ class CommandExecutor implements CommandExecutorInterface
         }
 
         $process = Process::fromShellCommandline($command, $cwd);
-        $process->setTimeout(86400);
+        $process->setTimeout($this->timeout);
 
         $env = $this->getDefaultEnv();
 
@@ -149,7 +157,7 @@ class CommandExecutor implements CommandExecutorInterface
             $process->stop();
             $status = 0;
         } else {
-            $process->setIdleTimeout(600);
+            $process->setIdleTimeout($this->idleTimeout);
             $process->start(null, $env);
             $status = $process->wait();
         }
