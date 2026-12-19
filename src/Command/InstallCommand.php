@@ -273,7 +273,7 @@ class InstallCommand extends Command
                 'Enter alternative PHP path (default: "php"): ',
                 'php'
             );
-            $url = $helper->ask($input, $output, $question);
+            $php = $helper->ask($input, $output, $question);
         }
 
         $queueConfig = $this->getQueueInformation($input, $output);
