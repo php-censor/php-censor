@@ -203,7 +203,7 @@ if (!empty($latest)): ?>
                     <?php endif; ?>
                 </td>
                 <td>
-                    <?= $build->getDuration(); ?> <?= Lang::get('seconds'); ?>
+                    <?= $this->duration($build->getDuration()); ?>
                 </td>
             </tr>
         <?php endforeach; ?>

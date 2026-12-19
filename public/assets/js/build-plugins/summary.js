@@ -38,7 +38,7 @@ var SummaryPlugin = ActiveBuild.UiPlugin.extend({
             '<th>' + Lang.get('step') + '</th>' +
             '<th>' + Lang.get('plugin') + '</th>' +
             '<th>' + Lang.get('status') + '</th>' +
-            '<th class="text-right">' + Lang.get('duration') + ' (' + Lang.get('seconds') + ')</th>' +
+            '<th class="text-right">' + Lang.get('duration') + '</th>' +
             '</tr></thead><tbody></tbody></table>'
         );
     },
@@ -72,7 +72,7 @@ var SummaryPlugin = ActiveBuild.UiPlugin.extend({
                     '<td><span  class="label label-' + this.statusClasses[data.status] + '">' +
                     this.statusLabels[data.status] +
                     '</span></td>' +
-                    '<td class="text-right">' + duration + '</td>' +
+                    '<td class="text-right">' + ('-' === duration ? duration : Lang.formatDuration(duration)) + '</td>' +
                     '</tr>'
                 );
             }

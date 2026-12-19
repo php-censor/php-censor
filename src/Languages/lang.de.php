@@ -400,6 +400,8 @@ generiert. Um es zu verwenden, fügen Sie einfach den folgenden Public Key im Ab
     'stage_failure' => 'Fehlschlag',
     'stage_broken' => 'Defekt',
     'stage_fixed' => 'Behoben',
+    'hours' => 'std',
+    'minutes' => 'min',
     'seconds' => 's',
     'stage_deploy' => 'Deploy',
     'severity' => 'Severity',

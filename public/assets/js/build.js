@@ -29,7 +29,7 @@ var Build = Class.extend({
             }
 
             if (self.buildData) {
-                $('.build-duration').html(self.buildData.duration ? (self.buildData.duration + ' ' + Lang.get('seconds')) : ('0 ' + Lang.get('seconds')));
+                $('.build-duration').html(Lang.formatDuration(self.buildData.duration));
                 $('.build-started').html(self.buildData.start_date ? self.buildData.start_date : '');
                 $('.build-finished').html(self.buildData.finish_date ? self.buildData.finish_date : '');
                 $('#log pre').html(self.buildData.log);

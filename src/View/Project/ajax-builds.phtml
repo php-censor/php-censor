@@ -105,7 +105,7 @@ $branches = $build->getExtra('branches');
     </td>
     <td>
         <?php if (!\in_array($build->getStatus(), [Build::STATUS_PENDING, Build::STATUS_RUNNING], true)): ?>
-            <?= $build->getDuration(); ?> <?= Lang::get('seconds'); ?>
+            <?= $this->duration($build->getDuration()); ?>
         <?php endif; ?>
     </td>
     <td>
