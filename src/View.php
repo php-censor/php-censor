@@ -14,6 +14,8 @@ use function json_encode;
 use function ob_end_clean;
 use function ob_get_contents;
 use function ob_start;
+use HTMLPurifier_Config;
+use HTMLPurifier;
 
 /**
  * @author Dan Cryer <dan@block8.co.uk>
@@ -21,6 +23,8 @@ use function ob_start;
  */
 class View
 {
+    protected HTMLPurifier $purifier;
+
     protected array $data = [];
 
     protected string $viewFile;
@@ -36,6 +40,16 @@ class View
             throw new RuntimeException('View file does not exist: ' . $file);
         }
 
+        $config = HTMLPurifier_Config::createDefault();
+        $config->set('HTML.Allowed', 'a[href]');
+        $config->set('URI.AllowedSchemes', [
+            'http' => true,
+            'https' => true,
+        ]);
+        $config->set('HTML.TargetBlank', true);
+        $config->set('AutoFormat.Linkify', true);
+
+        $this->purifier = new HTMLPurifier($config);
         $this->viewFile = self::getViewFile($file, $path);
     }
 
@@ -88,6 +102,15 @@ class View
             $value,
             \JSON_HEX_TAG | \JSON_HEX_APOS | \JSON_HEX_QUOT | \JSON_HEX_AMP | \JSON_UNESCAPED_UNICODE | \JSON_INVALID_UTF8_SUBSTITUTE | \JSON_THROW_ON_ERROR
         );
+    }
+
+    public function clear(mixed $value): string
+    {
+        if (null === $value) {
+            return '';
+        }
+
+        return $this->purifier->purify($value);
     }
 
     public function render(): string

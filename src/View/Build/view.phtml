@@ -125,7 +125,7 @@ use PHPCensor\Model\Environment;
                     <tr>
                         <th><?= Lang::get('commit_message'); ?></th>
                         <td style="text-align: right">
-                            <?= $this->e($build->getCommitMessage()); ?>
+                            <?= $this->clear($build->getCommitMessage()); ?>
                         </td>
                     </tr>
                 </table>
