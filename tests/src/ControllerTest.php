@@ -8,7 +8,9 @@ use Override;
 use PHPCensor\Configuration;
 use PHPCensor\Controller;
 use PHPCensor\DatabaseManager;
+use PHPCensor\Exception\HttpException\NotFoundException;
 use PHPCensor\StoreRegistry;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\Session;
@@ -23,6 +25,31 @@ class TestController extends Controller
     public function data(): array
     {
         return ['status' => 'ok'];
+    }
+
+    public function view(int $projectId): string
+    {
+        return 'view:' . $projectId;
+    }
+
+    public function untyped($buildId): string
+    {
+        return 'untyped:' . $buildId;
+    }
+
+    public function edit(?int $groupId = null): string
+    {
+        return 'edit:' . ($groupId ?? 'new');
+    }
+
+    public function reset(int $userId, string $key): string
+    {
+        return 'reset:' . $userId . ':' . $key;
+    }
+
+    public function label(string $name): string
+    {
+        return 'label:' . $name;
     }
 }
 
@@ -119,5 +146,81 @@ class ControllerTest extends TestCase
     public function testHasActionFailed(): void
     {
         $this->assertFalse($this->controller->hasAction('getParamNew'));
+    }
+
+    public function testHandleActionPassesValidId(): void
+    {
+        $this->assertSame('view:42', $this->controller->handleAction('view', [42]));
+        $this->assertSame('view:42', $this->controller->handleAction('view', ['projectId' => 42]));
+        $this->assertSame('view:2147483647', $this->controller->handleAction('view', [2147483647]));
+        $this->assertSame('untyped:7', $this->controller->handleAction('untyped', [7]));
+        $this->assertSame('untyped:7', $this->controller->handleAction('untyped', ['7']));
+        $this->assertSame('reset:3:abc', $this->controller->handleAction('reset', [3, 'abc']));
+    }
+
+    public function testHandleActionLeavesOptionalIdAbsent(): void
+    {
+        $this->assertSame('edit:new', $this->controller->handleAction('edit', []));
+        $this->assertSame('edit:5', $this->controller->handleAction('edit', [5]));
+    }
+
+    public function testHandleActionIgnoresParametersThatAreNotIds(): void
+    {
+        $this->assertSame('label:abc', $this->controller->handleAction('label', ['abc']));
+    }
+
+    #[DataProvider('provideMalformedIds')]
+    public function testHandleActionRejectsMalformedId(mixed $id): void
+    {
+        $this->expectException(NotFoundException::class);
+
+        $this->controller->handleAction('view', [$id]);
+    }
+
+    #[DataProvider('provideMalformedIds')]
+    public function testHandleActionRejectsMalformedIdOnUntypedParameter(mixed $id): void
+    {
+        $this->expectException(NotFoundException::class);
+
+        $this->controller->handleAction('untyped', [$id]);
+    }
+
+    #[DataProvider('provideMalformedIds')]
+    public function testHandleActionRejectsMalformedOptionalId(mixed $id): void
+    {
+        $this->expectException(NotFoundException::class);
+
+        $this->controller->handleAction('edit', [$id]);
+    }
+
+    public static function provideMalformedIds(): iterable
+    {
+        yield 'letters' => ['abc'];
+        yield 'empty string' => [''];
+        yield 'negative string' => ['-1'];
+        yield 'negative int' => [-1];
+        yield 'quote' => ["1'"];
+        yield 'null byte' => ["1\0"];
+        yield 'encoded null byte' => ['%00'];
+        yield 'trailing newline' => ["1\n"];
+        yield 'decimal' => ['1.5'];
+        yield 'out of range string' => ['99999999999999999999'];
+        yield 'out of range int' => [2147483648];
+        yield 'array' => [[1]];
+        yield 'null' => [null];
+    }
+
+    public function testHandleActionRejectsMissingRequiredId(): void
+    {
+        $this->expectException(NotFoundException::class);
+
+        $this->controller->handleAction('view', []);
+    }
+
+    public function testHandleActionRejectsMissingRequiredIdAfterOtherArguments(): void
+    {
+        $this->expectException(NotFoundException::class);
+
+        $this->controller->handleAction('reset', []);
     }
 }

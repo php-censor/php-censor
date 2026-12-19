@@ -106,6 +106,10 @@ class Application
     {
         $this->route = $this->router->dispatch();
 
+        if (null === $this->route) {
+            throw new NotFoundException('Route not found!');
+        }
+
         if (!empty($this->route['callback'])) {
             $callback = $this->route['callback'];
 
