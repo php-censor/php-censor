@@ -45,14 +45,14 @@ class BuildDBLogHandlerTest extends TestCase
         $handler = new BuildDBLogHandler($secretStore, $buildStore, $build, Level::Debug);
 
         $handler->handle(new LogRecord(
-            datetime: new DateTimeImmutable(),
+            datetime: new DateTimeImmutable('2026-12-19 12:00:00'),
             channel: 'php-censor',
             level: Level::Info,
             message: 'RUNNING PLUGIN: php_loc',
         ));
 
         $handler->handle(new LogRecord(
-            datetime: new DateTimeImmutable(),
+            datetime: new DateTimeImmutable('2026-12-19 12:00:01'),
             channel: 'php-censor',
             level: Level::Error,
             message: 'Exception: Could not find phploc/phploc.phar',
@@ -61,8 +61,11 @@ class BuildDBLogHandlerTest extends TestCase
         $handler->close();
 
         $this->assertCount(2, $savedLogs);
-        $this->assertStringContainsString('RUNNING PLUGIN: php_loc', (string) $savedLogs[1]);
-        $this->assertStringContainsString('Exception: Could not find phploc/phploc.phar', (string) $savedLogs[1]);
+        $this->assertSame(
+            "[2026-12-19 12:00:00] RUNNING PLUGIN: php_loc\n" .
+            "[2026-12-19 12:00:01] Exception: Could not find phploc/phploc.phar\n",
+            (string) $savedLogs[1]
+        );
     }
 
     public function testCloseFlushesBufferedRecordsOnce(): void
@@ -91,14 +94,14 @@ class BuildDBLogHandlerTest extends TestCase
         $handler = new BuildDBLogHandler($secretStore, $buildStore, $build, Level::Debug);
 
         $handler->handle(new LogRecord(
-            datetime: new DateTimeImmutable(),
+            datetime: new DateTimeImmutable('2026-12-19 12:00:00'),
             channel: 'php-censor',
             level: Level::Info,
             message: 'First line',
         ));
 
         $handler->handle(new LogRecord(
-            datetime: new DateTimeImmutable(),
+            datetime: new DateTimeImmutable('2026-12-19 12:00:01'),
             channel: 'php-censor',
             level: Level::Info,
             message: 'Second line',
@@ -109,6 +112,9 @@ class BuildDBLogHandlerTest extends TestCase
         unset($handler);
 
         $this->assertCount(2, $savedLogs);
-        $this->assertSame("First line\nSecond line\n", $savedLogs[1]);
+        $this->assertSame(
+            "[2026-12-19 12:00:00] First line\n[2026-12-19 12:00:01] Second line\n",
+            $savedLogs[1]
+        );
     }
 }

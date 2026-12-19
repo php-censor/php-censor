@@ -32,7 +32,7 @@ var Build = Class.extend({
                 $('.build-duration').html(Lang.formatDuration(self.buildData.duration));
                 $('.build-started').html(self.buildData.start_date ? self.buildData.start_date : '');
                 $('.build-finished').html(self.buildData.finish_date ? self.buildData.finish_date : '');
-                $('#log pre').html(self.buildData.log);
+                $('#log .build-log').html(self.buildData.log);
                 $('.errors-table tbody').html(self.buildData.error_html);
                 $('#paginator').html(self.buildData.paginator);
 

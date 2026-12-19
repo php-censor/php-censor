@@ -592,6 +592,37 @@ h6,
     white-space: pre-wrap;
 }
 
+.build-log {
+    padding: 9.5px;
+    font-family: monospace;
+    font-size: 13px;
+    line-height: 1.42857143;
+    color: #333;
+    background-color: #fff;
+}
+
+.build-log-line {
+    display: flex;
+}
+
+.build-log-line-number {
+    flex: 0 0 auto;
+    min-width: 3.5em;
+    padding-right: 1em;
+    color: #999;
+    text-align: right;
+    white-space: nowrap;
+    user-select: none;
+}
+
+.build-log-line-content {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: pre-wrap;
+    word-break: break-all;
+    word-wrap: break-word;
+}
+
 .btn-group-right {
     float: right;
 }

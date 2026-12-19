@@ -49,6 +49,8 @@ class BuildDBLogHandler extends AbstractProcessingHandler
     ) {
         parent::__construct($level, $bubble);
 
+        $this->setFormatter(new BuildLogFormatter());
+
         // We want to add to any existing saved log information.
         $this->logValue = (string) $build->getLog();
     }
@@ -125,7 +127,7 @@ class BuildDBLogHandler extends AbstractProcessingHandler
     {
         $this->logValue .= $this->sanitize(
             $this->sanitizeSecrets(
-                $record->message
+                (string) $record->formatted
             )
         ) . \PHP_EOL;
         $this->dirty = true;
