@@ -9,6 +9,7 @@ use PHPCensor\Common\Application\ConfigurationInterface;
 use PHPCensor\DatabaseManager;
 use PHPCensor\Helper\BuildInterpolator;
 use PHPCensor\Model\Build;
+use PHPCensor\Model\Secret;
 use PHPCensor\Store\EnvironmentStore;
 use PHPCensor\Store\SecretStore;
 use PHPCensor\StoreRegistry;
@@ -26,6 +27,8 @@ class BuildInterpolatorTest extends TestCase
 
     private StoreRegistry $storeRegistry;
 
+    private DatabaseManager $databaseManager;
+
     #[Override]
     protected function setUp(): void
     {
@@ -37,6 +40,7 @@ class BuildInterpolatorTest extends TestCase
             ->setConstructorArgs([$configuration])
             ->getStub()
         ;
+        $this->databaseManager = $databaseManager;
         $this->storeRegistry = $this
             ->getStubBuilder(StoreRegistry::class)
             ->setConstructorArgs([$databaseManager])
@@ -85,5 +89,52 @@ class BuildInterpolatorTest extends TestCase
         $actualOutput = $this->testedInterpolator->interpolate($string);
 
         $this->assertSame($expectedOutput, $actualOutput);
+    }
+
+    private function interpolatorWithSecrets(array $values): BuildInterpolator
+    {
+        $secrets = [];
+
+        foreach ($values as $name => $value) {
+            $secret = new Secret($this->storeRegistry);
+            $secret->setName($name);
+            $secret->setValue($value);
+            $secrets[$name] = $secret;
+        }
+
+        $secretStore = $this
+            ->getStubBuilder(SecretStore::class)
+            ->setConstructorArgs([$this->databaseManager, $this->storeRegistry])
+            ->getStub()
+        ;
+        $secretStore->method('getByNames')->willReturn($secrets);
+
+        $environmentStore = $this
+            ->getStubBuilder(EnvironmentStore::class)
+            ->setConstructorArgs([$this->databaseManager, $this->storeRegistry])
+            ->getStub()
+        ;
+
+        return new BuildInterpolator($environmentStore, $secretStore);
+    }
+
+    public function testInterpolateRecordsTheSubstitutedSecretValues(): void
+    {
+        $interpolator = $this->interpolatorWithSecrets(['token' => 's3cr3t', 'empty' => '']);
+
+        $output = $interpolator->interpolate('%SECRET:token% %SECRET:token% %SECRET:empty% %SECRET:missing%', true);
+
+        $this->assertSame('s3cr3t s3cr3t  %SECRET:missing%', $output);
+        $this->assertSame(['s3cr3t'], $interpolator->getSecretValues());
+    }
+
+    public function testInterpolateRecordsNoSecretValuesWithoutSecrets(): void
+    {
+        $interpolator = $this->interpolatorWithSecrets(['token' => 's3cr3t']);
+
+        $output = $interpolator->interpolate('%SECRET:token%');
+
+        $this->assertSame('%SECRET:token%', $output);
+        $this->assertSame([], $interpolator->getSecretValues());
     }
 }

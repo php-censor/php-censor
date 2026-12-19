@@ -10,13 +10,23 @@ use Psr\Log\LoggerInterface;
 use Psr\Log\LogLevel;
 use Throwable;
 
+use function in_array;
 use function is_array;
+use function is_string;
+use function str_replace;
+use function strlen;
+use function usort;
 
 /**
  * @author Dmitry Khomutov <poisoncorpsee@gmail.com>
  */
 class BuildLogger
 {
+    /**
+     * @var string[]
+     */
+    private array $masks = [];
+
     public function __construct(
         private readonly LoggerInterface $logger,
         private readonly Build $build,
@@ -32,8 +42,23 @@ class BuildLogger
         $context['build'] = $this->build->getId();
 
         foreach ($message as $item) {
+            if (is_string($item) && [] !== $this->masks) {
+                $item = str_replace($this->masks, '***', $item);
+            }
+
             $this->logger->log($level, $item, $item ? $context : []);
         }
+    }
+
+    public function addMask(string $value): void
+    {
+        if ('' === $value || in_array($value, $this->masks, true)) {
+            return;
+        }
+
+        $this->masks[] = $value;
+
+        usort($this->masks, static fn (string $a, string $b): int => strlen($b) <=> strlen($a));
     }
 
     public function logWarning(string $message): void

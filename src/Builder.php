@@ -348,7 +348,13 @@ class Builder
      */
     public function interpolate(string $input, bool $useSecrets = false): string
     {
-        return $this->interpolator->interpolate($input, $useSecrets);
+        $output = $this->interpolator->interpolate($input, $useSecrets);
+
+        foreach ($this->interpolator->getSecretValues() as $secretValue) {
+            $this->buildLogger->addMask($secretValue);
+        }
+
+        return $output;
     }
 
     /**

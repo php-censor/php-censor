@@ -12,6 +12,7 @@ use PHPCensor\Store\SecretStore;
 use function array_keys;
 use function array_values;
 use function date;
+use function in_array;
 use function preg_match_all;
 use function putenv;
 use function str_replace;
@@ -33,6 +34,11 @@ class BuildInterpolator
      * @see setupInterpolationVars()
      */
     private array $interpolationVars = [];
+
+    /**
+     * @var string[]
+     */
+    private array $secretValues = [];
 
     public function __construct(
         private readonly EnvironmentStore $environmentStore,
@@ -113,12 +119,25 @@ class BuildInterpolator
                 $finalSecrets[$index] = isset($secrets[$secretName])
                     ? $secrets[$secretName]->getValue()
                     : $match;
+                $secretValue = (string) $finalSecrets[$index];
+
+                if (isset($secrets[$secretName]) && '' !== $secretValue && !in_array($secretValue, $this->secretValues, true)) {
+                    $this->secretValues[] = $secretValue;
+                }
             }
 
             $input = str_replace($matches[0], $finalSecrets, $input);
         }
 
         return $input;
+    }
+
+    /**
+     * @return string[]
+     */
+    public function getSecretValues(): array
+    {
+        return $this->secretValues;
     }
 
     /**

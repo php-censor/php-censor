@@ -4,17 +4,22 @@ declare(strict_types=1);
 
 namespace Tests\PHPCensor;
 
+use Monolog\Handler\TestHandler;
 use Monolog\Logger;
 use Override;
 use PHPCensor\Builder;
 use PHPCensor\Common\Application\ConfigurationInterface;
 use PHPCensor\Configuration;
 use PHPCensor\DatabaseManager;
+use PHPCensor\Helper\BuildInterpolator;
 use PHPCensor\Helper\CommandExecutor;
 use PHPCensor\Logging\BuildLogger;
 use PHPCensor\Model\Build;
 use PHPCensor\Model\Project;
+use PHPCensor\Model\Secret;
 use PHPCensor\Store\BuildErrorWriter;
+use PHPCensor\Store\EnvironmentStore;
+use PHPCensor\Store\SecretStore;
 use PHPCensor\StoreRegistry;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LogLevel;
@@ -28,6 +33,11 @@ class TestBuilder extends Builder
     public function getCommandExecutor(): CommandExecutor
     {
         return $this->commandExecutor;
+    }
+
+    public function setInterpolator(BuildInterpolator $interpolator): void
+    {
+        $this->interpolator = $interpolator;
     }
 }
 
@@ -242,5 +252,28 @@ class BuilderTest extends TestCase
         ;
 
         $this->createBuilder($buildLogger)->log('Log message');
+    }
+
+    public function testInterpolatedSecretValuesAreMaskedInTheBuildLog(): void
+    {
+        $secret = new Secret($this->storeRegistry);
+        $secret->setName('token');
+        $secret->setValue('s3cr3t');
+
+        $secretStore = $this->createStub(SecretStore::class);
+        $secretStore->method('getByNames')->willReturn(['token' => $secret]);
+
+        $handler = new TestHandler();
+        $buildLogger = new BuildLogger(new Logger('Test', [$handler]), $this->build);
+
+        $builder = $this->createBuilder($buildLogger);
+        $builder->setInterpolator(new BuildInterpolator($this->createStub(EnvironmentStore::class), $secretStore));
+
+        $command = $builder->interpolate('deploy --token=%SECRET:token%', true);
+        $builder->log('Shell command: ' . $command);
+
+        $this->assertSame('deploy --token=s3cr3t', $command);
+        $this->assertTrue($handler->hasInfoThatContains('Shell command: deploy --token=***'));
+        $this->assertFalse($handler->hasInfoThatContains('s3cr3t'));
     }
 }

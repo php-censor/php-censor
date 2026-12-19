@@ -127,4 +127,65 @@ class BuildLoggerTest extends TestCase
         $buildLogger->flush();
         $buildLogger->flush();
     }
+
+    public function testLogMasksRegisteredValues(): void
+    {
+        $this->logger
+            ->log(LogLevel::INFO, 'Shell command: deploy --token=***', Argument::type('array'))
+            ->shouldBeCalledTimes(1)
+        ;
+
+        $this->testedBuildLogger->addMask('s3cr3t');
+        $this->testedBuildLogger->log('Shell command: deploy --token=s3cr3t');
+    }
+
+    public function testLogMasksEveryMessageOfAnArray(): void
+    {
+        $this->logger
+            ->log(LogLevel::INFO, 'One ***', Argument::type('array'))
+            ->shouldBeCalledTimes(1)
+        ;
+
+        $this->logger
+            ->log(LogLevel::INFO, '*** Two', Argument::type('array'))
+            ->shouldBeCalledTimes(1)
+        ;
+
+        $this->testedBuildLogger->addMask('s3cr3t');
+        $this->testedBuildLogger->log(['One s3cr3t', 's3cr3t Two']);
+    }
+
+    public function testLogFailureIsMasked(): void
+    {
+        $this->logger
+            ->log(LogLevel::INFO, "\033[0;31mFailed with ***\033[0m", Argument::type('array'))
+            ->shouldBeCalledTimes(1)
+        ;
+
+        $this->testedBuildLogger->addMask('s3cr3t');
+        $this->testedBuildLogger->logFailure('Failed with s3cr3t');
+    }
+
+    public function testLongerMaskIsReplacedBeforeTheShorterOneItContains(): void
+    {
+        $this->logger
+            ->log(LogLevel::INFO, 'token=***', Argument::type('array'))
+            ->shouldBeCalledTimes(1)
+        ;
+
+        $this->testedBuildLogger->addMask('pass');
+        $this->testedBuildLogger->addMask('password-pass');
+        $this->testedBuildLogger->log('token=password-pass');
+    }
+
+    public function testEmptyMaskIsIgnored(): void
+    {
+        $this->logger
+            ->log(LogLevel::INFO, 'Testing', Argument::type('array'))
+            ->shouldBeCalledTimes(1)
+        ;
+
+        $this->testedBuildLogger->addMask('');
+        $this->testedBuildLogger->log('Testing');
+    }
 }
