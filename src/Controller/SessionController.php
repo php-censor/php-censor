@@ -18,12 +18,14 @@ use PHPCensor\Form\Element\Text;
 use PHPCensor\Helper\Email;
 use PHPCensor\Helper\Lang;
 use PHPCensor\Model\User;
+use PHPCensor\Security\Authentication\LoginThrottle;
 use PHPCensor\Security\Authentication\Openid\AccessDeniedException;
 use PHPCensor\Security\Authentication\Openid\OpenidException;
 use PHPCensor\Security\Authentication\Service;
 use PHPCensor\Store\UserStore;
 use PHPCensor\WebController;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\Cache\Adapter\FilesystemAdapter;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -49,6 +51,8 @@ class SessionController extends WebController
     protected Service $authentication;
 
     protected ?LoggerInterface $logger = null;
+
+    protected ?LoginThrottle $loginThrottle = null;
 
     /**
      * Initialise the controller, set up stores and services.
@@ -139,11 +143,15 @@ class SessionController extends WebController
             $password = $this->getParam('password', '');
             $rememberMe = (bool) $this->getParam('remember_me', 0);
             $isLoginFailure = true;
+            $clientIp = $this->request->getClientIp();
+            $isThrottled = $this->loginThrottle()->isBlocked((string) $email, $clientIp);
 
             $user = $this->userStore->getByEmailOrName($email);
             $providers = $this->authentication->getLoginPasswordProviders();
 
-            if (null !== $user) {
+            if ($isThrottled) {
+                $user = null;
+            } elseif (null !== $user) {
                 // Delegate password verification to the user provider, if found
                 $key = $user->getProviderKey();
                 $isLoginFailure = !isset($providers[$key]) || !$providers[$key]->verifyPassword($user, $password);
@@ -164,7 +172,12 @@ class SessionController extends WebController
                 }
             }
 
+            if ($isLoginFailure && !$isThrottled) {
+                $this->loginThrottle()->recordFailure((string) $email, $clientIp);
+            }
+
             if (!$isLoginFailure) {
+                $this->loginThrottle()->reset((string) $email, $clientIp);
                 $this->logUserIn($user);
 
                 $response = new RedirectResponse($this->getLoginRedirect());
@@ -277,6 +290,18 @@ class SessionController extends WebController
     private function logger(): LoggerInterface
     {
         return $this->logger ??= new Logger('openid', [new ErrorLogHandler()]);
+    }
+
+    private function loginThrottle(): LoginThrottle
+    {
+        return $this->loginThrottle ??= new LoginThrottle(
+            new FilesystemAdapter('login-throttle', 0, RUNTIME_DIR . 'cache'),
+            (int) $this->configuration->get(
+                'php-censor.security.login_throttle.max_attempts',
+                LoginThrottle::DEFAULT_MAX_ATTEMPTS
+            ),
+            (int) $this->configuration->get('php-censor.security.login_throttle.window', LoginThrottle::DEFAULT_WINDOW)
+        );
     }
 
     /**
