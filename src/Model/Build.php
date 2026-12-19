@@ -495,33 +495,6 @@ class Build extends BaseBuild
     }
 
     /**
-     * get time a build has been running for in hour/minute/seconds format (e.g. 1h 21m 45s).
-     *
-     * @return string
-     */
-    public function getPrettyDuration()
-    {
-        $start = $this->getStartDate();
-        if (!$start) {
-            $start = new DateTime();
-        }
-        $end = $this->getFinishDate();
-        if (!$end) {
-            $end = new DateTime();
-        }
-
-        $diff = date_diff($start, $end);
-        $parts = [];
-        foreach (['y', 'm', 'd', 'h', 'i', 's'] as $timePart) {
-            if (0 !== $diff->{$timePart}) {
-                $parts[] = $diff->{$timePart} . ('i' === $timePart ? 'm' : $timePart);
-            }
-        }
-
-        return implode(' ', $parts);
-    }
-
-    /**
      * Create a working copy by cloning, copying, or similar.
      *
      * @param string $buildPath

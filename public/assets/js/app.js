@@ -416,5 +416,30 @@ var Lang = {
         }
 
         return string;
+    },
+
+    formatDuration: function (seconds) {
+        seconds = Math.max(0, parseInt(seconds, 10) || 0);
+
+        var hours   = Math.floor(seconds / 3600),
+            minutes = Math.floor((seconds % 3600) / 60);
+
+        seconds = seconds % 60;
+
+        var parts = [];
+
+        if (hours) {
+            parts.push(hours + ' ' + Lang.get('hours'));
+        }
+
+        if (minutes) {
+            parts.push(minutes + ' ' + Lang.get('minutes'));
+        }
+
+        if (seconds || 0 === parts.length) {
+            parts.push(seconds + ' ' + Lang.get('seconds'));
+        }
+
+        return parts.join(' ');
     }
 };
