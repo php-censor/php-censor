@@ -12,6 +12,7 @@ use PHPCensor\Common\Exception\RuntimeException;
 use PHPCensor\Exception\HttpException;
 use PHPCensor\Exception\HttpException\NotFoundException;
 use PHPCensor\Helper\Lang;
+use PHPCensor\Logging\BuildLogRenderer;
 use PHPCensor\Model\Build;
 use PHPCensor\Model\User;
 use PHPCensor\Security\RequirePost;
@@ -21,7 +22,6 @@ use PHPCensor\Store\BuildStore;
 use PHPCensor\Store\ProjectStore;
 use PHPCensor\View;
 use PHPCensor\WebController;
-use SensioLabs\AnsiConverter\AnsiToHtmlConverter;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -352,13 +352,13 @@ class BuildController extends WebController
     }
 
     /**
-     * Parse log for unix colours and replace with HTML.
+     * Parse log for unix colours, convert to HTML and add line numbers.
      */
     protected function cleanLog(string $log): string
     {
-        $converter = new AnsiToHtmlConverter(inlineStyles: false);
+        $renderer = new BuildLogRenderer();
 
-        return $converter->convert($log);
+        return $renderer->render($log);
     }
 
     /**
