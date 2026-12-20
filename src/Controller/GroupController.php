@@ -10,6 +10,7 @@ use PHPCensor\Common\Exception\Exception;
 use PHPCensor\Common\Exception\InvalidArgumentException;
 use PHPCensor\Common\Exception\RuntimeException;
 use PHPCensor\Exception\HttpException;
+use PHPCensor\Exception\HttpException\NotFoundException;
 use PHPCensor\Form;
 use PHPCensor\Form\Element\Csrf;
 use PHPCensor\Helper\Lang;
@@ -76,6 +77,7 @@ class GroupController extends WebController
      * @throws InvalidArgumentException
      * @throws RuntimeException
      * @throws HttpException
+     * @throws NotFoundException
      */
     public function edit(?int $groupId = null)
     {
@@ -83,6 +85,10 @@ class GroupController extends WebController
 
         if (null !== $groupId) {
             $group = $this->groupStore->getById($groupId);
+
+            if (empty($group)) {
+                throw new NotFoundException(Lang::get('group_x_not_found', $groupId));
+            }
         } else {
             $group = new ProjectGroup($this->storeRegistry);
         }

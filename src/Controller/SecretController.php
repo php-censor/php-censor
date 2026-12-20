@@ -10,6 +10,7 @@ use PHPCensor\Common\Exception\Exception;
 use PHPCensor\Common\Exception\InvalidArgumentException;
 use PHPCensor\Common\Exception\RuntimeException;
 use PHPCensor\Exception\HttpException;
+use PHPCensor\Exception\HttpException\NotFoundException;
 use PHPCensor\Form;
 use PHPCensor\Form\Element\Csrf;
 use PHPCensor\Helper\Lang;
@@ -64,6 +65,7 @@ class SecretController extends WebController
      * @throws InvalidArgumentException
      * @throws RuntimeException
      * @throws HttpException
+     * @throws NotFoundException
      */
     public function edit(?int $secretId = null)
     {
@@ -71,6 +73,10 @@ class SecretController extends WebController
 
         if (null !== $secretId) {
             $secret = $this->secretStore->getById($secretId);
+
+            if (empty($secret)) {
+                throw new NotFoundException(Lang::get('secret_x_not_found', $secretId));
+            }
         } else {
             $secret = new Secret($this->storeRegistry);
         }
