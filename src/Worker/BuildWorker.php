@@ -19,6 +19,7 @@ use PHPCensor\DatabaseManager;
 use PHPCensor\Logging\BuildDBLogHandler;
 use PHPCensor\Logging\BuildLogger;
 use PHPCensor\Model\Build;
+use PHPCensor\Service\BuildRecoveryService;
 use PHPCensor\Service\BuildService;
 use PHPCensor\Store\BuildStore;
 use PHPCensor\Store\SecretStore;
@@ -26,8 +27,15 @@ use PHPCensor\StoreRegistry;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
+use function bin2hex;
+use function gethostname;
+use function getmypid;
 use function is_array;
+use function is_string;
 use function json_decode;
+use function max;
+use function php_uname;
+use function random_bytes;
 use function sleep;
 use function sprintf;
 use function time;
@@ -55,6 +63,20 @@ class BuildWorker
 
     private int $lastPeriodical = 0;
 
+    private int $lastRecovery = 0;
+
+    private readonly string $workerId;
+
+    private readonly string $hostname;
+
+    private readonly int $leaseSeconds;
+
+    private readonly int $recoveryInterval;
+
+    private readonly int $reserveTimeout;
+
+    private readonly BuildRecoveryService $recoveryService;
+
     public function __construct(
         private readonly ConfigurationInterface $configuration,
         private readonly DatabaseManager $databaseManager,
@@ -74,6 +96,29 @@ class BuildWorker
         private readonly bool $canPeriodicalWork,
     ) {
         $this->pheanstalk = Pheanstalk::create($queueHost, $queuePort);
+
+        $this->hostname = $this->resolveHostname();
+        $this->workerId = sprintf(
+            '%s:%d:%s',
+            $this->hostname,
+            (int) getmypid(),
+            bin2hex(random_bytes(4))
+        );
+        $this->leaseSeconds = max(5, (int) $this->configuration->get('php-censor.worker.lease_seconds', 120));
+        $this->recoveryInterval = max(5, (int) $this->configuration->get('php-censor.worker.recovery_interval', 30));
+        $this->reserveTimeout = max(1, (int) $this->configuration->get('php-censor.queue.reserve_timeout', 5));
+        $this->recoveryService = new BuildRecoveryService(
+            $this->configuration,
+            $this->storeRegistry,
+            $this->buildFactory,
+            $this->buildService,
+            $this->logger
+        );
+    }
+
+    public function getWorkerId(): string
+    {
+        return $this->workerId;
     }
 
     public function stopWorker(): void
@@ -91,11 +136,17 @@ class BuildWorker
     protected function runWorker(): void
     {
         $this->subscribe();
+        $this->recoveryService->recover();
+        $this->lastRecovery = time();
 
         while ($this->canRun) {
+            if ($this->canRunRecovery()) {
+                $this->recoveryService->recover();
+            }
+
             if ($this->canPeriodicalWork
                 && $this->canRunPeriodicalWork()) {
-                $this->buildService->createPeriodicalBuilds($this->logger);
+                $this->runPeriodicalWork();
             }
 
             if ($this->canForceRewindLoop()) {
@@ -125,7 +176,8 @@ class BuildWorker
                 )
             );
 
-            $build = $this->buildFactory->getBuildById((int) $jobData['build_id']);
+            $buildId = (int) $jobData['build_id'];
+            $build = $this->buildFactory->getBuildById($buildId);
             if (!$build) {
                 $this->logger->warning(
                     sprintf(
@@ -140,31 +192,81 @@ class BuildWorker
                 continue;
             }
 
-            if (Build::STATUS_PENDING !== $build->getStatus()) {
-                $this->logger->warning(
-                    sprintf(
-                        'Invalid build #%s status "%s" from the queue tube "%s". ' .
-                        'Build status should be "%s" (pending)!',
-                        $build->getId(),
-                        $build->getStatus(),
-                        $this->queueTube,
-                        Build::STATUS_PENDING
-                    )
-                );
+            /** @var BuildStore $buildStore */
+            $buildStore = $this->storeRegistry->get('Build');
 
+            if ($build->isDeleted() || $build->isCancelRequested()) {
+                $this->logger->notice(sprintf('Build #%d was deleted before it started.', $buildId));
+                $this->recoveryService->stopBuildProcesses($buildId, $build->getProcessGroupId(), $build->getWorkerId());
+                $this->buildService->deleteBuild($build);
                 $this->deleteJob($job);
 
                 continue;
             }
 
-            /** @var BuildStore $buildStore */
-            $buildStore = $this->storeRegistry->get('Build');
+            if (Build::STATUS_PENDING !== $build->getStatus()) {
+                if (Build::STATUS_RUNNING === $build->getStatus()) {
+                    $this->logger->warning(
+                        sprintf(
+                            'Build #%d is already running in another worker; releasing the job.',
+                            $buildId
+                        )
+                    );
+                    $this->releaseJob($job, 10);
+                } else {
+                    $this->logger->warning(
+                        sprintf(
+                            'Invalid build #%s status "%s" from the queue tube "%s". ' .
+                            'Build status should be "%s" (pending)!',
+                            $build->getId(),
+                            $build->getStatus(),
+                            $this->queueTube,
+                            Build::STATUS_PENDING
+                        )
+                    );
+
+                    $this->deleteJob($job);
+                }
+
+                continue;
+            }
 
             /** @var SecretStore $secretStore */
             $secretStore = $this->storeRegistry->get('Secret');
 
+            $leaseToken = bin2hex(random_bytes(16));
+            $claimedBuild = $buildStore->claimBuild($buildId, $this->workerId, $leaseToken, $this->leaseSeconds);
+            if (null === $claimedBuild) {
+                $freshBuild = $buildStore->getById($buildId, 'write');
+                if ($freshBuild
+                    && Build::STATUS_RUNNING === $freshBuild->getStatus()
+                    && !$freshBuild->isDeleted()
+                    && !$freshBuild->isCancelRequested()) {
+                    $this->releaseJob($job, 10);
+                } else {
+                    $this->deleteJob($job);
+                }
+
+                continue;
+            }
+
+            $build = $this->buildFactory->getBuild($claimedBuild);
+
+            $lease = new BuildLease(
+                $buildStore,
+                $buildId,
+                $this->workerId,
+                $leaseToken,
+                $this->leaseSeconds,
+                function () use ($job): void {
+                    $this->touchJob($job);
+                },
+                $this->logger
+            );
+
             // Logging relevant to this build should be stored against the build itself.
             $buildDbLog = new BuildDBLogHandler($secretStore, $buildStore, $build, Level::Debug);
+            $buildDbLog->setSaveCallback(static fn (Build $build): bool => $lease->saveOwned($build));
             $this->logger->pushHandler($buildDbLog);
 
             $buildLogger = new BuildLogger($this->logger, $build);
@@ -175,27 +277,30 @@ class BuildWorker
                 $build,
                 $buildLogger
             );
+            $builder->setLease($lease);
 
             try {
                 $builder->execute();
             } catch (Throwable $e) {
-                $builder->getBuildLogger()->log('');
-                $builder->getBuildLogger()->logFailure(
-                    sprintf(
-                        'BUILD FAILED! Exception: %s',
-                        $e->getMessage()
-                    ),
-                    $e
-                );
+                if (!$lease->isCancelRequested() && !$lease->isLeaseLost()) {
+                    $builder->getBuildLogger()->log('');
+                    $builder->getBuildLogger()->logFailure(
+                        sprintf(
+                            'BUILD FAILED! Exception: %s',
+                            $e->getMessage()
+                        ),
+                        $e
+                    );
 
-                $build->setStatusFailed();
-                $build->setFinishDate(new DateTime());
+                    $build->setStatusFailed();
+                    $build->setFinishDate(new DateTime());
 
-                $buildDbLog->flush();
+                    $buildDbLog->flush();
 
-                $buildStore->save($build);
+                    $lease->saveOwned($build);
 
-                $build->sendStatusPostback();
+                    $build->sendStatusPostback();
+                }
             } finally {
                 // After execution we no longer want to record the information back to this specific build so the handler
                 // should be flushed and removed.
@@ -204,8 +309,104 @@ class BuildWorker
                 unset($buildDbLog);
             }
 
-            $this->deleteJob($job);
+            if ($lease->isCancelRequested()) {
+                $this->logger->notice(sprintf('Build #%d was cancelled; deleting it.', $buildId));
+
+                $freshBuild = $buildStore->getById($buildId, 'write');
+                $this->recoveryService->stopBuildProcesses(
+                    $buildId,
+                    $freshBuild?->getProcessGroupId(),
+                    $freshBuild?->getWorkerId() ?? $this->workerId
+                );
+                $lease->release();
+                if ($freshBuild) {
+                    $this->buildService->deleteBuild($freshBuild);
+                }
+                $this->deleteJob($job);
+            } elseif ($lease->isLeaseLost()) {
+                $this->logger->warning(
+                    sprintf('Build #%d lease was lost; leaving the build to its new owner.', $buildId)
+                );
+                $this->handleLostLeaseJob($job, $buildId, $buildStore);
+            } else {
+                $lease->release();
+                $this->deleteJob($job);
+            }
         }
+    }
+
+    protected function touchJob(Job $job): void
+    {
+        try {
+            $this->pheanstalk->touch($job);
+        } catch (Throwable $e) {
+            $this->logger->warning(sprintf('Unable to touch job #%s: %s', $job->getId(), $e->getMessage()));
+
+            $this->subscribed = false;
+        }
+    }
+
+    protected function releaseJob(Job $job, int $delay = 0): void
+    {
+        try {
+            $this->pheanstalk->release($job, PheanstalkPublisherInterface::DEFAULT_PRIORITY, $delay);
+        } catch (Throwable $e) {
+            $this->logger->warning($e->getMessage());
+
+            $this->subscribed = false;
+        }
+    }
+
+    protected function handleLostLeaseJob(Job $job, int $buildId, BuildStore $buildStore): void
+    {
+        $freshBuild = $buildStore->getById($buildId, 'write');
+        if (!$freshBuild) {
+            $this->deleteJob($job);
+
+            return;
+        }
+
+        if ($freshBuild->isDeleted() || $freshBuild->isCancelRequested()) {
+            $this->recoveryService->stopBuildProcesses(
+                $buildId,
+                $freshBuild->getProcessGroupId(),
+                $freshBuild->getWorkerId()
+            );
+            $this->buildService->deleteBuild($freshBuild);
+            $this->deleteJob($job);
+
+            return;
+        }
+
+        if (Build::STATUS_RUNNING === $freshBuild->getStatus()) {
+            $this->releaseJob($job, 10);
+
+            return;
+        }
+
+        $this->deleteJob($job);
+    }
+
+    protected function canRunRecovery(): bool
+    {
+        $currentTime = time();
+        if (($this->lastRecovery + $this->recoveryInterval) > $currentTime) {
+            return false;
+        }
+
+        $this->lastRecovery = $currentTime;
+
+        return true;
+    }
+
+    private function resolveHostname(): string
+    {
+        $hostname = gethostname();
+        if (!is_string($hostname) || '' === $hostname) {
+            $hostname = (string) php_uname('n');
+        }
+
+        return '' !== (string) $hostname ? (string) $hostname : 'localhost';
     }
 
     protected function deleteJob(Job $job): void
@@ -245,7 +446,7 @@ class BuildWorker
     protected function reserveJob(): ?Job
     {
         try {
-            return $this->pheanstalk->reserve();
+            return $this->pheanstalk->reserveWithTimeout($this->reserveTimeout);
         } catch (Throwable $e) {
             $this->logger->error(
                 sprintf('Unable to reserve a job from the queue tube "%s": %s', $this->queueTube, $e->getMessage())
@@ -304,6 +505,34 @@ class BuildWorker
         $this->lastPeriodical = $currentTime;
 
         return true;
+    }
+
+    /**
+     * Only one worker at a time creates periodical builds (protected by a cross-process file lock).
+     */
+    protected function runPeriodicalWork(): void
+    {
+        $lockFile = RUNTIME_DIR . 'worker-periodical.lock';
+        $lockHandle = @fopen($lockFile, 'c');
+        if (false === $lockHandle) {
+            $this->logger->warning(sprintf('Unable to open the periodical work lock file "%s".', $lockFile));
+
+            return;
+        }
+
+        try {
+            if (!flock($lockHandle, \LOCK_EX | \LOCK_NB)) {
+                return;
+            }
+
+            try {
+                $this->buildService->createPeriodicalBuilds($this->logger);
+            } finally {
+                flock($lockHandle, \LOCK_UN);
+            }
+        } finally {
+            fclose($lockHandle);
+        }
     }
 
     protected function verifyJob(Job $job): bool

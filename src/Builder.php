@@ -8,6 +8,8 @@ use DateTime;
 use Exception;
 use PHPCensor\Common\Application\ConfigurationInterface;
 use PHPCensor\Common\Exception\RuntimeException;
+use PHPCensor\Exception\BuildCancelledException;
+use PHPCensor\Exception\BuildLeaseLostException;
 use PHPCensor\Helper\BuildInterpolator;
 use PHPCensor\Helper\CommandExecutor;
 use PHPCensor\Helper\CommandExecutorInterface;
@@ -19,6 +21,7 @@ use PHPCensor\Store\BuildErrorWriter;
 use PHPCensor\Store\BuildStore;
 use PHPCensor\Store\EnvironmentStore;
 use PHPCensor\Store\SecretStore;
+use PHPCensor\Worker\BuildLease;
 use Psr\Log\LoggerInterface;
 use Psr\Log\LogLevel;
 use Throwable;
@@ -74,6 +77,8 @@ class Builder
 
     protected BuildErrorWriter $buildErrorWriter;
 
+    protected ?BuildLease $lease = null;
+
     public function __construct(
         protected ConfigurationInterface $configuration,
         protected DatabaseManager $databaseManager,
@@ -98,6 +103,7 @@ class Builder
             $this->buildLogger,
             $buildStore
         );
+        $this->pluginExecutor->setTickCallback(fn () => $this->tick());
 
         $executorClass = CommandExecutor::class;
         $this->commandExecutor = new $executorClass(
@@ -165,13 +171,79 @@ class Builder
         return $value;
     }
 
+    public function setLease(?BuildLease $lease): void
+    {
+        $this->lease = $lease;
+
+        if (null !== $lease) {
+            $this->commandExecutor->setTickCallback(fn () => $this->tick());
+            $this->commandExecutor->setProcessGroupIdCallback(static fn (?int $pgid) => $lease->setProcessGroupId($pgid));
+            $this->commandExecutor->setProcessContext($lease->getBuildId(), $lease->getWorkerId());
+        } else {
+            $this->commandExecutor->setTickCallback(null);
+            $this->commandExecutor->setProcessGroupIdCallback(null);
+            $this->commandExecutor->setProcessContext(null, null);
+        }
+    }
+
+    public function getLease(): ?BuildLease
+    {
+        return $this->lease;
+    }
+
+    /**
+     * Runs one iteration of the build control loop (lease heartbeat, cancellation and ownership checks).
+     *
+     * @throws BuildCancelledException
+     * @throws BuildLeaseLostException
+     */
+    public function tick(): void
+    {
+        if (null === $this->lease) {
+            return;
+        }
+
+        if ($this->lease->tick()) {
+            return;
+        }
+
+        if ($this->lease->isCancelRequested()) {
+            throw new BuildCancelledException(sprintf('Build #%s was cancelled.', (string) $this->build->getId()));
+        }
+
+        throw new BuildLeaseLostException(sprintf('Build #%s lease was lost.', (string) $this->build->getId()));
+    }
+
+    protected function saveBuild(): bool
+    {
+        if (null !== $this->lease) {
+            return $this->lease->saveOwned($this->build);
+        }
+
+        $this->store->save($this->build);
+
+        return true;
+    }
+
     public function execute(): void
     {
-        $this->build->setStatusRunning();
-        $this->build->setStartDate(new DateTime());
-        $this->store->save($this->build);
-        $this->build->sendStatusPostback();
+        if (null === $this->lease) {
+            $this->build->setStatusRunning();
+            $this->build->setStartDate(new DateTime());
+            $this->store->save($this->build);
+            $this->build->sendStatusPostback();
+        }
 
+        try {
+            $this->tick();
+            $this->doExecute();
+        } catch (BuildCancelledException|BuildLeaseLostException $ex) {
+            $this->buildLogger->logWarning($ex->getMessage());
+        }
+    }
+
+    protected function doExecute(): void
+    {
         $success = true;
 
         $previousBuild = $this->build->getProject()->getPreviousBuild($this->build->getBranch());
@@ -183,10 +255,12 @@ class Builder
 
         try {
             // Set up the build:
+            $this->tick();
             $this->setupBuild();
 
             // Run the core plugin stages:
             foreach ([Build::STAGE_SETUP, Build::STAGE_TEST, Build::STAGE_DEPLOY] as $stage) {
+                $this->tick();
                 $this->currentStage = $stage;
                 $success &= $this->pluginExecutor->executePlugins($this->config, $stage);
                 if (!$success) {
@@ -201,6 +275,8 @@ class Builder
             } else {
                 $this->build->setStatusFailed();
             }
+        } catch (BuildCancelledException|BuildLeaseLostException $ex) {
+            throw $ex;
         } catch (Throwable $ex) {
             $success = false;
             $this->build->setStatusFailed();
@@ -208,6 +284,7 @@ class Builder
         }
 
         try {
+            $this->tick();
             if ($success) {
                 $this->currentStage = Build::STAGE_SUCCESS;
                 $this->pluginExecutor->executePlugins($this->config, Build::STAGE_SUCCESS);
@@ -225,10 +302,13 @@ class Builder
                     $this->pluginExecutor->executePlugins($this->config, Build::STAGE_BROKEN);
                 }
             }
+        } catch (BuildCancelledException|BuildLeaseLostException $ex) {
+            throw $ex;
         } catch (Throwable $ex) {
             $this->buildLogger->logFailure('Exception: ' . $ex->getMessage(), $ex);
         }
 
+        $this->tick();
         $this->buildLogger->log('');
         if (Build::STATUS_FAILED === $this->build->getStatus()) {
             $this->buildLogger->logFailure('BUILD FAILED!');
@@ -240,13 +320,17 @@ class Builder
         $this->buildErrorWriter->flush();
 
         try {
+            $this->tick();
             // Complete stage plugins are always run
             $this->currentStage = Build::STAGE_COMPLETE;
             $this->pluginExecutor->executePlugins($this->config, Build::STAGE_COMPLETE);
+        } catch (BuildCancelledException|BuildLeaseLostException $ex) {
+            throw $ex;
         } catch (Throwable $ex) {
             $this->buildLogger->logFailure('Exception: ' . $ex->getMessage());
         }
 
+        $this->tick();
         // Update the build in the database, ping any external services, etc.
         $this->build->sendStatusPostback();
         $this->build->setFinishDate(new DateTime());
@@ -266,7 +350,9 @@ class Builder
 
         $this->buildLogger->flush();
 
-        $this->store->save($this->build);
+        if (!$this->saveBuild()) {
+            throw new BuildLeaseLostException(sprintf('Build #%s lease was lost before the results were saved.', (string) $this->build->getId()));
+        }
     }
 
     protected function setErrorTrend(): void

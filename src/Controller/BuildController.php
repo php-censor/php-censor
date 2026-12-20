@@ -97,7 +97,7 @@ class BuildController extends WebController
 
         $build = $this->buildFactory->getBuildById($buildId);
 
-        if (!$build) {
+        if (!$build || $build->isDeleted()) {
             throw new NotFoundException(Lang::get('build_x_not_found', $buildId));
         }
 
@@ -306,9 +306,9 @@ class BuildController extends WebController
     public function rebuild(int $buildId): Response
     {
         $copy = $this->buildFactory->getBuildById($buildId);
-        $project = $this->storeRegistry->get('Project')->getById((int) $copy->getProjectId());
+        $project = $this->storeRegistry->get('Project')->getById((int) $copy?->getProjectId());
 
-        if (!$copy || $project->getArchived()) {
+        if (!$copy || $copy->isDeleted() || !$project || $project->getArchived()) {
             throw new NotFoundException(Lang::get('build_x_not_found', $buildId));
         }
 
@@ -342,7 +342,7 @@ class BuildController extends WebController
         $this->requireAdmin();
 
         $build = $this->buildFactory->getBuildById($buildId);
-        if (!$build) {
+        if (!$build || $build->isDeleted()) {
             throw new NotFoundException(Lang::get('build_x_not_found', $buildId));
         }
 
@@ -398,7 +398,7 @@ class BuildController extends WebController
         $response = new JsonResponse();
 
         $build = $this->buildFactory->getBuildById($buildId);
-        if (!$build) {
+        if (!$build || $build->isDeleted()) {
             $response->setStatusCode(404);
             $response->setData([]);
 
@@ -436,7 +436,7 @@ class BuildController extends WebController
         $numBuilds = (int) $this->getParam('num_builds', 1);
         $data = [];
 
-        if ($key && $build) {
+        if ($key && $build && !$build->isDeleted()) {
             $data = $this->buildStore->getMeta($key, $build->getProjectId(), $buildId, $build->getBranch(), $numBuilds);
         }
 

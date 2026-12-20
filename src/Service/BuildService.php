@@ -34,6 +34,7 @@ use function exec;
 use function file_exists;
 use function file_get_contents;
 use function filter_var;
+use function in_array;
 use function is_array;
 use function is_link;
 use function json_encode;
@@ -320,11 +321,37 @@ class BuildService
 
     /**
      * Delete a given build.
+     *
+     * Pending and running builds are cancelled and marked as deleted; the physical deletion is performed
+     * by the worker (or by the recovery) after the build process has been stopped.
      */
     public function deleteBuild(Build $build): bool
     {
         if (!$build->getId()) {
             return false;
+        }
+
+        if ($build->isDeleted()) {
+            return true;
+        }
+
+        if (in_array($build->getStatus(), [Build::STATUS_PENDING, Build::STATUS_RUNNING], true)) {
+            if ($this->buildStore->requestCancelAndDelete($build->getId())) {
+                return true;
+            }
+
+            // The build may have just finished: re-read it and delete it if it is no longer active.
+            $freshBuild = $this->buildFactory->getBuildById($build->getId());
+            if (!$freshBuild) {
+                return false;
+            }
+            if (in_array($freshBuild->getStatus(), [Build::STATUS_PENDING, Build::STATUS_RUNNING], true)) {
+                return false;
+            }
+
+            $freshBuild->removeBuildDirectory(true);
+
+            return $this->buildStore->delete($freshBuild);
         }
 
         $build->removeBuildDirectory(true);
@@ -370,6 +397,10 @@ class BuildService
                     PheanstalkPublisherInterface::DEFAULT_DELAY,
                     (int) $this->configuration->get('php-censor.queue.lifetime', 600)
                 );
+
+                if (BuildWorker::JOB_TYPE_BUILD === $jobType && !empty($jobData['build_id'])) {
+                    $this->buildStore->markQueued((int) $jobData['build_id']);
+                }
             } catch (Throwable) {
                 $this->queueError = true;
             }

@@ -38,6 +38,13 @@ class BuildDBLogHandler extends AbstractProcessingHandler
 
     protected bool $dirty = false;
 
+    /**
+     * Optional persistence callback (used for lease-fenced saving by workers).
+     *
+     * @var (callable(Build): bool)|null
+     */
+    protected $saveCallback;
+
     public function __construct(
         private readonly SecretStore $secretStore,
         protected BuildStore $buildStore,
@@ -65,6 +72,14 @@ class BuildDBLogHandler extends AbstractProcessingHandler
         $this->flush();
     }
 
+    /**
+     * @param (callable(Build): bool)|null $callback
+     */
+    public function setSaveCallback(?callable $callback): void
+    {
+        $this->saveCallback = $callback;
+    }
+
     public function flush(): void
     {
         if (!$this->dirty) {
@@ -80,7 +95,11 @@ class BuildDBLogHandler extends AbstractProcessingHandler
     protected function flushData(): void
     {
         $this->build->setLog($this->logValue);
-        $this->buildStore->save($this->build);
+        if (null !== $this->saveCallback) {
+            ($this->saveCallback)($this->build);
+        } else {
+            $this->buildStore->save($this->build);
+        }
 
         $this->flushTimestamp = time();
         $this->dirty = false;

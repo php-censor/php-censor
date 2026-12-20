@@ -6,11 +6,25 @@ namespace Tests\PHPCensor\Helper;
 
 use Exception;
 use Override;
+use PHPCensor\Exception\BuildCancelledException;
 use PHPCensor\Helper\CommandExecutor;
 use PHPCensor\Logging\BuildLogger;
 use PHPUnit\Framework\TestCase;
 use Prophecy\PhpUnit\ProphecyTrait;
 use Symfony\Component\Process\Exception\ProcessTimedOutException;
+
+use function count;
+use function escapeshellarg;
+use function file_get_contents;
+use function microtime;
+use function sprintf;
+use function strrpos;
+use function substr;
+use function sys_get_temp_dir;
+use function tempnam;
+use function trim;
+use function unlink;
+use function usleep;
 
 /**
  * @internal
@@ -134,6 +148,94 @@ class CommandExecutorTest extends TestCase
                 "start 123_X08\x08_X00\x00_Xa4\xa4_5432 end"
             )
         );
+    }
+
+    public function testCommandReceivesBuildEnvironment(): void
+    {
+        $executor = $this->createExecutor(60, 60);
+        $executor->setProcessContext(42, 'worker-1');
+
+        $this->assertTrue($executor->executeCommand(['echo "%s"', '$PHPCENSOR_BUILD_ID:$PHPCENSOR_WORKER_ID']));
+        $this->assertSame('42:worker-1', $executor->getLastOutput());
+    }
+
+    public function testProcessGroupIdIsReportedAndCleared(): void
+    {
+        $executor = $this->createExecutor(60, 60);
+        $pgids = [];
+        $executor->setProcessGroupIdCallback(static function (?int $pgid) use (&$pgids): void {
+            $pgids[] = $pgid;
+        });
+
+        $this->assertTrue($executor->executeCommand(['sleep 0.2']));
+        $this->assertNotEmpty($pgids);
+        $this->assertGreaterThan(0, $pgids[0]);
+        $this->assertNull($pgids[count($pgids) - 1]);
+    }
+
+    public function testExecuteCommandStopsProcessWhenCancelled(): void
+    {
+        $executor = $this->createExecutor(60, 60);
+        $calls = 0;
+        $executor->setTickCallback(static function () use (&$calls): void {
+            ++$calls;
+            if ($calls >= 2) {
+                throw new BuildCancelledException('cancelled');
+            }
+        });
+
+        $startedAt = microtime(true);
+        try {
+            $executor->executeCommand(['sleep 30']);
+            $this->fail('The cancellation exception must be thrown.');
+        } catch (BuildCancelledException) {
+            $this->assertLessThan(5, microtime(true) - $startedAt);
+            $this->assertGreaterThanOrEqual(2, $calls);
+        }
+    }
+
+    public function testCancellationKillsChildProcessesInTheProcessGroup(): void
+    {
+        $pidFile = tempnam(sys_get_temp_dir(), 'phpcensor-pgid-');
+        $executor = $this->createExecutor(60, 60);
+        $calls = 0;
+        $executor->setTickCallback(static function () use (&$calls): void {
+            ++$calls;
+            if ($calls >= 2) {
+                throw new BuildCancelledException('cancelled');
+            }
+        });
+
+        $command = sprintf('sleep 30 & echo $! > %s; wait', escapeshellarg($pidFile));
+        try {
+            $executor->executeCommand(['%s', $command]);
+            $this->fail('The cancellation exception must be thrown.');
+        } catch (BuildCancelledException) {
+        }
+
+        $pid = (int) trim((string) @file_get_contents($pidFile));
+        @unlink($pidFile);
+        $this->assertGreaterThan(0, $pid);
+
+        $deadline = microtime(true) + 2.0;
+        while (microtime(true) < $deadline && $this->isAliveProcess($pid)) {
+            usleep(100000);
+        }
+
+        $this->assertFalse($this->isAliveProcess($pid), 'The child process must be killed with the process group.');
+    }
+
+    private function isAliveProcess(int $pid): bool
+    {
+        $stat = @file_get_contents('/proc/' . $pid . '/stat');
+        if (false === $stat) {
+            return false;
+        }
+
+        $position = strrpos($stat, ')');
+        $state = false !== $position ? substr($stat, $position + 2, 1) : '';
+
+        return 'Z' !== $state;
     }
 
     private function createExecutor(int $timeout, int $idleTimeout): CommandExecutor

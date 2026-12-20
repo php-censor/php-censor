@@ -8,32 +8,37 @@ use Override;
 use PHPCensor\Common\Exception\RuntimeException;
 use PHPCensor\Logging\BuildLogger;
 use Symfony\Component\Process\Process;
+use Throwable;
 
 use function array_filter;
 use function array_unshift;
 use function call_user_func_array;
 use function count;
+use function escapeshellarg;
 use function exec;
 use function explode;
 use function file_exists;
 use function file_get_contents;
+use function function_exists;
 use function getenv;
 use function implode;
 use function in_array;
 use function is_dir;
+use function is_executable;
 use function is_file;
 use function is_string;
 use function json_decode;
 use function json_encode;
 use function mb_convert_encoding;
 use function mb_substitute_character;
+use function microtime;
 use function preg_match;
 use function preg_replace;
 use function shell_exec;
-use function sleep;
 use function sprintf;
 use function str_contains;
 use function trim;
+use function usleep;
 
 /**
  * Handles running system commands with variables.
@@ -75,6 +80,32 @@ class CommandExecutor implements CommandExecutorInterface
         'codecept',
     ];
 
+    private static ?string $setsidBinary = null;
+
+    private static bool $setsidResolved = false;
+
+    /**
+     * Callback invoked periodically while a command is running (lease heartbeat, cancellation checks).
+     *
+     * @var (callable(): void)|null
+     */
+    protected $tickCallback;
+
+    /**
+     * Callback invoked when the process group ID of the current command changes.
+     *
+     * @var (callable(?int): void)|null
+     */
+    protected $processGroupIdCallback;
+
+    protected ?int $currentProcessGroupId = null;
+
+    protected ?int $buildId = null;
+
+    protected ?string $workerId = null;
+
+    protected bool $useProcessGroup = false;
+
     /**
      * Environment variables that should not be inherited.
      */
@@ -100,6 +131,31 @@ class CommandExecutor implements CommandExecutorInterface
         protected int $timeout = self::DEFAULT_TIMEOUT,
         protected int $idleTimeout = self::DEFAULT_IDLE_TIMEOUT,
     ) {
+    }
+
+    /**
+     * @param (callable(): void)|null $callback
+     */
+    #[Override]
+    public function setTickCallback(?callable $callback): void
+    {
+        $this->tickCallback = $callback;
+    }
+
+    /**
+     * @param (callable(?int): void)|null $callback
+     */
+    #[Override]
+    public function setProcessGroupIdCallback(?callable $callback): void
+    {
+        $this->processGroupIdCallback = $callback;
+    }
+
+    #[Override]
+    public function setProcessContext(?int $buildId, ?string $workerId): void
+    {
+        $this->buildId = $buildId;
+        $this->workerId = $workerId;
     }
 
     /**
@@ -136,30 +192,45 @@ class CommandExecutor implements CommandExecutorInterface
             $cwd = $this->buildPath;
         }
 
-        $process = Process::fromShellCommandline($command, $cwd);
+        $wrappedCommand = $this->wrapCommandForProcessGroup($command);
+        $this->useProcessGroup = ($wrappedCommand !== $command);
+
+        $process = Process::fromShellCommandline($wrappedCommand, $cwd);
         $process->setTimeout($this->timeout);
 
         $env = $this->getDefaultEnv();
 
         if (!empty($withNoExit)) {
-            $process->start(null, $env);
+            $this->startProcess($process, $env);
 
             $this->logger->logDebug("Assuming command '{$withNoExit}' does not exit properly");
-            do {
-                sleep(15);
-                $response = [];
-                exec("ps auxww | grep '{$withNoExit}' | grep -v grep", $response);
-                $response = array_filter(
-                    $response,
-                    fn ($a) => str_contains($a, $this->buildPath)
-                );
-            } while (!empty($response));
-            $process->stop();
+            try {
+                while (true) {
+                    $this->sleepWithTick(15);
+
+                    $response = [];
+                    exec("ps auxww | grep '{$withNoExit}' | grep -v grep", $response);
+                    $response = array_filter(
+                        $response,
+                        fn ($a) => str_contains($a, (string) $this->buildPath)
+                    );
+                    if (empty($response)) {
+                        break;
+                    }
+                }
+            } catch (Throwable $e) {
+                $this->stopProcess($process);
+                $this->clearProcessGroupId();
+
+                throw $e;
+            }
+            $this->stopProcess($process);
+            $this->clearProcessGroupId();
             $status = 0;
         } else {
             $process->setIdleTimeout($this->idleTimeout);
-            $process->start(null, $env);
-            $status = $process->wait();
+            $this->startProcess($process, $env);
+            $status = $this->waitForProcess($process);
         }
 
         $lastOutput = $this->replaceIllegalCharacters($process->getOutput());
@@ -186,6 +257,126 @@ class CommandExecutor implements CommandExecutorInterface
         $this->logger->logDebug('Execution status: ' . $status);
 
         return $isSuccess;
+    }
+
+    protected function startProcess(Process $process, array $env): void
+    {
+        $process->start(null, $env);
+
+        $pid = $process->getPid();
+        if ($this->useProcessGroup && null !== $pid) {
+            $this->currentProcessGroupId = $pid;
+            if (null !== $this->processGroupIdCallback) {
+                ($this->processGroupIdCallback)($pid);
+            }
+        }
+    }
+
+    protected function waitForProcess(Process $process): int
+    {
+        try {
+            while ($process->isRunning()) {
+                // Drain the pipes without blocking so a chatty command never stalls on a full pipe.
+                $process->getIncrementalOutput();
+                $process->getIncrementalErrorOutput();
+                $process->checkTimeout();
+                $this->tick();
+                usleep(250000);
+            }
+
+            return $process->wait();
+        } catch (Throwable $e) {
+            $this->stopProcess($process);
+
+            throw $e;
+        } finally {
+            $this->clearProcessGroupId();
+        }
+    }
+
+    protected function sleepWithTick(int $seconds): void
+    {
+        $deadline = microtime(true) + $seconds;
+        while (microtime(true) < $deadline) {
+            $this->tick();
+            usleep(250000);
+        }
+    }
+
+    protected function tick(): void
+    {
+        if (null !== $this->tickCallback) {
+            ($this->tickCallback)();
+        }
+    }
+
+    protected function stopProcess(Process $process): void
+    {
+        if ($this->useProcessGroup && null !== $this->currentProcessGroupId && function_exists('posix_kill')) {
+            $pgid = $this->currentProcessGroupId;
+
+            @posix_kill(-$pgid, 15);
+            $deadline = microtime(true) + 3.0;
+            while (microtime(true) < $deadline) {
+                if (!@posix_kill(-$pgid, 0)) {
+                    break;
+                }
+                usleep(100000);
+            }
+
+            if (@posix_kill(-$pgid, 0)) {
+                @posix_kill(-$pgid, 9);
+            }
+        }
+
+        if ($process->isRunning()) {
+            $process->stop(0);
+        }
+    }
+
+    protected function clearProcessGroupId(): void
+    {
+        if (null === $this->currentProcessGroupId) {
+            return;
+        }
+
+        $this->currentProcessGroupId = null;
+        if (null !== $this->processGroupIdCallback) {
+            ($this->processGroupIdCallback)(null);
+        }
+    }
+
+    protected function wrapCommandForProcessGroup(string $command): string
+    {
+        if ('\\' === \DIRECTORY_SEPARATOR || !function_exists('posix_kill')) {
+            return $command;
+        }
+
+        $setsid = $this->findSetsid();
+        if (null === $setsid) {
+            return $command;
+        }
+
+        // "exec" replaces the shell process, so the PID of the process is also the PGID of its new session.
+        return sprintf('exec %s sh -c %s', escapeshellarg($setsid), escapeshellarg($command));
+    }
+
+    private function findSetsid(): ?string
+    {
+        if (self::$setsidResolved) {
+            return self::$setsidBinary;
+        }
+
+        self::$setsidResolved = true;
+        foreach (['/usr/bin/setsid', '/bin/setsid'] as $path) {
+            if (is_executable($path)) {
+                self::$setsidBinary = $path;
+
+                break;
+            }
+        }
+
+        return self::$setsidBinary;
     }
 
     /**
@@ -451,6 +642,13 @@ class CommandExecutor implements CommandExecutorInterface
                 }
                 $env[$keyval[0]] = $keyval[1];
             }
+        }
+
+        if (null !== $this->buildId) {
+            $env['PHPCENSOR_BUILD_ID'] = (string) $this->buildId;
+        }
+        if (null !== $this->workerId) {
+            $env['PHPCENSOR_WORKER_ID'] = $this->workerId;
         }
 
         return $env;

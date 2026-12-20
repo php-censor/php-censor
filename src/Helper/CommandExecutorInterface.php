@@ -47,4 +47,23 @@ interface CommandExecutorInterface
      * @param string $path
      */
     public function setBuildPath($path);
+
+    /**
+     * Sets a callback invoked periodically while a command is running.
+     *
+     * @param (callable(): void)|null $callback
+     */
+    public function setTickCallback(?callable $callback): void;
+
+    /**
+     * Sets a callback invoked when the process group ID of the running command changes.
+     *
+     * @param (callable(?int): void)|null $callback
+     */
+    public function setProcessGroupIdCallback(?callable $callback): void;
+
+    /**
+     * Sets the build/worker context passed to the child processes via environment variables.
+     */
+    public function setProcessContext(?int $buildId, ?string $workerId): void;
 }

@@ -23,6 +23,7 @@ use PHPCensor\Command\CreateAdminCommand;
 use PHPCensor\Command\CreateBuildCommand;
 use PHPCensor\Command\InstallCommand;
 use PHPCensor\Command\RebuildQueueCommand;
+use PHPCensor\Command\RecoverBuildsCommand;
 use PHPCensor\Command\RemoveOldBuildsCommand;
 use PHPCensor\Command\WorkerCommand;
 use PHPCensor\Common\Application\ConfigurationInterface;
@@ -147,6 +148,7 @@ class Application extends BaseApplication
         $this->addCommand(new RemoveOldBuildsCommand($this->configuration, $this->databaseManager, $this->storeRegistry, $logger, $projectStore, $buildService));
         $this->addCommand(new WorkerCommand($this->configuration, $this->databaseManager, $this->storeRegistry, $logger, $buildService, $buildFactory));
         $this->addCommand(new RebuildQueueCommand($this->configuration, $this->databaseManager, $this->storeRegistry, $logger));
+        $this->addCommand(new RecoverBuildsCommand($this->configuration, $this->databaseManager, $this->storeRegistry, $logger));
         $this->addCommand(new AddSecretCommand($this->configuration, $this->databaseManager, $this->storeRegistry, $logger, $secretStore));
     }
 

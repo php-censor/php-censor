@@ -6,6 +6,8 @@ namespace PHPCensor\Plugin\Util;
 
 use Exception;
 use PHPCensor\Common\Exception\RuntimeException;
+use PHPCensor\Exception\BuildCancelledException;
+use PHPCensor\Exception\BuildLeaseLostException;
 use PHPCensor\Helper\Lang;
 use PHPCensor\Logging\BuildLogger;
 use PHPCensor\Model\Build;
@@ -37,12 +39,27 @@ use function ucwords;
  */
 class Executor
 {
+    /**
+     * Callback invoked before each plugin (lease heartbeat, cancellation checks).
+     *
+     * @var (callable(): void)|null
+     */
+    protected $tickCallback;
+
     public function __construct(
         protected StoreRegistry $storeRegistry,
         protected Factory $pluginFactory,
         protected BuildLogger $logger,
         protected ?BuildStore $store = null,
     ) {
+    }
+
+    /**
+     * @param (callable(): void)|null $callback
+     */
+    public function setTickCallback(?callable $callback): void
+    {
+        $this->tickCallback = $callback;
     }
 
     /**
@@ -162,6 +179,10 @@ class Executor
     {
         $success = true;
         foreach ($plugins as $step => $options) {
+            if (null !== $this->tickCallback) {
+                ($this->tickCallback)();
+            }
+
             $plugin = $step;
             if (isset($options['plugin'])) {
                 $plugin = $options['plugin'];
@@ -237,6 +258,8 @@ class Executor
             $obj->setStoreRegistry($this->storeRegistry);
 
             return $obj->execute();
+        } catch (BuildCancelledException|BuildLeaseLostException $ex) {
+            throw $ex;
         } catch (Throwable $ex) {
             $this->logger->logFailure('Exception: ' . $ex->getMessage(), $ex);
 
