@@ -8,6 +8,7 @@ use PHPCensor\Common\Application\ConfigurationInterface;
 use PHPCensor\Exception\HttpException;
 use PHPCensor\Exception\HttpException\NotFoundException;
 use PHPCensor\Http\Router;
+use PHPCensor\Http\SecurityHeaders;
 use PHPCensor\Model\User;
 use PHPCensor\Store\UserStore;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -176,6 +177,8 @@ class Application
             $response->setStatusCode(Response::HTTP_INTERNAL_SERVER_ERROR);
             $response->setContent($view->render());
         }
+
+        new SecurityHeaders($response, $this->request)->apply();
 
         return $response;
     }
