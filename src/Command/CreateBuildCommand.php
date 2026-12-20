@@ -69,7 +69,7 @@ class CreateBuildCommand extends Command
     public function execute(InputInterface $input, OutputInterface $output): int
     {
         $projectId = (int) $input->getArgument('project-id');
-        $commitId = $input->getOption('commit');
+        $commitId = (string) $input->getOption('commit');
         $branch = $input->getOption('branch');
         $environment = $input->getOption('environment');
         $ciEmail = $input->getOption('email');
