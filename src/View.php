@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace PHPCensor;
 
+use HTMLPurifier;
+use HTMLPurifier_Config;
 use JsonException;
 use PHPCensor\Common\Exception\RuntimeException;
 use PHPCensor\Helper\Lang;
@@ -18,8 +20,6 @@ use function max;
 use function ob_end_clean;
 use function ob_get_contents;
 use function ob_start;
-use HTMLPurifier_Config;
-use HTMLPurifier;
 
 /**
  * @author Dan Cryer <dan@block8.co.uk>

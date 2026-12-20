@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "ab72abeba1b83eac6cb59760e4f2070c",
+    "content-hash": "2c10efdffaf1b4c260e6da2ba6feebc2",
     "packages": [
         {
             "name": "brick/math",
@@ -659,20 +659,20 @@
         },
         {
             "name": "ezyang/htmlpurifier",
-            "version": "v4.19.1",
+            "version": "dev-master",
             "source": {
                 "type": "git",
                 "url": "https://github.com/ezyang/htmlpurifier.git",
-                "reference": "5e0539132d934f936fbae2c88b55d58f9438623f"
+                "reference": "4a7c7b82544c5afe5d36b87807c15ce277190495"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/ezyang/htmlpurifier/zipball/5e0539132d934f936fbae2c88b55d58f9438623f",
-                "reference": "5e0539132d934f936fbae2c88b55d58f9438623f",
+                "url": "https://api.github.com/repos/ezyang/htmlpurifier/zipball/4a7c7b82544c5afe5d36b87807c15ce277190495",
+                "reference": "4a7c7b82544c5afe5d36b87807c15ce277190495",
                 "shasum": ""
             },
             "require": {
-                "php": "~5.6.0 || ~7.0.0 || ~7.1.0 || ~7.2.0 || ~7.3.0 || ~7.4.0 || ~8.0.0 || ~8.1.0 || ~8.2.0 || ~8.3.0 || ~8.4.0 || ~8.5.0"
+                "php": "~5.6.0 || ~7.0.0 || ~7.1.0 || ~7.2.0 || ~7.3.0 || ~7.4.0 || ~8.0.0 || ~8.1.0 || ~8.2.0 || ~8.3.0 || ~8.4.0 || ~8.5.0 || ~8.6.0"
             },
             "require-dev": {
                 "cerdic/css-tidy": "^1.7 || ^2.0",
@@ -684,6 +684,7 @@
                 "ext-iconv": "Converts text to and from non-UTF-8 encodings",
                 "ext-tidy": "Used for pretty-printing HTML"
             },
+            "default-branch": true,
             "type": "library",
             "autoload": {
                 "files": [
@@ -714,10 +715,10 @@
             ],
             "support": {
                 "issues": "https://github.com/ezyang/htmlpurifier/issues",
-                "source": "https://github.com/ezyang/htmlpurifier/tree/v4.19.1"
+                "source": "https://github.com/ezyang/htmlpurifier/tree/master"
             },
-            "time": "2026-09-15T15:42:51+00:00",
-            "published-time": "2026-09-15T15:42:56+00:00"
+            "time": "2026-11-11T02:52:42+00:00",
+            "published-time": "2026-11-11T02:52:47+00:00"
         },
         {
             "name": "guzzlehttp/guzzle",
@@ -4968,16 +4969,16 @@
         },
         {
             "name": "voku/anti-xss",
-            "version": "4.2.0",
+            "version": "4.2.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/voku/anti-xss.git",
-                "reference": "d3465cf137b782bddc0bf07ad826fc9a4ad850a6"
+                "reference": "40a0113c68424a9f9e40cf0274cbbc0037e49d64"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/voku/anti-xss/zipball/d3465cf137b782bddc0bf07ad826fc9a4ad850a6",
-                "reference": "d3465cf137b782bddc0bf07ad826fc9a4ad850a6",
+                "url": "https://api.github.com/repos/voku/anti-xss/zipball/40a0113c68424a9f9e40cf0274cbbc0037e49d64",
+                "reference": "40a0113c68424a9f9e40cf0274cbbc0037e49d64",
                 "shasum": ""
             },
             "require": {
@@ -5024,7 +5025,7 @@
             ],
             "support": {
                 "issues": "https://github.com/voku/anti-xss/issues",
-                "source": "https://github.com/voku/anti-xss/tree/4.2.0"
+                "source": "https://github.com/voku/anti-xss/tree/4.2.1"
             },
             "funding": [
                 {
@@ -5048,21 +5049,21 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-17T11:52:55+00:00",
-            "published-time": "2026-12-17T11:59:33+00:00"
+            "time": "2026-12-18T11:03:34+00:00",
+            "published-time": "2026-12-18T11:11:35+00:00"
         },
         {
             "name": "voku/portable-ascii",
-            "version": "3.0.0",
+            "version": "3.0.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/voku/portable-ascii.git",
-                "reference": "8ebbb8803482e617f8d4afec45c1c52cd91c1d8b"
+                "reference": "5fe67d27cbdce851c9b6a362ea011cad78654a85"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/voku/portable-ascii/zipball/8ebbb8803482e617f8d4afec45c1c52cd91c1d8b",
-                "reference": "8ebbb8803482e617f8d4afec45c1c52cd91c1d8b",
+                "url": "https://api.github.com/repos/voku/portable-ascii/zipball/5fe67d27cbdce851c9b6a362ea011cad78654a85",
+                "reference": "5fe67d27cbdce851c9b6a362ea011cad78654a85",
                 "shasum": ""
             },
             "require": {
@@ -5100,7 +5101,7 @@
             ],
             "support": {
                 "issues": "https://github.com/voku/portable-ascii/issues",
-                "source": "https://github.com/voku/portable-ascii/tree/3.0.0"
+                "source": "https://github.com/voku/portable-ascii/tree/3.0.1"
             },
             "funding": [
                 {
@@ -5124,21 +5125,21 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-17T09:32:34+00:00",
-            "published-time": "2026-12-17T09:47:41+00:00"
+            "time": "2026-12-18T11:03:29+00:00",
+            "published-time": "2026-12-18T11:07:23+00:00"
         },
         {
             "name": "voku/portable-ascii-mapping-data",
-            "version": "1.0.0",
+            "version": "1.0.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/voku/portable-ascii-mapping-data.git",
-                "reference": "f161b2171a158b820f016934b0f51d7245072b9c"
+                "reference": "4ab28d12cdac029cecb3fd7d2e7586437deaf9aa"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/voku/portable-ascii-mapping-data/zipball/f161b2171a158b820f016934b0f51d7245072b9c",
-                "reference": "f161b2171a158b820f016934b0f51d7245072b9c",
+                "url": "https://api.github.com/repos/voku/portable-ascii-mapping-data/zipball/4ab28d12cdac029cecb3fd7d2e7586437deaf9aa",
+                "reference": "4ab28d12cdac029cecb3fd7d2e7586437deaf9aa",
                 "shasum": ""
             },
             "require": {
@@ -5171,21 +5172,21 @@
                 "issues": "https://github.com/voku/portable-ascii-mapping-data/issues",
                 "source": "https://github.com/voku/portable-ascii-mapping-data"
             },
-            "time": "2026-12-10T22:03:53+00:00",
-            "published-time": "2026-12-10T22:04:23+00:00"
+            "time": "2026-12-18T11:04:22+00:00",
+            "published-time": "2026-12-18T11:07:00+00:00"
         },
         {
             "name": "voku/portable-utf8",
-            "version": "7.0.0",
+            "version": "7.1.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/voku/portable-utf8.git",
-                "reference": "8853e2d7e4ecc7aa8f7ad5a9be99f4a1a105aaef"
+                "reference": "da6eb89ea32ea4785522c8246095043ddf61c0b7"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/voku/portable-utf8/zipball/8853e2d7e4ecc7aa8f7ad5a9be99f4a1a105aaef",
-                "reference": "8853e2d7e4ecc7aa8f7ad5a9be99f4a1a105aaef",
+                "url": "https://api.github.com/repos/voku/portable-utf8/zipball/da6eb89ea32ea4785522c8246095043ddf61c0b7",
+                "reference": "da6eb89ea32ea4785522c8246095043ddf61c0b7",
                 "shasum": ""
             },
             "require": {
@@ -5248,7 +5249,7 @@
             ],
             "support": {
                 "issues": "https://github.com/voku/portable-utf8/issues",
-                "source": "https://github.com/voku/portable-utf8/tree/7.0.0"
+                "source": "https://github.com/voku/portable-utf8/tree/7.1.4"
             },
             "funding": [
                 {
@@ -5272,21 +5273,21 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-17T11:14:41+00:00",
-            "published-time": "2026-12-17T11:17:28+00:00"
+            "time": "2026-12-19T17:33:23+00:00",
+            "published-time": "2026-12-19T17:43:11+00:00"
         },
         {
             "name": "voku/portable-utf8-emoji-data",
-            "version": "1.1.0",
+            "version": "1.1.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/voku/portable-utf8-emoji-data.git",
-                "reference": "1970d519b6f3d75dd9363e190e49904ea26f2ec3"
+                "reference": "5cd35a19a013db191ae28d44f0e0c86b1a84deeb"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/voku/portable-utf8-emoji-data/zipball/1970d519b6f3d75dd9363e190e49904ea26f2ec3",
-                "reference": "1970d519b6f3d75dd9363e190e49904ea26f2ec3",
+                "url": "https://api.github.com/repos/voku/portable-utf8-emoji-data/zipball/5cd35a19a013db191ae28d44f0e0c86b1a84deeb",
+                "reference": "5cd35a19a013db191ae28d44f0e0c86b1a84deeb",
                 "shasum": ""
             },
             "require": {
@@ -5327,8 +5328,8 @@
                 "issues": "https://github.com/voku/portable-utf8-emoji-data/issues",
                 "source": "https://github.com/voku/portable-utf8-emoji-data"
             },
-            "time": "2026-12-11T00:58:26+00:00",
-            "published-time": "2026-12-11T01:08:07+00:00"
+            "time": "2026-12-18T11:04:24+00:00",
+            "published-time": "2026-12-18T11:08:25+00:00"
         },
         {
             "name": "web-token/jwt-library",
@@ -6820,20 +6821,20 @@
         },
         {
             "name": "danog/advanced-json-rpc",
-            "version": "v3.2.3",
+            "version": "v3.2.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/danog/php-advanced-json-rpc.git",
-                "reference": "ae703ea7b4811797a10590b6078de05b3b33dd91"
+                "reference": "df7d984da5d17baccb7e685cfcc40f4c0dc86984"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/danog/php-advanced-json-rpc/zipball/ae703ea7b4811797a10590b6078de05b3b33dd91",
-                "reference": "ae703ea7b4811797a10590b6078de05b3b33dd91",
+                "url": "https://api.github.com/repos/danog/php-advanced-json-rpc/zipball/df7d984da5d17baccb7e685cfcc40f4c0dc86984",
+                "reference": "df7d984da5d17baccb7e685cfcc40f4c0dc86984",
                 "shasum": ""
             },
             "require": {
-                "netresearch/jsonmapper": "^5",
+                "netresearch/jsonmapper": "^5 || ^6",
                 "php": ">=8.1",
                 "phpdocumentor/reflection-docblock": "^4.3.4 || ^5.0.0 || ^6"
             },
@@ -6866,10 +6867,10 @@
             "description": "A more advanced JSONRPC implementation",
             "support": {
                 "issues": "https://github.com/danog/php-advanced-json-rpc/issues",
-                "source": "https://github.com/danog/php-advanced-json-rpc/tree/v3.2.3"
+                "source": "https://github.com/danog/php-advanced-json-rpc/tree/v3.2.4"
             },
-            "time": "2026-01-12T21:07:10+00:00",
-            "published-time": "2026-01-12T21:08:03+00:00"
+            "time": "2026-12-19T13:54:27+00:00",
+            "published-time": "2026-12-19T15:00:09+00:00"
         },
         {
             "name": "danog/ipc",
@@ -9670,16 +9671,16 @@
         },
         {
             "name": "psalm/plugin-laravel",
-            "version": "v4.26.0",
+            "version": "v4.29.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/psalm/psalm-plugin-laravel.git",
-                "reference": "553f2ead66a5213b03e3f424815ab147901666a8"
+                "reference": "ce6a5f5c3900ba86b79a27d69bef6f7058fe133d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/psalm/psalm-plugin-laravel/zipball/553f2ead66a5213b03e3f424815ab147901666a8",
-                "reference": "553f2ead66a5213b03e3f424815ab147901666a8",
+                "url": "https://api.github.com/repos/psalm/psalm-plugin-laravel/zipball/ce6a5f5c3900ba86b79a27d69bef6f7058fe133d",
+                "reference": "ce6a5f5c3900ba86b79a27d69bef6f7058fe133d",
                 "shasum": ""
             },
             "require": {
@@ -9691,7 +9692,7 @@
                 "psalm/psalm-plugin-api": "^0.4.5 || ^0.5",
                 "sebastian/diff": "^4.0 || ^5.0 || ^6.0 || ^7.0 || ^8.0 || ^9.0",
                 "symfony/console": "^6.4 || ^7.0 || ^8.0",
-                "vimeo/psalm": "^7.44.0@stable"
+                "vimeo/psalm": "^7.45.1@stable"
             },
             "conflict": {
                 "laravel/framework": "<12.27 || 13.0.0 || >=13.1 <13.20",
@@ -9758,8 +9759,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-18T00:11:32+00:00",
-            "published-time": "2026-12-18T00:36:05+00:00"
+            "time": "2026-12-19T23:44:29+00:00",
+            "published-time": "2026-12-19T23:47:09+00:00"
         },
         {
             "name": "psalm/plugin-mockery",
@@ -9887,16 +9888,16 @@
         },
         {
             "name": "psalm/plugin-symfony",
-            "version": "v5.18.0",
+            "version": "v5.18.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/psalm/psalm-plugin-symfony.git",
-                "reference": "4742d825ab2c7ac38657b90261e0a4512ed8130c"
+                "reference": "abf2d15c4302c454961f94c42782c44f58890047"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/psalm/psalm-plugin-symfony/zipball/4742d825ab2c7ac38657b90261e0a4512ed8130c",
-                "reference": "4742d825ab2c7ac38657b90261e0a4512ed8130c",
+                "url": "https://api.github.com/repos/psalm/psalm-plugin-symfony/zipball/abf2d15c4302c454961f94c42782c44f58890047",
+                "reference": "abf2d15c4302c454961f94c42782c44f58890047",
                 "shasum": ""
             },
             "require": {
@@ -9959,21 +9960,21 @@
                 "issues": "https://github.com/psalm/psalm-plugin-symfony/issues",
                 "source": "https://github.com/psalm/psalm-plugin-symfony"
             },
-            "time": "2026-12-15T20:31:52+00:00",
-            "published-time": "2026-12-15T20:57:42+00:00"
+            "time": "2026-12-19T22:41:11+00:00",
+            "published-time": "2026-12-19T22:42:26+00:00"
         },
         {
             "name": "psalm/psalm-plugin-api",
-            "version": "0.5.6",
+            "version": "0.5.8",
             "source": {
                 "type": "git",
                 "url": "https://github.com/psalm/psalm-plugin-api.git",
-                "reference": "4d07d1f7336761254357a78917c5e06473bd46bc"
+                "reference": "d32ef6280a3aec63710e11e3bd19611349aff32a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/psalm/psalm-plugin-api/zipball/4d07d1f7336761254357a78917c5e06473bd46bc",
-                "reference": "4d07d1f7336761254357a78917c5e06473bd46bc",
+                "url": "https://api.github.com/repos/psalm/psalm-plugin-api/zipball/d32ef6280a3aec63710e11e3bd19611349aff32a",
+                "reference": "d32ef6280a3aec63710e11e3bd19611349aff32a",
                 "shasum": ""
             },
             "conflict": {
@@ -9993,10 +9994,10 @@
             "description": "Stable, semantically versioned API for Psalm plugins",
             "support": {
                 "issues": "https://github.com/psalm/psalm-plugin-api/issues",
-                "source": "https://github.com/psalm/psalm-plugin-api/tree/0.5.6"
+                "source": "https://github.com/psalm/psalm-plugin-api/tree/0.5.8"
             },
-            "time": "2026-12-09T13:41:54+00:00",
-            "published-time": "2026-12-09T13:42:06+00:00"
+            "time": "2026-12-18T19:16:23+00:00",
+            "published-time": "2026-12-18T19:16:27+00:00"
         },
         {
             "name": "react/cache",
@@ -10533,16 +10534,16 @@
         },
         {
             "name": "rector/rector",
-            "version": "2.9.6",
+            "version": "2.9.7",
             "source": {
                 "type": "git",
                 "url": "https://github.com/rectorphp/rector.git",
-                "reference": "5e5402839363b6deee8d0ced59f6d6f84ac524f5"
+                "reference": "f6376070f17ac83465b97651d9645b9860dbac0c"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/rectorphp/rector/zipball/5e5402839363b6deee8d0ced59f6d6f84ac524f5",
-                "reference": "5e5402839363b6deee8d0ced59f6d6f84ac524f5",
+                "url": "https://api.github.com/repos/rectorphp/rector/zipball/f6376070f17ac83465b97651d9645b9860dbac0c",
+                "reference": "f6376070f17ac83465b97651d9645b9860dbac0c",
                 "shasum": ""
             },
             "require": {
@@ -10580,7 +10581,7 @@
             ],
             "support": {
                 "issues": "https://github.com/rectorphp/rector/issues",
-                "source": "https://github.com/rectorphp/rector/tree/2.9.6"
+                "source": "https://github.com/rectorphp/rector/tree/2.9.7"
             },
             "funding": [
                 {
@@ -10588,8 +10589,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-15T12:04:34+00:00",
-            "published-time": "2026-12-15T12:04:41+00:00"
+            "time": "2026-12-18T15:21:15+00:00",
+            "published-time": "2026-12-18T15:21:22+00:00"
         },
         {
             "name": "revolt/event-loop",
@@ -12949,16 +12950,16 @@
         },
         {
             "name": "vimeo/psalm",
-            "version": "7.44.0",
+            "version": "7.45.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/vimeo/psalm.git",
-                "reference": "810b702c46c6ea83f85d37235b687ac99ddddbec"
+                "reference": "50371b8af98feded6fade1a1be5d6f9e7f89db8c"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/vimeo/psalm/zipball/810b702c46c6ea83f85d37235b687ac99ddddbec",
-                "reference": "810b702c46c6ea83f85d37235b687ac99ddddbec",
+                "url": "https://api.github.com/repos/vimeo/psalm/zipball/50371b8af98feded6fade1a1be5d6f9e7f89db8c",
+                "reference": "50371b8af98feded6fade1a1be5d6f9e7f89db8c",
                 "shasum": ""
             },
             "require": {
@@ -12989,7 +12990,7 @@
                 "psalm/plugin-mockery": "^1.3.2",
                 "psalm/plugin-phpunit": "^1.3.6",
                 "psalm/plugin-symfony": "^5.14",
-                "psalm/psalm-plugin-api": "0.5.6",
+                "psalm/psalm-plugin-api": "0.5.8",
                 "sebastian/diff": "^4.0 || ^5.0 || ^6.0 || ^7.0 || ^8.0 || ^9.0",
                 "spatie/array-to-xml": "^2.17.0 || ^3.0",
                 "symfony/console": "^6.4 || ^7.0 || ^8.0",
@@ -13081,8 +13082,8 @@
                 "issues": "https://github.com/vimeo/psalm/issues",
                 "source": "https://github.com/vimeo/psalm"
             },
-            "time": "2026-12-17T21:10:40+00:00",
-            "published-time": "2026-12-17T21:18:12+00:00"
+            "time": "2026-12-20T00:47:42+00:00",
+            "published-time": "2026-12-20T01:26:45+00:00"
         },
         {
             "name": "webmozart/assert",
@@ -13236,7 +13237,9 @@
     ],
     "aliases": [],
     "minimum-stability": "stable",
-    "stability-flags": {},
+    "stability-flags": {
+        "ezyang/htmlpurifier": 20
+    },
     "prefer-stable": false,
     "prefer-lowest": false,
     "platform": {
