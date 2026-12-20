@@ -103,7 +103,9 @@ class Builder
         $this->commandExecutor = new $executorClass(
             $this->buildLogger,
             ROOT_DIR,
-            $this->verbose
+            $this->verbose,
+            (int) $this->configuration->get('php-censor.build.timeout', CommandExecutor::DEFAULT_TIMEOUT),
+            (int) $this->configuration->get('php-censor.build.idle_timeout', CommandExecutor::DEFAULT_IDLE_TIMEOUT),
         );
 
         $this->interpolator = new BuildInterpolator($environmentStore, $secretStore);
