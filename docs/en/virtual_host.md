@@ -85,15 +85,9 @@ following to a `.htaccess` file in your PHP Censor `/public` directory.
 PHP Built-in Server
 -------------------
 
-You can use the built-in PHP web server by `php -S localhost:8080 -t ./public/routing.php` command and adding file 
-`public/routing.php` with content:
+You can use the built-in PHP web server. Run this command from the PHP Censor root directory, no router script is
+needed:
 
-```php
-<?php
-
-if (file_exists(__DIR__ . '/' . $_SERVER['REQUEST_URI'])) {
-    return false;
-} else {
-    include_once __DIR__ . 'index.php';
-}
+```
+php -S localhost:8080 -t public
 ```
