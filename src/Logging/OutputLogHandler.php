@@ -8,6 +8,7 @@ use Monolog\Handler\AbstractProcessingHandler;
 use Monolog\Level;
 use Monolog\LogRecord;
 use Override;
+use PHPCensor\Store\SecretStore;
 use Psr\Log\LogLevel;
 use Symfony\Component\Console\Output\OutputInterface;
 
@@ -18,12 +19,21 @@ use Symfony\Component\Console\Output\OutputInterface;
  */
 class OutputLogHandler extends AbstractProcessingHandler
 {
+    use SanitizeSecretsTrait;
+
     public function __construct(
         protected OutputInterface $output,
+        private readonly ?SecretStore $secretStore = null,
         int|string|Level $level = LogLevel::INFO,
         bool $bubble = true,
     ) {
         parent::__construct($level, $bubble);
+    }
+
+    #[Override]
+    protected function getSecretStore(): ?SecretStore
+    {
+        return $this->secretStore;
     }
 
     /**
@@ -32,6 +42,6 @@ class OutputLogHandler extends AbstractProcessingHandler
     #[Override]
     protected function write(LogRecord $record): void
     {
-        $this->output->write((string) $record->formatted);
+        $this->output->write($this->sanitizeSecrets((string) $record->formatted));
     }
 }
