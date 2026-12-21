@@ -24,7 +24,6 @@ services:
     build:
       context: ..
       dockerfile: docker/web/Dockerfile
-    #image: "phpcensor/php-censor-web:latest"
     restart: unless-stopped
     env_file:
       - ./env/phpcensor.env
@@ -57,7 +56,6 @@ services:
     build:
       context: ..
       dockerfile: docker/worker/Dockerfile
-    #image: "phpcensor/php-censor-worker:latest"
     restart: unless-stopped
     env_file:
       - ./env/phpcensor.env

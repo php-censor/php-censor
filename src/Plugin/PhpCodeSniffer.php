@@ -39,7 +39,7 @@ class PhpCodeSniffer extends Plugin implements ZeroConfigPluginInterface
     /**
      * @var string
      */
-    protected $standard = 'PSR2';
+    protected $standard = 'PSR12';
 
     /**
      * @var string

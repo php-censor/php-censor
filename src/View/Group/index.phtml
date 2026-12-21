@@ -52,7 +52,8 @@ use PHPCensor\Model\User;
     $(document).ready(function() {
         $('.delete-group').on('click', function (e) {
             e.preventDefault();
-            confirmDelete(e.target.href).onCloseConfirmed = function () {window.location = window.location.href};
+            confirmDelete(e.currentTarget.href)
+                .onCloseConfirmed = function () {window.location = window.location.href};
         });
     });
 </script>

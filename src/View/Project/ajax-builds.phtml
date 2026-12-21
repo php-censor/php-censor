@@ -162,7 +162,7 @@ $branches = $build->getExtra('branches');
     $(document).ready(function() {
         $('.delete-build').on('click', function (e) {
             e.preventDefault();
-            confirmDelete(e.target.href)
+            confirmDelete(e.currentTarget.href)
                 .onCloseConfirmed = function () {window.location = window.location.href};
         });
     });

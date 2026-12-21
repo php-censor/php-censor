@@ -38,6 +38,18 @@ setup:
 
 [See variables which you can use in shell commands](../interpolation.md)
 
+Commands expand secrets as well, so a secret value can be used directly in a command:
+
+```yml
+setup:
+    shell:
+        commands:
+            - "echo TOKEN=%SECRET:mytoken%"
+```
+
+Note that the secret value becomes a part of the command line, so treat it as visible to everyone who can
+see the build log and the process list on the build machine.
+
 ### Additional Options
 
 The following general options can also be used:

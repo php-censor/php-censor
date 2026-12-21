@@ -85,15 +85,20 @@ following to a `.htaccess` file in your PHP Censor `/public` directory.
 PHP Built-in Server
 -------------------
 
-You can use the built-in PHP web server by `php -S localhost:8080 -t ./public/routing.php` command and adding file 
-`public/routing.php` with content:
+You can use the built-in PHP web server. Run this command from the PHP Censor root directory, no router script is
+needed:
 
-```php
-<?php
-
-if (file_exists(__DIR__ . '/' . $_SERVER['REQUEST_URI'])) {
-    return false;
-} else {
-    include_once __DIR__ . 'index.php';
-}
 ```
+php -S localhost:8080 -t public
+```
+
+Security headers
+----------------
+
+Every response, error pages included, carries `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN` and
+`Referrer-Policy: same-origin`. A header that is already set on the response is left untouched. When the request is
+served over HTTPS, `Strict-Transport-Security: max-age=31536000` is added as well.
+
+Behind a reverse proxy that terminates TLS, the application sees a plain HTTP request unless Symfony HttpFoundation
+trusts the proxy (see `Request::setTrustedProxies()` in the Symfony documentation, called before
+`Request::createFromGlobals()` in `public/index.php`). Until then `Strict-Transport-Security` is not sent.

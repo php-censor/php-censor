@@ -3,6 +3,9 @@
 use PHPCensor\Helper\Lang;
 
 ?>
+<?php if (isset($error)): ?>
+<p class="alert alert-danger"><?= $this->e($error); ?></p>
+<?php endif; ?>
 <?php if (isset($updated)): ?>
 <p class="alert alert-success"><?= Lang::get('your_details_updated'); ?></p>
 <?php endif; ?>

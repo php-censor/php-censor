@@ -15,6 +15,7 @@ use PHPCensor\Form\Element\Csrf;
 use PHPCensor\Helper\Lang;
 use PHPCensor\Model\User;
 use PHPCensor\Security\Authentication\Service;
+use PHPCensor\Security\RequirePost;
 use PHPCensor\Service\UserService;
 use PHPCensor\Store\UserIdentityStore;
 use PHPCensor\Store\UserStore;
@@ -128,7 +129,7 @@ class UserController extends WebController
         $form->setAction(APP_URL . 'user/profile');
         $form->setMethod('POST');
 
-        $form->addField(new Csrf($this->session, 'profile_form'));
+        $form->addField(new Csrf($this->csrfTokenManager));
 
         $name = new Form\Element\Text('name');
         $name->setClass('form-control');
@@ -257,6 +258,8 @@ class UserController extends WebController
         $currentUser = $this->getUser();
 
         $method = $this->request->getMethod();
+
+        /** @var User|null $user */
         $user = $this->userStore->getById($userId);
 
         if (!$currentUser->getIsAdmin() && $currentUser !== $user) {
@@ -293,7 +296,16 @@ class UserController extends WebController
             $isAdmin = (bool) $this->getParam('is_admin', 0);
         }
 
-        $this->userService->updateUser($user, $name, $email, $password, $isAdmin);
+        // This form has no language or "per page" field: keep the user's own preferences.
+        $this->userService->updateUser(
+            $user,
+            $name,
+            $email,
+            $password,
+            $isAdmin,
+            $user->getLanguage(),
+            $user->getPerPage(),
+        );
 
         return new RedirectResponse(APP_URL . 'user');
     }
@@ -313,7 +325,7 @@ class UserController extends WebController
         $form->setMethod('POST');
         $form->setAction(APP_URL . 'user/' . $type);
 
-        $form->addField(new Csrf($this->session, 'user_form'));
+        $form->addField(new Csrf($this->csrfTokenManager));
 
         $field = new Form\Element\Email('email');
         $field->setRequired(true);
@@ -370,6 +382,7 @@ class UserController extends WebController
      * @throws NotFoundException
      * @throws HttpException
      */
+    #[RequirePost]
     public function delete(int $userId): Response
     {
         $this->requireAdmin();

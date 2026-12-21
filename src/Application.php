@@ -8,6 +8,7 @@ use PHPCensor\Common\Application\ConfigurationInterface;
 use PHPCensor\Exception\HttpException;
 use PHPCensor\Exception\HttpException\NotFoundException;
 use PHPCensor\Http\Router;
+use PHPCensor\Http\SecurityHeaders;
 use PHPCensor\Model\User;
 use PHPCensor\Store\UserStore;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -106,6 +107,10 @@ class Application
     {
         $this->route = $this->router->dispatch();
 
+        if (null === $this->route) {
+            throw new NotFoundException('Route not found!');
+        }
+
         if (!empty($this->route['callback'])) {
             $callback = $this->route['callback'];
 
@@ -172,6 +177,8 @@ class Application
             $response->setStatusCode(Response::HTTP_INTERNAL_SERVER_ERROR);
             $response->setContent($view->render());
         }
+
+        new SecurityHeaders($response, $this->request)->apply();
 
         return $response;
     }

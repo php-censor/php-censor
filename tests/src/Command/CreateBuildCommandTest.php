@@ -79,9 +79,9 @@ class CreateBuildCommandTest extends TestCase
         $buildService = $this->createStub(BuildService::class);
 
         $expectedCalls = [
-            [$project, null, null, null, null, null],
-            [$project, '92c8c6e', null, null, null, null],
-            [$project, null, 'master', null, null, null],
+            [$project, null, '', null, null, null],
+            [$project, null, '92c8c6e', null, null, null],
+            [$project, null, '', 'master', null, null],
         ];
         $buildService->method('createBuild')
             ->willReturnCallback(function (...$arguments) use (&$expectedCalls): Build {
@@ -108,11 +108,19 @@ class CreateBuildCommandTest extends TestCase
     {
         $commandTester = $this->getCommandTester();
 
-        $commandTester->execute(['project-id' => 1]);
-        $commandTester->execute(['project-id' => 1, '--commit' => '92c8c6e']);
-        $commandTester->execute(['project-id' => 1, '--branch' => 'master']);
+        $this->assertSame(0, $commandTester->execute(['project-id' => 1]));
+        $this->assertSame(0, $commandTester->execute(['project-id' => 1, '--commit' => '92c8c6e']));
+        $this->assertSame(0, $commandTester->execute(['project-id' => 1, '--branch' => 'master']));
+    }
 
-        $this->assertTrue(true);
+    public function testExecuteWithoutCommitCreatesBuild(): void
+    {
+        $commandTester = $this->getCommandTester();
+
+        $exitCode = $commandTester->execute(['project-id' => 1]);
+
+        $this->assertSame(0, $exitCode);
+        $this->assertStringContainsString('Build Created', $commandTester->getDisplay());
     }
 
     public function testExecuteWithUnknownProjectId(): void

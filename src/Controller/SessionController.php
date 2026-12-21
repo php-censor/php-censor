@@ -17,12 +17,15 @@ use PHPCensor\Form\Element\Submit;
 use PHPCensor\Form\Element\Text;
 use PHPCensor\Helper\Email;
 use PHPCensor\Helper\Lang;
+use PHPCensor\Model\User;
+use PHPCensor\Security\Authentication\LoginThrottle;
 use PHPCensor\Security\Authentication\Openid\AccessDeniedException;
 use PHPCensor\Security\Authentication\Openid\OpenidException;
 use PHPCensor\Security\Authentication\Service;
 use PHPCensor\Store\UserStore;
 use PHPCensor\WebController;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\Cache\Adapter\FilesystemAdapter;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -49,6 +52,8 @@ class SessionController extends WebController
 
     protected ?LoggerInterface $logger = null;
 
+    protected ?LoginThrottle $loginThrottle = null;
+
     /**
      * Initialise the controller, set up stores and services.
      */
@@ -67,7 +72,7 @@ class SessionController extends WebController
         $form->setMethod('POST');
         $form->setAction(APP_URL . 'session/login');
 
-        $form->addField(new Csrf($this->session, 'login_form'));
+        $form->addField(new Csrf($this->csrfTokenManager));
 
         $email = new Text('email');
         $email->setLabel(Lang::get('login'));
@@ -115,7 +120,7 @@ class SessionController extends WebController
             $user = $this->userStore->getByRememberKey($rememberKey);
             // A password-locked account (OpenID Connect) must sign in through its provider, never with a remember-me cookie.
             if ($user && !$this->authentication->isPasswordLocked($user)) {
-                $this->session->set('php-censor-user-id', $user->getId());
+                $this->logUserIn($user);
 
                 return new RedirectResponse($this->getLoginRedirect());
             }
@@ -134,61 +139,66 @@ class SessionController extends WebController
         $isLoginFailure = false;
 
         if ('POST' === $this->request->getMethod()) {
-            if (!$form->getChild('login_form')->validate()) {
-                $isLoginFailure = true;
+            $email = $this->getParam('email');
+            $password = $this->getParam('password', '');
+            $rememberMe = (bool) $this->getParam('remember_me', 0);
+            $isLoginFailure = true;
+            $clientIp = $this->request->getClientIp();
+            $isThrottled = $this->loginThrottle()->isBlocked((string) $email, $clientIp);
+
+            $user = $this->userStore->getByEmailOrName($email);
+            $providers = $this->authentication->getLoginPasswordProviders();
+
+            if ($isThrottled) {
+                $user = null;
+            } elseif (null !== $user) {
+                // Delegate password verification to the user provider, if found
+                $key = $user->getProviderKey();
+                $isLoginFailure = !isset($providers[$key]) || !$providers[$key]->verifyPassword($user, $password);
             } else {
-                $email = $this->getParam('email');
-                $password = $this->getParam('password', '');
-                $rememberMe = (bool) $this->getParam('remember_me', 0);
-                $isLoginFailure = true;
-
-                $user = $this->userStore->getByEmailOrName($email);
-                $providers = $this->authentication->getLoginPasswordProviders();
-
-                if (null !== $user) {
-                    // Delegate password verification to the user provider, if found
-                    $key = $user->getProviderKey();
-                    $isLoginFailure = !isset($providers[$key]) || !$providers[$key]->verifyPassword($user, $password);
-                } else {
-                    // Ask each provider to provision the user
-                    foreach ($providers as $provider) {
-                        $user = $provider->provisionUser($email);
-                        if ($user && $provider->verifyPassword($user, $password)) {
-                            $this->userStore->save($user);
-                            $isLoginFailure = false;
-
-                            break;
-                        }
-                        if ($user && null !== $user->getId()) {
-                            // A failed login must never leave a provisioned row behind (it would squat the email).
-                            $this->userStore->delete($user);
-                        }
-                    }
-                }
-
-                if (!$isLoginFailure) {
-                    $this->session->set('php-censor-user-id', $user->getId());
-
-                    $response = new RedirectResponse($this->getLoginRedirect());
-                    if ($rememberMe) {
-                        $rememberKey = md5(random_bytes(64));
-
-                        $user->setRememberKey($rememberKey);
+                // Ask each provider to provision the user
+                foreach ($providers as $provider) {
+                    $user = $provider->provisionUser($email);
+                    if ($user && $provider->verifyPassword($user, $password)) {
                         $this->userStore->save($user);
+                        $isLoginFailure = false;
 
-                        $response->headers->setCookie(new Cookie(
-                            'remember_key',
-                            $rememberKey,
-                            time() + 60 * 60 * 24 * 30,
-                            '/',
-                            null,
-                            false,
-                            true
-                        ));
+                        break;
                     }
-
-                    return $response;
+                    if ($user && null !== $user->getId()) {
+                        // A failed login must never leave a provisioned row behind (it would squat the email).
+                        $this->userStore->delete($user);
+                    }
                 }
+            }
+
+            if ($isLoginFailure && !$isThrottled) {
+                $this->loginThrottle()->recordFailure((string) $email, $clientIp);
+            }
+
+            if (!$isLoginFailure) {
+                $this->loginThrottle()->reset((string) $email, $clientIp);
+                $this->logUserIn($user);
+
+                $response = new RedirectResponse($this->getLoginRedirect());
+                if ($rememberMe) {
+                    $rememberKey = md5(random_bytes(64));
+
+                    $user->setRememberKey($rememberKey);
+                    $this->userStore->save($user);
+
+                    $response->headers->setCookie(new Cookie(
+                        'remember_key',
+                        $rememberKey,
+                        time() + 60 * 60 * 24 * 30,
+                        '/',
+                        null,
+                        false,
+                        true
+                    ));
+                }
+
+                return $response;
             }
         }
 
@@ -253,8 +263,7 @@ class SessionController extends WebController
                 $this->session
             );
 
-            $this->session->migrate(true);
-            $this->session->set('php-censor-user-id', $user->getId());
+            $this->logUserIn($user);
 
             return new RedirectResponse($this->getLoginRedirect());
         } catch (AccessDeniedException $e) {
@@ -283,13 +292,25 @@ class SessionController extends WebController
         return $this->logger ??= new Logger('openid', [new ErrorLogHandler()]);
     }
 
+    private function loginThrottle(): LoginThrottle
+    {
+        return $this->loginThrottle ??= new LoginThrottle(
+            new FilesystemAdapter('login-throttle', 0, RUNTIME_DIR . 'cache'),
+            (int) $this->configuration->get(
+                'php-censor.security.login_throttle.max_attempts',
+                LoginThrottle::DEFAULT_MAX_ATTEMPTS
+            ),
+            (int) $this->configuration->get('php-censor.security.login_throttle.window', LoginThrottle::DEFAULT_WINDOW)
+        );
+    }
+
     /**
      * Handles user logout.
      */
     public function logout(): Response
     {
-        $this->session->remove('php-censor-user-id');
-        $this->session->clear();
+        // Empty the session and give it a new id.
+        $this->session->invalidate();
 
         $response = new RedirectResponse(APP_URL);
         $response->headers->setCookie(new Cookie(
@@ -369,7 +390,7 @@ class SessionController extends WebController
 
             $this->userStore->save($user);
 
-            $this->session->set('php-censor-user-id', $user->getId());
+            $this->logUserIn($user);
 
             return new RedirectResponse(APP_URL);
         }
@@ -378,6 +399,17 @@ class SessionController extends WebController
         $this->view->key = $key;
 
         return $this->view->render();
+    }
+
+    /**
+     * Open the user's session under a new session id, so that an id known before the login (session fixation) is
+     * worthless. The session data (e.g. the login redirect) is kept.
+     */
+    protected function logUserIn(User $user): void
+    {
+        $this->session->migrate(true);
+        $this->csrfTokenManager->rotateToken();
+        $this->session->set('php-censor-user-id', $user->getId());
     }
 
     /**

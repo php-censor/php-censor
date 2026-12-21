@@ -25,6 +25,13 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/) a
 
 ### Fixed
 
+- CSRF: a form was accepted without a token when no token had been issued in the session, and the profile form did
+  not check its token at all. Tokens are now compared in constant time.
+- Session fixation: the session id was kept when logging in (form, "remember me" cookie, password reset) and when
+  logging out. It is now regenerated.
+- Saving the user edit form reset the user's language and "items per page" preferences to the defaults.
+- PHP 8.6 deprecation in `Model`: `is_a()` called with a string.
+
 ### Removed
 
 - **[HipchatNotify]** HipChat notification plugin (It was shut down in 2019). Pull request [#433](https://github.com/php-censor/php-censor/pull/433). Thanks to [@StudioMaX](https://github.com/StudioMaX).

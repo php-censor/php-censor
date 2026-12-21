@@ -65,7 +65,7 @@ class LocalBuild extends TypedBuild
         $builder->executeCommand(
             $cmd,
             escapeshellarg($buildPath),
-            escapeshellarg($reference . '/*'),
+            escapeshellarg($reference . '/.'),
             escapeshellarg($buildPath . '/'),
         );
 

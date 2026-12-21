@@ -69,9 +69,14 @@ php-censor:
     writer_buffer_size:     500   # BuildErrorWriter buffer size (count of inserts in one SQL query)
     allow_public_artifacts: false # This option allow/deny to generate public artifacts (PHPUnit code coverage html report, Pdepend html reports)
     keep_builds:            100   # How much builds is keeping when cleaning old builds.
+    timeout:                86400 # Maximum duration of one build command, in seconds (default: 86400)
+    idle_timeout:           600   # Maximum time one build command can run without any output, in seconds (default: 600)
   security:
     disable_auth:    false # This option allows/deny you to disable authentication for PHP Censor
     default_user_id: 1     # Default user when authentication disabled
+    login_throttle:
+      max_attempts: 5      # Failed logins allowed for the same login and client IP within the window (default: 5)
+      window:       900    # Window in seconds (default: 900)
     auth_providers:        # Authentication providers
       internal:
         type: internal # Default provider (PHP Censor internal authentication)
@@ -111,6 +116,22 @@ php-censor:
 Individual projects can override this setting using the `build_settings.php` option in their
 [build configuration](configuring_project.md#common-build-settings) (`.php-censor.yml` or project build configuration in
 the web interface).
+
+Login throttling
+----------------
+
+After `php-censor.security.login_throttle.max_attempts` failed logins (default: `5`) for the same login and client IP
+within `php-censor.security.login_throttle.window` seconds (default: `900`), further attempts are refused without
+checking the password and are shown as a failed login. A successful login resets the counter. Other accounts and other
+client IPs are not affected. The counters are kept in `runtime/cache`.
+
+```yml
+php-censor:
+  security:
+    login_throttle:
+      max_attempts: 5
+      window:       900
+```
 
 Dashboard widgets
 -----------------

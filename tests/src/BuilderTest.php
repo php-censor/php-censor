@@ -18,6 +18,7 @@ use PHPCensor\Store\BuildErrorWriter;
 use PHPCensor\StoreRegistry;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LogLevel;
+use Symfony\Component\Process\Exception\ProcessTimedOutException;
 
 use function chdir;
 use function getcwd;
@@ -171,6 +172,37 @@ class BuilderTest extends TestCase
 
         $this->builder->logExecOutput(false);
         $this->assertFalse($this->builder->getCommandExecutor()->logExecOutput);
+    }
+
+    public function testBuildCommandTimeoutsAreReadFromTheConfiguration(): void
+    {
+        $values = [
+            'php-censor.build.timeout' => 1,
+            'php-censor.build.idle_timeout' => 600,
+        ];
+        $configuration = $this->createStub(ConfigurationInterface::class);
+        $configuration
+            ->method('get')
+            ->willReturnCallback(static fn (string $key, mixed $default = null): mixed => $values[$key] ?? $default)
+        ;
+
+        $builder = $this
+            ->getStubBuilder(TestBuilder::class)
+            ->setConstructorArgs([
+                $configuration,
+                $this->databaseManager,
+                $this->storeRegistry,
+                $this->build,
+                $this->buildLogger,
+            ])
+            ->onlyMethods(['executeCommand'])
+            ->getStub()
+        ;
+
+        $this->expectException(ProcessTimedOutException::class);
+        $this->expectExceptionMessage('exceeded the timeout of 1 seconds');
+
+        $builder->getCommandExecutor()->executeCommand(['sleep 3']);
     }
 
     public function testGetConfig(): void

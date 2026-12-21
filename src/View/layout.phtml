@@ -10,6 +10,7 @@ use PHPCensor\Model\User;
  * @var string $content
  * @var string $skin
  * @var User   $user
+ * @var string $csrfToken
  */
 
 ?>
@@ -19,6 +20,7 @@ use PHPCensor\Model\User;
     <meta charset="UTF-8">
     <title><?= $this->e($title); ?><?= (!empty($subtitle) ? ' - ' . $this->e($subtitle) : ''); ?></title>
     <meta content='width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no' name='viewport'>
+    <meta name="csrf-token" content="<?= $this->e($csrfToken ?? ''); ?>">
 
     <link href="<?= APP_URL; ?>assets/vendor/admin-lte/bootstrap/css/bootstrap.min.css" rel="stylesheet" type="text/css" />
     <link href="<?= APP_URL; ?>assets/vendor/admin-lte/dist/css/AdminLTE.min.css" rel="stylesheet" type="text/css" />

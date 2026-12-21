@@ -14,6 +14,7 @@ use PHPCensor\DatabaseManager;
 use PHPCensor\StoreRegistry;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
+use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -163,5 +164,31 @@ class InstallCommandTest extends TestCase
 
         $this->assertFalse($result);
         $this->assertStringContainsString('Missing database settings in application config "config.yml"', $output->fetch());
+    }
+
+    public function testGetConfigInformationStoresAlternativePhpPathAndKeepsUrl(): void
+    {
+        $configuration = $this->createConfiguration();
+        $databaseManager = new DatabaseManager($configuration);
+        $storeRegistry = new StoreRegistry($databaseManager);
+        $application = new Application($configuration, $databaseManager, $storeRegistry);
+
+        /** @var InstallCommand $installCommand */
+        $installCommand = $application->find('php-censor:install');
+        $input = new ArrayInput(
+            [
+                '--url' => 'http://php-censor.example',
+                '--queue-host' => 'localhost',
+                '--queue-name' => 'php-censor',
+            ],
+            $installCommand->getDefinition()
+        );
+        $input->setInteractive(false);
+
+        $getConfigInformation = new ReflectionMethod($installCommand, 'getConfigInformation');
+        $config = $getConfigInformation->invoke($installCommand, $input, new BufferedOutput());
+
+        $this->assertSame('php', $config['php']);
+        $this->assertSame('http://php-censor.example', $config['url']);
     }
 }

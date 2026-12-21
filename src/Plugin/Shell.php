@@ -59,7 +59,7 @@ class Shell extends Plugin
     {
         $result = true;
         foreach ($this->commands as $command) {
-            $command = $this->builder->interpolate($command);
+            $command = $this->builder->interpolate($command, true);
 
             if (!$this->builder->executeCommand($command)) {
                 $result = false;

@@ -10,6 +10,7 @@ use PHPCensor\Helper\CommandExecutor;
 use PHPCensor\Logging\BuildLogger;
 use PHPUnit\Framework\TestCase;
 use Prophecy\PhpUnit\ProphecyTrait;
+use Symfony\Component\Process\Exception\ProcessTimedOutException;
 
 /**
  * @internal
@@ -62,6 +63,47 @@ class CommandExecutorTest extends TestCase
         $this->assertFalse($returnValue);
     }
 
+    public function testDefaultTimeouts(): void
+    {
+        $this->assertSame(86400, CommandExecutor::DEFAULT_TIMEOUT);
+        $this->assertSame(600, CommandExecutor::DEFAULT_IDLE_TIMEOUT);
+    }
+
+    public function testExecuteCommandFailsWhenTheTimeoutIsExceeded(): void
+    {
+        $executor = $this->createExecutor(1, 600);
+
+        try {
+            $executor->executeCommand(['for i in 1 2 3 4 5 6; do echo busy; sleep 0.5; done']);
+            $this->fail('The timeout must stop the command.');
+        } catch (ProcessTimedOutException $e) {
+            $this->assertTrue($e->isGeneralTimeout());
+            $this->assertStringContainsString('exceeded the timeout of 1 seconds', $e->getMessage());
+        }
+    }
+
+    public function testExecuteCommandFailsWhenTheIdleTimeoutIsExceeded(): void
+    {
+        $executor = $this->createExecutor(600, 1);
+
+        try {
+            $executor->executeCommand(['sleep 3']);
+            $this->fail('The idle timeout must stop the command.');
+        } catch (ProcessTimedOutException $e) {
+            $this->assertTrue($e->isIdleTimeout());
+            $this->assertStringContainsString('exceeded the timeout of 1 seconds', $e->getMessage());
+        }
+    }
+
+    public function testExecuteCommandKeepsAChattyCommandAliveUnderTheIdleTimeout(): void
+    {
+        $executor = $this->createExecutor(600, 1);
+
+        $returnValue = $executor->executeCommand(['for i in 1 2 3; do echo tick; sleep 0.5; done']);
+
+        $this->assertTrue($returnValue);
+    }
+
     public function testFindBinaryThrowsWhenNotFound(): void
     {
         self::expectException(Exception::class);
@@ -91,6 +133,17 @@ class CommandExecutorTest extends TestCase
             $this->testedExecutor->replaceIllegalCharacters(
                 "start 123_X08\x08_X00\x00_Xa4\xa4_5432 end"
             )
+        );
+    }
+
+    private function createExecutor(int $timeout, int $idleTimeout): CommandExecutor
+    {
+        return new CommandExecutor(
+            $this->prophesize(BuildLogger::class)->reveal(),
+            __DIR__,
+            false,
+            $timeout,
+            $idleTimeout,
         );
     }
 }

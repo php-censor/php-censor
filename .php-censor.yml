@@ -1,4 +1,5 @@
 build_settings:
+    php: 'php8.4'
     ignore:
         - vendor
         - tests
@@ -32,11 +33,6 @@ test:
         report_errors: true
         config: .php-cs-fixer.dist.php
         allow_failures: true
-
-    php_cpd:
-        allow_failures: true
-        ignore:
-            - 'src/Languages'
 
     php_loc:
         allow_failures: true

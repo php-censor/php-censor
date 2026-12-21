@@ -16,6 +16,7 @@ use PHPCensor\Security\Authentication\Openid\OpenidException;
 use PHPCensor\Security\Authentication\RedirectProviderInterface;
 use PHPCensor\Security\Authentication\Service;
 use PHPCensor\Security\Authentication\UserProvider\Internal;
+use PHPCensor\Security\CsrfTokenManager;
 use PHPCensor\Store\UserStore;
 use PHPCensor\StoreRegistry;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -313,13 +314,10 @@ class SessionControllerOpenidTest extends TestCase
         $this->userStore->getByEmailOrName('jane@example.com')->willReturn($user);
         $this->userStore->getByRememberKey(Argument::cetera())->willReturn(null);
 
-        $this->session->set('csrf_tokens', ['login_form' => 'tok']);
-        $request = new Request([], [
-            'login_form' => 'tok',
+        $request = $this->postRequest([
             'email' => 'jane@example.com',
             'password' => 'secret',
         ]);
-        $request->setMethod('POST');
 
         $internal = new Internal($this->storeRegistry, 'internal', ['type' => 'internal']);
         $controller = $this->controller($request, ['internal' => $internal]);
@@ -376,9 +374,7 @@ class SessionControllerOpenidTest extends TestCase
         $this->userStore->save(Argument::any())->shouldNotBeCalled();
         $this->userStore->delete($provisioned)->shouldBeCalledOnce()->willReturn(true);
 
-        $this->session->set('csrf_tokens', ['login_form' => 'tok']);
         $request = $this->postRequest([
-            'login_form' => 'tok',
             'email' => 'alice@example.com',
             'password' => 'wrong',
         ]);
@@ -403,9 +399,7 @@ class SessionControllerOpenidTest extends TestCase
         $this->userStore->getByRememberKey(Argument::cetera())->willReturn(null);
         $this->userStore->delete(Argument::any())->shouldNotBeCalled();
 
-        $this->session->set('csrf_tokens', ['login_form' => 'tok']);
         $request = $this->postRequest([
-            'login_form' => 'tok',
             'email' => 'alice@example.com',
             'password' => 'wrong',
         ]);
@@ -417,6 +411,9 @@ class SessionControllerOpenidTest extends TestCase
 
     private function postRequest(array $post): Request
     {
+        $token = new CsrfTokenManager($this->session)->getToken();
+        $post += [CsrfTokenManager::FIELD_NAME => $token];
+
         $request = new Request([], $post);
         $request->setMethod('POST');
 

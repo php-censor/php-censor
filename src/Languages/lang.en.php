@@ -225,6 +225,7 @@ PHP Censor',
     'secret_name' => 'Secret Name',
     'secret_value' => 'Secret Value',
     'secret_save' => 'Save Secret',
+    'secret_x_not_found' => 'Secret with ID %d does not exist.',
 
     // Project Groups
     'group_projects' => 'Project groups',
@@ -236,6 +237,7 @@ PHP Censor',
     'group_add_edit' => 'Add / Edit Group',
     'group_title' => 'Group Title',
     'group_save' => 'Save Group',
+    'group_x_not_found' => 'Project group with ID %d does not exist.',
 
     // View Build
     'errors' => 'Errors',
@@ -324,6 +326,7 @@ PHP Censor',
     'save' => 'Save &raquo;',
     'update_your_details' => 'Update your details',
     'your_details_updated' => 'Your details have been updated.',
+    'form_token_invalid' => 'The form has expired. Please submit it again.',
     'add_user' => 'Add User',
     'is_admin' => 'Is Admin?',
     'yes' => 'Yes',

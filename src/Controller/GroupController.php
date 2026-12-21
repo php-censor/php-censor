@@ -10,11 +10,13 @@ use PHPCensor\Common\Exception\Exception;
 use PHPCensor\Common\Exception\InvalidArgumentException;
 use PHPCensor\Common\Exception\RuntimeException;
 use PHPCensor\Exception\HttpException;
+use PHPCensor\Exception\HttpException\NotFoundException;
 use PHPCensor\Form;
 use PHPCensor\Form\Element\Csrf;
 use PHPCensor\Helper\Lang;
 use PHPCensor\Model\ProjectGroup;
 use PHPCensor\Model\User;
+use PHPCensor\Security\RequirePost;
 use PHPCensor\Store\ProjectGroupStore;
 use PHPCensor\WebController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -75,6 +77,7 @@ class GroupController extends WebController
      * @throws InvalidArgumentException
      * @throws RuntimeException
      * @throws HttpException
+     * @throws NotFoundException
      */
     public function edit(?int $groupId = null)
     {
@@ -82,6 +85,10 @@ class GroupController extends WebController
 
         if (null !== $groupId) {
             $group = $this->groupStore->getById($groupId);
+
+            if (empty($group)) {
+                throw new NotFoundException(Lang::get('group_x_not_found', $groupId));
+            }
         } else {
             $group = new ProjectGroup($this->storeRegistry);
         }
@@ -106,7 +113,7 @@ class GroupController extends WebController
         $form->setMethod('POST');
         $form->setAction(APP_URL . 'group/edit' . (null !== $groupId ? '/' . $groupId : ''));
 
-        $form->addField(new Csrf($this->session, 'group_form'));
+        $form->addField(new Csrf($this->csrfTokenManager));
 
         $title = new Form\Element\Text('title');
         $title->setContainerClass('form-group');
@@ -131,6 +138,7 @@ class GroupController extends WebController
      * @throws InvalidArgumentException
      * @throws HttpException
      */
+    #[RequirePost]
     public function delete(int $groupId): Response
     {
         $this->requireAdmin();
