@@ -11,6 +11,7 @@ use PHPCensor\Model\Build;
 use Psr\Log\LogLevel;
 
 use function escapeshellarg;
+use function in_array;
 use function trim;
 
 /**
@@ -189,12 +190,25 @@ class GitBuild extends TypedBuild
         $isRebuild = null !== $this->getParentId();
 
         if (!empty($commitId) && (empty($this->getEnvironmentId()) || $isRebuild)) {
-            $cmd = $chdir . ' && git checkout %s --quiet';
-            $success = $builder->executeCommand(
-                $cmd,
-                escapeshellarg($cloneTo),
-                escapeshellarg($commitId)
-            );
+            $branch = (string) $this->getBranch();
+
+            if ('' !== $branch && !in_array($this->getSource(), Build::$pullRequestSources, true)) {
+                // Stay on the branch, moved to the commit: deploy tools (Magallanes) read the current branch and
+                // check it out again, which on a detached HEAD would deploy the branch head instead of the commit.
+                $success = $builder->executeCommand(
+                    $chdir . ' && git checkout --quiet -B %s %s',
+                    escapeshellarg($cloneTo),
+                    escapeshellarg($branch),
+                    escapeshellarg($commitId)
+                );
+            } else {
+                // A pull request build is on its own local branch, which the base branch must not replace.
+                $success = $builder->executeCommand(
+                    $chdir . ' && git checkout --quiet %s',
+                    escapeshellarg($cloneTo),
+                    escapeshellarg($commitId)
+                );
+            }
         }
 
         // Always update the commit hash with the actual HEAD hash
