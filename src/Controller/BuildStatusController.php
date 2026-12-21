@@ -156,6 +156,9 @@ class BuildStatusController extends WebController
     {
         /** @var Project $project */
         $project = $this->projectStore->getById($projectId);
+        if (empty($project) || !$project->getAllowPublicStatus()) {
+            throw new NotFoundException('Project with id: ' . $projectId . ' not found');
+        }
 
         // plastic|flat|flat-squared|social
         $style = $this->getParam('style', 'flat');
@@ -212,6 +215,9 @@ class BuildStatusController extends WebController
     public function image(int $projectId): Response
     {
         $project = $this->projectStore->getById($projectId);
+        if (empty($project) || !$project->getAllowPublicStatus()) {
+            throw new NotFoundException('Project with id: ' . $projectId . ' not found');
+        }
 
         // plastic|flat|flat-squared|social
         $style = $this->getParam('style', 'flat');
@@ -276,12 +282,11 @@ class BuildStatusController extends WebController
     public function view(int $projectId): string
     {
         $project = $this->projectStore->getById($projectId);
-        $branch = $this->getParam('branch', $project->getDefaultBranch());
-
         if (empty($project) || !$project->getAllowPublicStatus()) {
             throw new NotFoundException('Project with id: ' . $projectId . ' not found');
         }
 
+        $branch = $this->getParam('branch', $project->getDefaultBranch());
         $builds = $this->getLatestBuilds($projectId, $branch);
 
         if (count($builds)) {
@@ -304,12 +309,11 @@ class BuildStatusController extends WebController
     {
         /** @var Project $project */
         $project = $this->projectStore->getById($projectId);
-        $xml = new SimpleXMLElement('<Projects/>');
-
-        if (!$project instanceof Project || !$project->getAllowPublicStatus()) {
-            return $this->renderXml($xml);
+        if (empty($project) || !$project->getAllowPublicStatus()) {
+            throw new NotFoundException('Project with id: ' . $projectId . ' not found');
         }
 
+        $xml = new SimpleXMLElement('<Projects/>');
         try {
             $branchList = $this->buildStore->getBuildBranches($projectId);
 
