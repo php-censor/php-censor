@@ -7,7 +7,6 @@ WORKDIR /var/www/html
 RUN apk add --no-cache \
         git \
         openssh-client \
-        gettext \
         libpq \
         libzip \
         libldap \
@@ -31,6 +30,9 @@ RUN composer install --no-dev --optimize-autoloader --prefer-dist --no-interacti
 COPY --chmod=755 docker/web/entrypoint.sh /entrypoint.sh
 COPY docker/config.tmpl.yml /config.tmpl.yml
 
+# Default environment variables for the application config ("%env(VAR)%" placeholders
+# in docker/config.tmpl.yml are resolved from these at runtime). Override them via
+# docker-compose "environment"/"env_file" or "docker run -e".
 ENV ADMIN_NAME=admin \
     ADMIN_EMAIL=admin@php-censor.test \
     ADMIN_PASSWORD=admin \
@@ -39,9 +41,11 @@ ENV ADMIN_NAME=admin \
     DB_NAME=php_censor \
     DB_USER=php_censor \
     DB_PASSWORD=changePassword \
-    SITE_URL=http://php-censor.test \
-    BEANSTALK_HOST=queue \
-    BEANSTALK_QUEUE_NAME=php_censor
+    APP_URL=http://php-censor.test \
+    QUEUE_HOST=queue \
+    QUEUE_PORT=11300 \
+    QUEUE_NAME=php_censor \
+    QUEUE_LIFETIME=600
 
 EXPOSE 9000
 

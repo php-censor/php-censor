@@ -4,8 +4,10 @@ services:
   db:
     image: postgres:19-alpine
     restart: unless-stopped
-    env_file:
-      - ./env/database.pgsql.env
+    environment:
+      POSTGRES_DB: ${DB_NAME:-php_censor}
+      POSTGRES_USER: ${DB_USER:-php_censor}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-changePassword}
     volumes:
       - postgres_data:/var/lib/postgresql
     healthcheck:
@@ -25,11 +27,20 @@ services:
       context: ..
       dockerfile: docker/web/Dockerfile
     restart: unless-stopped
-    env_file:
-      - ./env/phpcensor.env
     environment:
       DB_TYPE: pgsql
+      DB_HOST: db
       DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-php_censor}
+      DB_USER: ${DB_USER:-php_censor}
+      DB_PASSWORD: ${DB_PASSWORD:-changePassword}
+      APP_URL: ${APP_URL:-http://php-censor.test}
+      QUEUE_HOST: queue
+      QUEUE_NAME: php_censor
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      ADMIN_NAME: ${ADMIN_NAME:-admin}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@php-censor.test}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin}
     depends_on:
       db:
         condition: service_healthy
@@ -57,11 +68,17 @@ services:
       context: ..
       dockerfile: docker/worker/Dockerfile
     restart: unless-stopped
-    env_file:
-      - ./env/phpcensor.env
     environment:
       DB_TYPE: pgsql
+      DB_HOST: db
       DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-php_censor}
+      DB_USER: ${DB_USER:-php_censor}
+      DB_PASSWORD: ${DB_PASSWORD:-changePassword}
+      APP_URL: ${APP_URL:-http://php-censor.test}
+      QUEUE_HOST: queue
+      QUEUE_NAME: php_censor
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
     depends_on:
       db:
         condition: service_healthy

@@ -21,6 +21,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\DependencyInjection\Exception\EnvNotFoundException;
 use Symfony\Component\Yaml\Exception\ParseException;
 
 use function file_exists;
@@ -326,6 +327,74 @@ class BuildServiceTest extends TestCase
                     $this->stringContains('Invalid periodical builds config'),
                     $this->callback(
                         static fn (array $context): bool => ($context['exception'] ?? null) instanceof ParseException
+                    )
+                )
+            ;
+
+            $this->testedService->createPeriodicalBuilds($logger);
+        } finally {
+            unlink($configPath);
+        }
+    }
+
+    public function testCreatePeriodicalBuildsWithEnvPlaceholders(): void
+    {
+        $configPath = APP_DIR . 'periodical.yml';
+        if (file_exists($configPath)) {
+            $this->markTestSkipped('"app/periodical.yml" already exists.');
+        }
+
+        file_put_contents($configPath, "projects:\n  1:\n    interval: '%env(PERIODICAL_INTERVAL)%'\n    branches:\n      - main\n      - '%env(BRANCH)%'\n");
+
+        try {
+            $_ENV['BRANCH'] = 'develop';
+            $_ENV['PERIODICAL_INTERVAL'] = 'P1D';
+
+            $logger = $this->createMock(LoggerInterface::class);
+            $logger
+                ->expects($this->never())
+                ->method('error')
+            ;
+            $logger
+                ->expects($this->once())
+                ->method('warning')
+                ->with(
+                    $this->stringContains('Invalid/empty section for project #1')
+                )
+            ;
+            $logger
+                ->expects($this->once())
+                ->method('notice')
+                ->with(
+                    $this->stringContains('Created 0 periodical builds')
+                )
+            ;
+
+            $this->testedService->createPeriodicalBuilds($logger);
+        } finally {
+            unlink($configPath);
+            unset($_ENV['BRANCH'], $_ENV['PERIODICAL_INTERVAL']);
+        }
+    }
+
+    public function testCreatePeriodicalBuildsWithMissingEnvLogsError(): void
+    {
+        $configPath = APP_DIR . 'periodical.yml';
+        if (file_exists($configPath)) {
+            $this->markTestSkipped('"app/periodical.yml" already exists.');
+        }
+
+        file_put_contents($configPath, "projects:\n  1:\n    interval: '%env(MISSING_PERIODICAL_ENV)%'\n    branches:\n      - main\n");
+
+        try {
+            $logger = $this->createMock(LoggerInterface::class);
+            $logger
+                ->expects($this->once())
+                ->method('error')
+                ->with(
+                    $this->stringContains('Invalid periodical builds config'),
+                    $this->callback(
+                        static fn (array $context): bool => ($context['exception'] ?? null) instanceof EnvNotFoundException
                     )
                 )
             ;

@@ -13,6 +13,8 @@ use Pheanstalk\Pheanstalk;
 use Pheanstalk\Values\TubeName;
 use PHPCensor\BuildFactory;
 use PHPCensor\Common\Application\ConfigurationInterface;
+use PHPCensor\Environment\EnvResolutionException;
+use PHPCensor\Environment\EnvVarResolver;
 use PHPCensor\Exception\HttpException;
 use PHPCensor\Model\Build;
 use PHPCensor\Model\Project;
@@ -21,6 +23,7 @@ use PHPCensor\Store\ProjectStore;
 use PHPCensor\StoreRegistry;
 use PHPCensor\Worker\BuildWorker;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\DependencyInjection\Exception\EnvNotFoundException;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
@@ -137,7 +140,11 @@ class BuildService
                 $periodicalConfig = new Yaml()->parse(
                     file_get_contents(APP_DIR . 'periodical.yml')
                 );
-            } catch (ParseException $e) {
+
+                if (is_array($periodicalConfig)) {
+                    $periodicalConfig = new EnvVarResolver()->resolve($periodicalConfig);
+                }
+            } catch (ParseException|EnvResolutionException|EnvNotFoundException $e) {
                 $logger->error(
                     sprintf(
                         'Invalid periodical builds config ("app/periodical.yml")! Exception: %s',

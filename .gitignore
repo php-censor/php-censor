@@ -10,6 +10,10 @@
 /app/config.yml
 /app/periodical.yml
 
+/.env
+/.env.*
+!/.env.dist
+
 /runtime/*.log
 
 /runtime/builds

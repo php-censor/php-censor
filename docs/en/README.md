@@ -5,11 +5,13 @@ Getting Started
 ---------------
 
 * [Installing PHP Censor](installing.md)
+    * [Installing via Docker](installing.md#installing-via-docker)
     * [Adding a virtual host](virtual_host.md)
     * [Run builds using a worker](workers/worker.md)
 * [Adding PHP Censor support to your projects](configuring_project.md)
 * [Updating PHP Censor](updating.md)
 * [Configuring PHP Censor](configuring_application.md)
+* [Environment variables](environment_variables.md)
 
 Using PHP Censor
 ----------------

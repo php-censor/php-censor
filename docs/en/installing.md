@@ -83,5 +83,110 @@ cd ./php-censor.local
 
 ## Installing via Docker
 
-If you want to install PHP Censor as a Docker container, you can use
-[php-censor/docker-php-censor](https://github.com/php-censor/docker-php-censor) project.
+PHP Censor provides Docker images and docker-compose files in the [`docker/`](https://github.com/php-censor/php-censor/tree/master/docker) directory. You can use them to run the entire stack (database, queue, web interface, and worker) with a single command.
+
+### Requirements
+
+* Docker Engine v20.10+
+* Docker Compose v2.0+
+
+### Quick start
+
+Default way with PostgreSQL database:
+
+```bash
+docker compose -f docker/docker-compose.postgres.yml up -d --build
+```
+
+Or if you want to use it with MySQL:
+
+```bash
+docker compose -f docker/docker-compose.mysql.yml up -d --build
+```
+
+The web interface will be available at `http://localhost:8080`.
+
+### Configuration
+
+PHP Censor uses environment variables to configure the application. The docker-compose files use the following variables:
+
+**Database:**
+
+* `DB_HOST` (default: `db`)
+* `DB_PORT` (default: `5432` for PostgreSQL, `3306` for MySQL)
+* `DB_NAME` (default: `php_censor`)
+* `DB_USER` (default: `php_censor`)
+* `DB_PASSWORD` (default: `changePassword`)
+* `DB_TYPE` (`pgsql` or `mysql`)
+
+**Queue:**
+
+* `QUEUE_HOST` (default: `queue`)
+* `QUEUE_PORT` (default: `11300`)
+* `QUEUE_NAME` (default: `php_censor`)
+* `QUEUE_LIFETIME` (default: `600`)
+
+**Application:**
+
+* `APP_URL` (default: `http://php-censor.test`)
+
+**Admin user (web container only):**
+
+* `ADMIN_NAME` (default: `admin`)
+* `ADMIN_EMAIL` (default: `admin@php-censor.test`)
+* `ADMIN_PASSWORD` (default: `admin`)
+
+**Optional:**
+
+* `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_DEFAULT_TO`, `SMTP_ENCRYPT`
+* `GITHUB_TOKEN`
+
+You can override these variables in two ways:
+
+1. **Using a `.env` file** in the project root:
+
+```bash
+DB_NAME=my_php_censor
+DB_USER=myuser
+DB_PASSWORD=mypassword
+APP_URL=https://censor.example.com
+```
+
+2. **Editing docker-compose files directly** in the `environment:` section of the `web` and `worker` services.
+
+### Scaling workers
+
+To run multiple workers, use the `--scale` option:
+
+```bash
+docker compose -f docker/docker-compose.postgres.yml up -d --scale worker=4
+```
+
+### Installing custom dependencies
+
+You can install additional PHP extensions or Composer dependencies (e.g., plugins) when the worker starts. Mount your installation script to `/docker-init.d/install.sh`:
+
+```bash
+docker compose -f docker/docker-compose.postgres.yml up -d \
+  -v $PWD/my_install.sh:/docker-init.d/install.sh
+```
+
+Example `my_install.sh`:
+
+```bash
+#!/bin/sh
+docker-php-ext-install -j$(nproc) gd
+composer require php-censor/php-censor-deployer-plugin:^1.0
+```
+
+### Data persistence
+
+Database data is stored in Docker volumes (`postgres_data` or `mysql_data`). To reset the database, use:
+
+```bash
+docker compose -f docker/docker-compose.postgres.yml down -v
+```
+
+Build artifacts are stored in the `docker/artifacts/` directory (mounted as a volume).
+
+For more details on environment variables and configuration, see [Environment variables](environment_variables.md).

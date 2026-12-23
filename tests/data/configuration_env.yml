@@ -1,0 +1,18 @@
+php-censor:
+  database:
+    servers:
+      read:
+        - host:     '%env(DB_HOST)%'
+          port:     '%env(int:DB_PORT)%'
+      write:
+        - host:     '%env(DB_HOST)%'
+          port:     '%env(int:DB_PORT)%'
+    type:     '%env(DB_TYPE)%'
+    name:     '%env(DB_NAME)%'
+    username: '%env(DB_USERNAME)%'
+    password: '%env(DB_PASSWORD)%'
+  url: '%env(APP_URL)%'
+  queue:
+    host:     '%env(QUEUE_HOST)%'
+    port:     '%env(int:QUEUE_PORT)%'
+  language: '%env(default:en:TEST_CENSOR_LANGUAGE)%'
