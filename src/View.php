@@ -4,13 +4,19 @@ declare(strict_types=1);
 
 namespace PHPCensor;
 
+use HTMLPurifier;
+use HTMLPurifier_Config;
 use JsonException;
 use PHPCensor\Common\Exception\RuntimeException;
+use PHPCensor\Helper\Lang;
 
 use function extract;
 use function file_exists;
 use function htmlspecialchars;
+use function implode;
+use function intdiv;
 use function json_encode;
+use function max;
 use function ob_end_clean;
 use function ob_get_contents;
 use function ob_start;
@@ -21,6 +27,8 @@ use function ob_start;
  */
 class View
 {
+    protected HTMLPurifier $purifier;
+
     protected array $data = [];
 
     protected string $viewFile;
@@ -36,6 +44,16 @@ class View
             throw new RuntimeException('View file does not exist: ' . $file);
         }
 
+        $config = HTMLPurifier_Config::createDefault();
+        $config->set('HTML.Allowed', 'a[href]');
+        $config->set('URI.AllowedSchemes', [
+            'http' => true,
+            'https' => true,
+        ]);
+        $config->set('HTML.TargetBlank', true);
+        $config->set('AutoFormat.Linkify', true);
+
+        $this->purifier = new HTMLPurifier($config);
         $this->viewFile = self::getViewFile($file, $path);
     }
 
@@ -88,6 +106,43 @@ class View
             $value,
             \JSON_HEX_TAG | \JSON_HEX_APOS | \JSON_HEX_QUOT | \JSON_HEX_AMP | \JSON_UNESCAPED_UNICODE | \JSON_INVALID_UTF8_SUBSTITUTE | \JSON_THROW_ON_ERROR
         );
+    }
+
+    public function clear(mixed $value): string
+    {
+        if (null === $value) {
+            return '';
+        }
+
+        return $this->purifier->purify($value);
+    }
+
+    /**
+     * Format a duration in seconds to a human readable string (e.g. "1ч 32мин 10сек").
+     */
+    public function duration(int $seconds): string
+    {
+        $seconds = max(0, $seconds);
+
+        $hours = intdiv($seconds, 3600);
+        $minutes = intdiv($seconds % 3600, 60);
+        $seconds %= 60;
+
+        $parts = [];
+
+        if ($hours) {
+            $parts[] = $hours . ' ' . Lang::get('hours');
+        }
+
+        if ($minutes) {
+            $parts[] = $minutes . ' ' . Lang::get('minutes');
+        }
+
+        if ($seconds || [] === $parts) {
+            $parts[] = $seconds . ' ' . Lang::get('seconds');
+        }
+
+        return implode(' ', $parts);
     }
 
     public function render(): string

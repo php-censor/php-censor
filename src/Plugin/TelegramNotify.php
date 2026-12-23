@@ -18,6 +18,7 @@ use function is_array;
 use function is_string;
 use function mb_strpos;
 use function mb_substr;
+use function preg_replace;
 use function str_replace;
 use function trim;
 
@@ -147,7 +148,8 @@ class TelegramNotify extends Plugin
     {
         $this->buildMsg = '';
         $buildIcon = $this->build->isSuccessful() ? '✅' : '❌';
-        $buildLog = $this->build->getLog();
+        $buildLog = (string) $this->build->getLog();
+        $buildLog = (string) preg_replace('/^\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\] /m', '', $buildLog);
         $buildLog = str_replace(['[0;32m', '[0;31m', '[0m', '/[0m'], '', $buildLog);
         $buildMessages = explode('RUNNING PLUGIN: ', $buildLog);
 

@@ -125,7 +125,7 @@ use PHPCensor\Model\Environment;
                     <tr>
                         <th><?= Lang::get('commit_message'); ?></th>
                         <td style="text-align: right">
-                            <?= $this->e($build->getCommitMessage()); ?>
+                            <?= $this->clear($build->getCommitMessage()); ?>
                         </td>
                     </tr>
                 </table>
@@ -167,7 +167,7 @@ use PHPCensor\Model\Environment;
                     <tr>
                         <th><?= Lang::get('duration'); ?></th>
                         <td style="text-align: right" class="build-duration duration">
-                            <?= $build->getDuration(); ?> <?= Lang::get('seconds'); ?>
+                            <?= $this->duration($build->getDuration()); ?>
                         </td>
                     </tr>
                 </table>
@@ -199,7 +199,7 @@ use PHPCensor\Model\Environment;
 
     <div class="tab-content">
         <div class="tab-pane active" id="log">
-            <pre style="overflow-y: visible; white-space: pre-wrap"><?= $data['log']; ?></pre>
+            <div class="build-log"><?= $data['log']; ?></div>
         </div>
 
         <div class="tab-pane" id="errors">

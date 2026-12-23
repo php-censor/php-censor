@@ -27,13 +27,11 @@ use function array_replace_recursive;
 use function bccomp;
 use function bcsub;
 use function chmod;
-use function date_diff;
 use function escapeshellarg;
 use function exec;
 use function file_exists;
 use function file_get_contents;
 use function file_put_contents;
-use function implode;
 use function is_array;
 use function is_dir;
 use function is_file;
@@ -492,33 +490,6 @@ class Build extends BaseBuild
         }
 
         return $end->getTimestamp() - $start->getTimestamp();
-    }
-
-    /**
-     * get time a build has been running for in hour/minute/seconds format (e.g. 1h 21m 45s).
-     *
-     * @return string
-     */
-    public function getPrettyDuration()
-    {
-        $start = $this->getStartDate();
-        if (!$start) {
-            $start = new DateTime();
-        }
-        $end = $this->getFinishDate();
-        if (!$end) {
-            $end = new DateTime();
-        }
-
-        $diff = date_diff($start, $end);
-        $parts = [];
-        foreach (['y', 'm', 'd', 'h', 'i', 's'] as $timePart) {
-            if (0 !== $diff->{$timePart}) {
-                $parts[] = $diff->{$timePart} . ('i' === $timePart ? 'm' : $timePart);
-            }
-        }
-
-        return implode(' ', $parts);
     }
 
     /**

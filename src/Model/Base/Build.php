@@ -357,8 +357,10 @@ class Build extends Model
      */
     public function getTestCoverage(): ?string
     {
-        if (null === $this->getDataItem('test_coverage')
-            && !in_array($this->getStatus(), [self::STATUS_PENDING, self::STATUS_RUNNING], true)) {
+        if (
+            null === $this->getDataItem('test_coverage')
+            && !in_array($this->getStatus(), [self::STATUS_PENDING, self::STATUS_RUNNING], true)
+        ) {
             /** @var BuildStore $store */
             $store = $this->storeRegistry->get('Build');
 
