@@ -15,6 +15,8 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/) a
 
 - CLI commands for management secrets.
 - PHP executable path in `build_settings` config.
+- `.yaml` extension support for the in-repository project config (`.php-censor.yaml`). If both files exist,
+  `.php-censor.yaml` takes precedence. **A `.php-censor.yaml` file that was ignored until now becomes the build config**.
 - OpenID Connect authentication provider (`type: openid`). See: [documentaion](docs/en/configuring_application.md). Pull request [#454](https://github.com/php-censor/php-censor/pull/454). Thanks to [@gnomii](https://github.com/gnomii).
 
 ### Changed
@@ -29,6 +31,8 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/) a
   not check its token at all. Tokens are now compared in constant time.
 - Session fixation: the session id was kept when logging in (form, "remember me" cookie, password reset) and when
   logging out. It is now regenerated.
+- An empty (or non-array) in-repository project config produced a successful build without running any plugin. The
+  default config is now used, with a warning in the build log.
 - Saving the user edit form reset the user's language and "items per page" preferences to the defaults.
 - PHP 8.6 deprecation in `Model`: `is_a()` called with a string.
 

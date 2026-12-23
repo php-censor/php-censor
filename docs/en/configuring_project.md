@@ -59,7 +59,8 @@ There are several ways of configuring build in *PHP Censor* project:
             plugin: php_unit
     ```
 
-2. Adding a config `.php-censor.yml` to the root of the project.
+2. Adding a config `.php-censor.yml` (or `.php-censor.yaml`) to the root of the project. If both files exist,
+    `.php-censor.yaml` is used and `.php-censor.yml` is ignored (with a warning in the build log).
 
 3. Adding a config via web-interface.
 

@@ -87,7 +87,7 @@ There are several ways to set up the project:
 PHPCpd, PHPCodeSniffer, PHPMessDetector, PHPDocblockChecker, PHPParallelLint, PHPUnit and Codeception);
 
 * Similar to [Travis CI](https://travis-ci.org), to support PHP Censor in your project, you simply need to add a 
-`.php-censor.yml` file to the root of your repository;
+`.php-censor.yml` (or `.php-censor.yaml`) file to the root of your repository;
 
 * Add project config in PHP Censor project page (And it will cancel file config from project repository);
 
