@@ -9,15 +9,11 @@ use Monolog\Level;
 use Monolog\LogRecord;
 use Override;
 use PHPCensor\Model\Build;
-use PHPCensor\Model\Secret;
 use PHPCensor\Store\BuildStore;
 use PHPCensor\Store\SecretStore;
 
-use function array_keys;
-use function sprintf;
 use function str_replace;
 use function time;
-use function trim;
 
 /**
  * Class BuildDBLogHandler writes the build log to the database.
@@ -26,6 +22,8 @@ use function trim;
  */
 class BuildDBLogHandler extends AbstractProcessingHandler
 {
+    use SanitizeSecretsTrait;
+
     protected string $logValue;
 
     /**
@@ -103,20 +101,10 @@ class BuildDBLogHandler extends AbstractProcessingHandler
         ], $message);
     }
 
-    private function sanitizeSecrets(string $message): string
+    #[Override]
+    protected function getSecretStore(): ?SecretStore
     {
-        $replace = [];
-        $secrets = $this->secretStore->getAll();
-        /** @var Secret $secret */
-        foreach ($secrets['items'] as $secret) {
-            $value = $secret->getValue();
-            $name = '%' . sprintf('SECRET:%s', $secret->getName()) . '%';
-            if (trim($value)) {
-                $replace[$name] = $secret->getValue();
-            }
-        }
-
-        return str_replace($replace, array_keys($replace), $message);
+        return $this->secretStore;
     }
 
     /**

@@ -10,6 +10,7 @@ use Override;
 use PHPCensor\Common\Application\ConfigurationInterface;
 use PHPCensor\DatabaseManager;
 use PHPCensor\Logging\OutputLogHandler;
+use PHPCensor\Store\SecretStore;
 use PHPCensor\StoreRegistry;
 use Psr\Log\LoggerInterface;
 use Psr\Log\LogLevel;
@@ -55,8 +56,15 @@ abstract class Command extends BaseCommand
             }
 
             if (!$output->isQuiet()) {
+                // Without database settings there is no secret to mask (e.g. "php-censor:install"),
+                // and reading the secret store would fail from within the log handler.
+                /** @var SecretStore|null $secretStore */
+                $secretStore = $this->configuration->get('php-censor.database', [])
+                    ? $this->storeRegistry->get('Secret')
+                    : null;
+
                 $this->logger->pushHandler(
-                    new OutputLogHandler($output, $level)
+                    new OutputLogHandler($output, $secretStore, $level)
                 );
             }
         }
