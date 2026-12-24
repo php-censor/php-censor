@@ -23,13 +23,14 @@ use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Yaml\Parser as YamlParser;
 use Throwable;
 
+use function array_filter;
 use function array_replace_recursive;
+use function array_values;
 use function bccomp;
 use function bcsub;
 use function chmod;
 use function escapeshellarg;
 use function exec;
-use function file_exists;
 use function file_get_contents;
 use function file_put_contents;
 use function is_array;
@@ -74,6 +75,14 @@ class Build extends BaseBuild
         self::SOURCE_WEBHOOK_PULL_REQUEST_UPDATED,
         self::SOURCE_WEBHOOK_PULL_REQUEST_APPROVED,
         self::SOURCE_WEBHOOK_PULL_REQUEST_MERGED,
+    ];
+
+    /**
+     * In-repository config files, by priority.
+     */
+    private const array REPOSITORY_CONFIG_FILES = [
+        '.php-censor.yaml',
+        '.php-censor.yml',
     ];
 
     protected array $totalErrorsCount = [];
@@ -248,18 +257,43 @@ class Build extends BaseBuild
         $repositoryConfig = $this->getZeroConfigPlugins();
         $repositoryConfigFrom = '<empty config>';
 
-        if (file_exists($buildPath . '/.php-censor.yml')) {
-            $repositoryConfigFrom = '.php-censor.yml';
-            $repositoryConfig = $yamlParser->parse(
-                file_get_contents($buildPath . '/.php-censor.yml')
+        $repositoryConfigFiles = array_values(array_filter(
+            self::REPOSITORY_CONFIG_FILES,
+            static fn (string $file): bool => is_file($buildPath . '/' . $file)
+        ));
+
+        if (isset($repositoryConfigFiles[1])
+            && realpath($buildPath . '/' . $repositoryConfigFiles[0]) !== realpath($buildPath . '/' . $repositoryConfigFiles[1])
+        ) {
+            $builder->logWarning(sprintf(
+                'Both "%1$s" and "%2$s" exist in the repository: "%1$s" takes precedence.',
+                $repositoryConfigFiles[0],
+                $repositoryConfigFiles[1]
+            ));
+        }
+
+        if ($repositoryConfigFiles) {
+            $parsedConfig = $yamlParser->parse(
+                file_get_contents($buildPath . '/' . $repositoryConfigFiles[0])
             );
+
+            if (is_array($parsedConfig)) {
+                $repositoryConfigFrom = $repositoryConfigFiles[0];
+                $repositoryConfig = $parsedConfig;
+            } else {
+                $builder->logWarning(sprintf(
+                    'In-repository config file "%s" is empty or invalid: the default config is used instead.',
+                    $repositoryConfigFiles[0]
+                ));
+            }
         }
 
         if (isset($repositoryConfig['build_settings']['clone_depth'])) {
-            $builder->logWarning(
+            $builder->logWarning(sprintf(
                 'Option "build_settings.clone_depth" supported only in additional DB project config.' .
-                ' Please move this option to DB config from your in-repository config file (".php-censor.yml").'
-            );
+                ' Please move this option to DB config from your in-repository config file ("%s").',
+                $repositoryConfigFrom
+            ));
         }
 
         if (!$buildConfig) {
@@ -291,7 +325,7 @@ class Build extends BaseBuild
     }
 
     /**
-     * Get an array of plugins to run if there's no .php-censor.yml file.
+     * Get an array of plugins to run if there's no .php-censor.yml (or .php-censor.yaml) file.
      *
      * @return array
      *
