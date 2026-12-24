@@ -35,6 +35,9 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/) a
   default config is now used, with a warning in the build log.
 - Saving the user edit form reset the user's language and "items per page" preferences to the defaults.
 - PHP 8.6 deprecation in `Model`: `is_a()` called with a string.
+- **[Mage3]** The Mage log was never shown in the build log, because of a type error.
+- **[Mage3]** An absolute `log_dir` was resolved from the build directory. **A `log_dir` starting with `/` is now an
+  absolute path**: remove the leading `/` if it is relative to the build directory.
 
 ### Removed
 
