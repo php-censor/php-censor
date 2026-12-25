@@ -17,10 +17,12 @@ use function array_map;
 use function end;
 use function explode;
 use function file_get_contents;
+use function implode;
 use function is_dir;
 use function preg_match;
 use function scandir;
 use function sort;
+use function str_starts_with;
 use function trim;
 
 /**
@@ -67,7 +69,7 @@ class Mage3 extends Plugin
 
         try {
             $this->builder->log('########## MAGE LOG BEGIN ##########');
-            $this->builder->log($this->getMageLog());
+            $this->builder->log(implode("\n", $this->getMageLog()));
             $this->builder->log('########## MAGE LOG END ##########');
         } catch (Throwable $e) {
             $this->builder->logFailure($e->getMessage());
@@ -87,7 +89,13 @@ class Mage3 extends Plugin
      */
     protected function getMageLog()
     {
-        $logsDir = $this->build->getBuildPath() . (!empty($this->mageLogDir) ? '/' . $this->mageLogDir : '');
+        $logsDir = $this->build->getBuildPath();
+        if (!empty($this->mageLogDir)) {
+            $logsDir = str_starts_with($this->mageLogDir, '/')
+                ? $this->mageLogDir
+                : $logsDir . '/' . $this->mageLogDir;
+        }
+
         if (!is_dir($logsDir)) {
             throw new RuntimeException('Log directory not found');
         }
