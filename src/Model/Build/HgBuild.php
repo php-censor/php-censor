@@ -78,11 +78,16 @@ class HgBuild extends Build
      */
     protected function cloneByHttp(Builder $builder, $cloneTo)
     {
+        // Mercurial scans every argument for --config before it reads the command, so a branch
+        // like "--config=alias.clone=!<shell command>" would be applied as a config option and
+        // its alias would replace the clone command. The branch is passed as the value of
+        // --rev= (consumed as a value, never parsed as an option), and -- ends the option
+        // parsing for the positional arguments:
         return $builder->executeCommand(
-            'hg clone %s %s -r %s',
+            'hg clone --rev=%s -- %s %s',
+            escapeshellarg($this->getBranch()),
             escapeshellarg($this->getCloneUrl()),
-            escapeshellarg($cloneTo),
-            escapeshellarg($this->getBranch())
+            escapeshellarg($cloneTo)
         );
     }
 
@@ -99,12 +104,13 @@ class HgBuild extends Build
 
         try {
             // Not the git/svn wrapper: its StrictHostKeyChecking=no would drop the host key checking hg relies on.
+            // The branch is passed as the value of --rev= and -- ends the option parsing (see cloneByHttp):
             $success = $builder->executeCommand(
-                'hg clone --ssh %s %s %s -r %s',
+                'hg clone --ssh %s --rev=%s -- %s %s',
                 escapeshellarg('ssh -i ' . escapeshellarg($keyFile)),
+                escapeshellarg($this->getBranch()),
                 escapeshellarg($this->getCloneUrl()),
-                escapeshellarg($cloneTo),
-                escapeshellarg($this->getBranch())
+                escapeshellarg($cloneTo)
             );
 
             if ($success) {
@@ -132,7 +138,8 @@ class HgBuild extends Build
 
         // Allow switching to a specific branch:
         if (!empty($commitId)) {
-            $cmd = 'cd %s && hg checkout %s';
+            // --rev= keeps the branch from being parsed as an option or a config alias (see cloneByHttp):
+            $cmd = 'cd %s && hg checkout --rev=%s';
             $success = $builder->executeCommand(
                 $cmd,
                 escapeshellarg($cloneTo),

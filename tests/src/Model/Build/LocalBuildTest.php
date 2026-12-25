@@ -85,4 +85,122 @@ class LocalBuildTest extends TestCase
         $this->assertSame('visible', file_get_contents($buildPath . '/index.php'));
         $this->assertSame('dotfile', file_get_contents($buildPath . '/.hidden'));
     }
+
+    public function testBareRepositoryExtractsTheBranch(): void
+    {
+        $this->requireGit();
+
+        $reference = $this->workDir . '/reference.git';
+        $this->createBareRepository($reference, 'testbranch');
+
+        $buildPath = $this->workDir . '/build-bare';
+
+        $this->createBareBuild($reference)->createWorkingCopy(
+            $this->createExecutingBuilder(),
+            $buildPath . '/'
+        );
+
+        $this->assertFileExists($buildPath . '/index.php');
+        $this->assertSame('visible', file_get_contents($buildPath . '/index.php'));
+    }
+
+    /**
+     * A branch that starts with "-" must not be parsed as an option of git archive: with
+     * "--output=<path>" the archive command opens an arbitrary file for writing and empties it.
+     */
+    public function testBareRepositoryBranchIsNotParsedAsAGitOption(): void
+    {
+        $this->requireGit();
+
+        $reference = $this->workDir . '/reference.git';
+        $this->createBareRepository($reference, 'testbranch');
+
+        $victim = $this->workDir . '/victim.txt';
+        file_put_contents($victim, 'important');
+
+        $build = $this
+            ->getStubBuilder(LocalBuild::class)
+            ->setConstructorArgs([
+                $this->createStub(ConfigurationInterface::class),
+                $this->createStub(StoreRegistry::class),
+                ['branch' => '--output=' . $victim],
+            ])
+            ->onlyMethods(['getProject', 'handleConfig'])
+            ->getStub()
+        ;
+        $project = $this->createStub(Project::class);
+        $project->method('getReference')->willReturn($reference);
+        $build->method('getProject')->willReturn($project);
+        $build->method('handleConfig')->willReturn(true);
+
+        $build->createWorkingCopy(
+            $this->createExecutingBuilder(),
+            $this->workDir . '/build-victim/'
+        );
+
+        $this->assertSame('important', file_get_contents($victim));
+    }
+
+    private function requireGit(): void
+    {
+        if (null === shell_exec('git --version 2>/dev/null')) {
+            $this->markTestSkipped('git is not available.');
+        }
+    }
+
+    private function createBareRepository(string $path, string $branch): void
+    {
+        $work = $path . '-work';
+        mkdir($work, 0o777, true);
+        file_put_contents($work . '/index.php', 'visible');
+
+        foreach ([
+            sprintf('git init -q %s 2>/dev/null', escapeshellarg($work)),
+            sprintf('git -C %s add -A 2>/dev/null', escapeshellarg($work)),
+            sprintf(
+                'git -C %s -c user.email=test@example.com -c user.name=test commit -q -m init 2>/dev/null',
+                escapeshellarg($work)
+            ),
+            sprintf('git -C %s branch -M %s 2>/dev/null', escapeshellarg($work), escapeshellarg($branch)),
+            sprintf('git clone -q --bare %s %s 2>/dev/null', escapeshellarg($work), escapeshellarg($path)),
+        ] as $command) {
+            shell_exec($command);
+        }
+    }
+
+    private function createBareBuild(string $reference): LocalBuild
+    {
+        $project = $this->createStub(Project::class);
+        $project->method('getReference')->willReturn($reference);
+
+        $build = $this
+            ->getStubBuilder(LocalBuild::class)
+            ->setConstructorArgs([
+                $this->createStub(ConfigurationInterface::class),
+                $this->createStub(StoreRegistry::class),
+                ['branch' => 'testbranch'],
+            ])
+            ->onlyMethods(['getProject', 'handleConfig'])
+            ->getStub()
+        ;
+        $build->method('getProject')->willReturn($project);
+        $build->method('handleConfig')->willReturn(true);
+
+        return $build;
+    }
+
+    private function createExecutingBuilder(): Builder
+    {
+        $builder = $this->createStub(Builder::class);
+        $builder
+            ->method('executeCommand')
+            ->willReturnCallback(static function (string $command, string ...$arguments): bool {
+                shell_exec(vsprintf($command, $arguments));
+
+                return true;
+            })
+        ;
+
+        return $builder;
+    }
 }

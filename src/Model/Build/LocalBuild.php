@@ -86,7 +86,10 @@ class LocalBuild extends TypedBuild
 
         // If it is indeed a bare repository, then extract it into our build path:
         if ($gitConfig['core']['bare']) {
-            $cmd = 'mkdir %2$s; git --git-dir=%1$s archive %3$s | tar -x -C %2$s';
+            // --end-of-options keeps the branch from being parsed as an option of git archive
+            // (for example, --output=<path> would open an arbitrary file for writing);
+            // it requires Git 2.24 or newer:
+            $cmd = 'mkdir %2$s; git --git-dir=%1$s archive --end-of-options %3$s | tar -x -C %2$s';
             $builder->executeCommand(
                 $cmd,
                 escapeshellarg($reference),

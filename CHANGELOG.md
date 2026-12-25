@@ -38,6 +38,11 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/) a
 - **[Mage3]** The Mage log was never shown in the build log, because of a type error.
 - **[Mage3]** An absolute `log_dir` was resolved from the build directory. **A `log_dir` starting with `/` is now an
   absolute path**: remove the leading `/` if it is relative to the build directory.
+- Option injection in the version control commands run by the worker: a branch, a tag or a commit ID that starts
+  with "-" was read as an option (for Mercurial, `--config=alias.clone=!<command>` replaced the clone command with
+  a shell command; for a local project with a bare repository, `git archive --output=<path>` emptied an arbitrary
+  file). The branch is now passed to `hg` as the value of `--rev=`, `git archive` is called with
+  `--end-of-options` (Git 2.24 or newer), and such values are rejected when a build is created.
 
 ### Removed
 

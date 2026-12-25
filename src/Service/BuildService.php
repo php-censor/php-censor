@@ -13,6 +13,7 @@ use Pheanstalk\Pheanstalk;
 use Pheanstalk\Values\TubeName;
 use PHPCensor\BuildFactory;
 use PHPCensor\Common\Application\ConfigurationInterface;
+use PHPCensor\Common\Exception\InvalidArgumentException;
 use PHPCensor\Environment\EnvResolutionException;
 use PHPCensor\Environment\EnvVarResolver;
 use PHPCensor\Exception\HttpException;
@@ -38,6 +39,7 @@ use function is_array;
 use function is_link;
 use function json_encode;
 use function sprintf;
+use function str_starts_with;
 
 /**
  * The build service handles the creation, duplication and deletion of builds.
@@ -70,6 +72,22 @@ class BuildService
         ?int $userId = null,
         ?array $extra = null,
     ): Build {
+        // The commit ID, the branch and the tag end up in the version control commands run by the
+        // worker (hg clone, hg checkout, git archive, ...). A value that starts with "-" would be
+        // read as an option there (Mercurial scans every argument for --config, git archive accepts
+        // --output=<path>), so such values are rejected upfront:
+        if (str_starts_with($commitId, '-')) {
+            throw new InvalidArgumentException('The commit ID must not start with "-".');
+        }
+
+        if (null !== $branch && str_starts_with($branch, '-')) {
+            throw new InvalidArgumentException('The branch must not start with "-".');
+        }
+
+        if (null !== $tag && str_starts_with($tag, '-')) {
+            throw new InvalidArgumentException('The tag must not start with "-".');
+        }
+
         $build = new Build($this->storeRegistry);
         $build->setCreateDate(new DateTime());
         $build->setProjectId($project->getId());

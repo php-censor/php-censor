@@ -9,6 +9,7 @@ use Exception;
 use Override;
 use PHPCensor\BuildFactory;
 use PHPCensor\Common\Application\ConfigurationInterface;
+use PHPCensor\Common\Exception\InvalidArgumentException;
 use PHPCensor\DatabaseManager;
 use PHPCensor\Model\Build;
 use PHPCensor\Model\Project;
@@ -182,6 +183,47 @@ class BuildServiceTest extends TestCase
             'not an email' => ['John Doe'],
             'whitespace' => ['   '],
         ];
+    }
+
+    /**
+     * A commit ID, a branch or a tag that starts with "-" would be read as an option by the
+     * version control commands run by the worker (hg, git, svn), so it must be rejected.
+     */
+    #[DataProvider('provideExecuteCreateBuildRejectsOptionLikeValuesCases')]
+    public function testExecuteCreateBuildRejectsOptionLikeValues(string $commitId, ?string $branch, ?string $tag): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        $this->testedService->createBuild(
+            $this->createProjectForCommitterTest(),
+            null,
+            $commitId,
+            $branch,
+            $tag
+        );
+    }
+
+    public static function provideExecuteCreateBuildRejectsOptionLikeValuesCases(): iterable
+    {
+        yield 'branch with a config alias' => ['123', '--config=alias.clone=!id > /tmp/poc.txt', null];
+        yield 'branch with an option' => ['123', '--end-of-options', null];
+        yield 'tag with an option' => ['123', null, '--output=/tmp/victim.txt'];
+        yield 'commit with an option' => ['--output=/tmp/victim.txt', null, null];
+    }
+
+    public function testExecuteCreateBuildAcceptsValuesThatDoNotStartWithDash(): void
+    {
+        $returnValue = $this->testedService->createBuild(
+            $this->createProjectForCommitterTest(),
+            null,
+            '123abc',
+            'feature/-rc1',
+            'v1.0'
+        );
+
+        $this->assertSame('feature/-rc1', $returnValue->getBranch());
+        $this->assertSame('v1.0', $returnValue->getTag());
+        $this->assertSame('123abc', $returnValue->getCommitId());
     }
 
     private function createProjectForCommitterTest(): Project

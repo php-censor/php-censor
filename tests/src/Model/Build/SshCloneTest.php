@@ -134,8 +134,9 @@ class SshCloneTest extends TestCase
         (fn (Builder $builder) => $this->cloneBySsh($builder, '/tmp/clone'))->call($build, $builder);
 
         // Not the git/svn wrapper (StrictHostKeyChecking=no): hg keeps the host key checking of known_hosts.
+        // The branch is the value of --rev= and -- ends the option parsing (option injection guard):
         $this->assertMatchesRegularExpression(
-            "#^hg clone --ssh 'ssh -i '\\\\''/[^']+/key_[^']+'\\\\''' 'ssh://hg@example.com/repo' '/tmp/clone' -r 'main'$#",
+            "#^hg clone --ssh 'ssh -i '\\\\''/[^']+/key_[^']+'\\\\''' --rev='main' -- 'ssh://hg@example.com/repo' '/tmp/clone'$#",
             (string) $command
         );
         $this->assertStringNotContainsString('StrictHostKeyChecking', (string) $command);
