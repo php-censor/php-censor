@@ -1,7 +1,7 @@
 Plugin Deployer
 ===============
 
-Triggers a deployment of the project to run via [Deployer](http://phpdeployment.org)
+Triggers a deployment of the project to run via [Deployer](https://deployer.org)
 
 Configuration
 -------------
