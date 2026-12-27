@@ -3,6 +3,7 @@ Console commands
 
 * `php-censor:create-admin` - Create an admin user.
 * `php-censor:create-build` - Create a build for a project.
+* `php-censor:periodical-builds` - Create [periodical builds](periodical_builds.md) and add them to the queue.
 * `php-censor:remove-old-builds` - Clean up old builds.
 * `php-censor:install` - Install PHP Censor.
 * `php-censor:rebuild-queue` - Rebuilds the PHP Censor worker queue.
