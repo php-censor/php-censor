@@ -1,7 +1,7 @@
 Plugin Deployer
 ===============
 
-Triggers a deployment of the project to run via [Deployer](https://deployer.org)
+Triggers a deployment of the project to run via [Deployer](https://github.com/REBELinBLUE/deployer)
 
 Configuration
 -------------
