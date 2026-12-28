@@ -70,7 +70,7 @@ use PHPCensor\Helper\SshKey;
                 <p><?= Lang::get('public_key_help'); ?></p>
                 <textarea id="project-ssh-public-key" style="width: 90%; height: 150px;" readonly><?= $this->e($key); ?></textarea>
                 <?php if ($fingerprint = SshKey::getFingerprint($key)): ?>
-                    <p><strong><?= Lang::get('public_key_fingerprint'); ?></strong> <code><?= $this->e($fingerprint); ?></code></p>
+                    <p><strong><?= Lang::get('public_key_fingerprint'); ?></strong> <code class="ssh-key-value"><?= $this->e($fingerprint); ?></code></p>
                 <?php endif; ?>
                 <button type="button" class="btn btn-default btn-sm js-copy-to-clipboard" data-copy-target="#project-ssh-public-key"
                         data-copied-caption="<?= $this->e(Lang::get('copied')); ?>">

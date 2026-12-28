@@ -236,9 +236,9 @@ use PHPCensor\Model\User;
                     </div>
                 </div>
                 <div class="box-body">
-                    <p id="project-ssh-public-key" style="word-break: break-all;"><?= $this->e($project->getSshPublicKey()); ?></p>
+                    <p id="project-ssh-public-key" class="ssh-key-value"><?= $this->e($project->getSshPublicKey()); ?></p>
                     <?php if ($fingerprint = SshKey::getFingerprint($project->getSshPublicKey())): ?>
-                        <p><strong><?= Lang::get('public_key_fingerprint'); ?></strong> <code><?= $this->e($fingerprint); ?></code></p>
+                        <p><strong><?= Lang::get('public_key_fingerprint'); ?></strong> <code class="ssh-key-value"><?= $this->e($fingerprint); ?></code></p>
                     <?php endif; ?>
                     <button type="button" class="btn btn-default btn-sm js-copy-to-clipboard" data-copy-target="#project-ssh-public-key"
                         data-copied-caption="<?= $this->e(Lang::get('copied')); ?>">
