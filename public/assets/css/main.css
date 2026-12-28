@@ -623,6 +623,10 @@ h6,
     word-wrap: break-word;
 }
 
+.ssh-key-value {
+    word-break: break-all;
+}
+
 .btn-group-right {
     float: right;
 }
