@@ -43,6 +43,8 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/) a
   a shell command; for a local project with a bare repository, `git archive --output=<path>` emptied an arbitrary
   file). The branch is now passed to `hg` as the value of `--rev=`, `git archive` is called with
   `--end-of-options` (Git 2.24 or newer), and such values are rejected when a build is created.
+- With several workers, builds of a same project could run at the same time, and a slow one could deploy an old version
+  over a newer one. The builds of a project now run one at a time, in their creation order.
 
 ### Removed
 

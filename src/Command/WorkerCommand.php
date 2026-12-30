@@ -16,6 +16,7 @@ use PHPCensor\DatabaseManager;
 use PHPCensor\Service\BuildService;
 use PHPCensor\StoreRegistry;
 use PHPCensor\Worker\BuildWorker;
+use PHPCensor\Worker\ProjectLock;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -126,6 +127,7 @@ class WorkerCommand extends Command
             $this->logger,
             $this->buildService,
             $this->buildFactory,
+            new ProjectLock(RUNTIME_DIR . 'locks'),
             $config['host'],
             (int) $this->configuration->get('php-censor.queue.port', SocketFactoryInterface::DEFAULT_PORT),
             $config['name'],

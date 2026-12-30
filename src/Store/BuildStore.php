@@ -126,6 +126,27 @@ class BuildStore extends Store
     }
 
     /**
+     * Returns the ID of the oldest pending build of the project created before the given build.
+     *
+     * Reads the "write" connection: the workers rely on it to order the builds, so a replica lag is not acceptable.
+     *
+     * @throws Exception
+     */
+    public function getPreviousPendingBuildId(int $projectId, int $buildId): ?int
+    {
+        $query = 'SELECT MIN({{id}}) FROM {{' . $this->tableName . '}} WHERE {{project_id}} = :project_id AND {{status}} = :status AND {{id}} < :build_id';
+        $stmt = $this->databaseManager->getConnection('write')->prepare($query);
+        $stmt->bindValue(':project_id', $projectId, PDO::PARAM_INT);
+        $stmt->bindValue(':status', Build::STATUS_PENDING, PDO::PARAM_INT);
+        $stmt->bindValue(':build_id', $buildId, PDO::PARAM_INT);
+        $stmt->execute();
+
+        $id = $stmt->fetchColumn();
+
+        return $id ? (int) $id : null;
+    }
+
+    /**
      * Return an array of the latest builds for a given project.
      *
      * @throws Exception

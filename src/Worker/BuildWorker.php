@@ -15,6 +15,7 @@ use Pheanstalk\Values\TubeName;
 use PHPCensor\Builder;
 use PHPCensor\BuildFactory;
 use PHPCensor\Common\Application\ConfigurationInterface;
+use PHPCensor\Common\Exception\RuntimeException;
 use PHPCensor\DatabaseManager;
 use PHPCensor\Logging\BuildDBLogHandler;
 use PHPCensor\Logging\BuildLogger;
@@ -42,6 +43,17 @@ class BuildWorker
     final public const string JOB_TYPE_STOP_FLAG = 'php-censor.stop-flag';
 
     /**
+     * Delay (in seconds) before a postponed build is ready again in the queue.
+     */
+    private const int POSTPONE_DELAY = 5;
+
+    /**
+     * How many times a build is postponed in favor of an older pending build of its project. The older build may have no
+     * job in the queue anymore, so it must not be waited for forever.
+     */
+    private const int MAX_POSTPONES_FOR_OLDER_BUILD = 12;
+
+    /**
      * If this variable changes to false, the worker will stop after the current build.
      */
     private bool $canRun = true;
@@ -55,6 +67,20 @@ class BuildWorker
 
     private int $lastPeriodical = 0;
 
+    /**
+     * Builds postponed by this worker, to log each of them only once.
+     *
+     * @var array<int, true>
+     */
+    private array $postponedBuilds = [];
+
+    /**
+     * Number of times this worker postponed a build in favor of an older one, by build ID.
+     *
+     * @var array<int, int>
+     */
+    private array $postponesForOlderBuild = [];
+
     public function __construct(
         private readonly ConfigurationInterface $configuration,
         private readonly DatabaseManager $databaseManager,
@@ -65,6 +91,7 @@ class BuildWorker
         private readonly LoggerInterface $logger,
         private readonly BuildService $buildService,
         private readonly BuildFactory $buildFactory,
+        private readonly ProjectLock $projectLock,
         string $queueHost,
         int $queuePort,
         /**
@@ -117,14 +144,6 @@ class BuildWorker
                 continue;
             }
 
-            $this->logger->notice(
-                sprintf(
-                    'Received build #%s from the queue tube "%s".',
-                    $jobData['build_id'],
-                    $this->queueTube
-                )
-            );
-
             $build = $this->buildFactory->getBuildById((int) $jobData['build_id']);
             if (!$build) {
                 $this->logger->warning(
@@ -157,54 +176,149 @@ class BuildWorker
                 continue;
             }
 
-            /** @var BuildStore $buildStore */
-            $buildStore = $this->storeRegistry->get('Build');
+            if (!$this->lockProject($build)) {
+                $this->postponeJob($job);
 
-            /** @var SecretStore $secretStore */
-            $secretStore = $this->storeRegistry->get('Secret');
+                continue;
+            }
 
-            // Logging relevant to this build should be stored against the build itself.
-            $buildDbLog = new BuildDBLogHandler($secretStore, $buildStore, $build, Level::Debug);
-            $this->logger->pushHandler($buildDbLog);
-
-            $buildLogger = new BuildLogger($this->logger, $build);
-            $builder = new Builder(
-                $this->configuration,
-                $this->databaseManager,
-                $this->storeRegistry,
-                $build,
-                $buildLogger
+            $this->logger->notice(
+                sprintf(
+                    'Received build #%s from the queue tube "%s".',
+                    $jobData['build_id'],
+                    $this->queueTube
+                )
             );
 
             try {
-                $builder->execute();
-            } catch (Throwable $e) {
-                $builder->getBuildLogger()->log('');
-                $builder->getBuildLogger()->logFailure(
-                    sprintf(
-                        'BUILD FAILED! Exception: %s',
-                        $e->getMessage()
-                    ),
-                    $e
-                );
-
-                $build->setStatusFailed();
-                $build->setFinishDate(new DateTime());
-
-                $buildDbLog->flush();
-
-                $buildStore->save($build);
-
-                $build->sendStatusPostback();
+                $this->executeBuild($build);
             } finally {
-                // After execution we no longer want to record the information back to this specific build so the handler
-                // should be flushed and removed.
-                $buildDbLog->close();
-                $this->logger->popHandler();
-                unset($buildDbLog);
+                $this->projectLock->release();
             }
 
             $this->deleteJob($job);
+        }
+    }
+
+    /**
+     * Locks the project of the build, so that its builds run one at a time and in their creation order: otherwise a slow
+     * worker could deploy an old version over the newer one deployed by another worker.
+     *
+     * @return bool false when the build must be postponed
+     */
+    protected function lockProject(Build $build): bool
+    {
+        $buildId = (int) $build->getId();
+        $projectId = (int) $build->getProjectId();
+
+        try {
+            if (!$this->projectLock->acquire($projectId)) {
+                $this->logPostponedBuild($buildId, sprintf('project #%d is already building', $projectId));
+
+                return false;
+            }
+        } catch (RuntimeException $e) {
+            $this->logger->error(sprintf('Build #%d is postponed: %s', $buildId, $e->getMessage()));
+
+            return false;
+        }
+
+        /** @var BuildStore $buildStore */
+        $buildStore = $this->storeRegistry->get('Build');
+
+        $olderBuildId = $buildStore->getPreviousPendingBuildId($projectId, $buildId);
+        $postpones = $this->postponesForOlderBuild[$buildId] ?? 0;
+        if (null !== $olderBuildId && $postpones < self::MAX_POSTPONES_FOR_OLDER_BUILD) {
+            $this->projectLock->release();
+            $this->postponesForOlderBuild[$buildId] = $postpones + 1;
+            $this->logPostponedBuild($buildId, sprintf('build #%d of the same project is older', $olderBuildId));
+
+            return false;
+        }
+
+        if (null !== $olderBuildId) {
+            $this->logger->warning(
+                sprintf('Build #%d no longer waits for the older build #%d, still pending.', $buildId, $olderBuildId)
+            );
+        }
+
+        unset($this->postponedBuilds[$buildId], $this->postponesForOlderBuild[$buildId]);
+
+        return true;
+    }
+
+    private function logPostponedBuild(int $buildId, string $reason): void
+    {
+        if (isset($this->postponedBuilds[$buildId])) {
+            return;
+        }
+
+        $this->postponedBuilds[$buildId] = true;
+        $this->logger->notice(sprintf('Build #%d is postponed: %s.', $buildId, $reason));
+    }
+
+    /**
+     * Puts the job back in the queue, with its priority, and lets the worker take the builds of other projects.
+     */
+    protected function postponeJob(Job $job): void
+    {
+        try {
+            $this->pheanstalk->release($job, $this->pheanstalk->statsJob($job)->priority, self::POSTPONE_DELAY);
+        } catch (Throwable $e) {
+            $this->logger->warning($e->getMessage());
+
+            // See deleteJob(). The queue makes the job ready again when the connection is closed.
+            $this->subscribed = false;
+        }
+    }
+
+    protected function executeBuild(Build $build): void
+    {
+        /** @var BuildStore $buildStore */
+        $buildStore = $this->storeRegistry->get('Build');
+
+        /** @var SecretStore $secretStore */
+        $secretStore = $this->storeRegistry->get('Secret');
+
+        // Logging relevant to this build should be stored against the build itself.
+        $buildDbLog = new BuildDBLogHandler($secretStore, $buildStore, $build, Level::Debug);
+        $this->logger->pushHandler($buildDbLog);
+
+        $buildLogger = new BuildLogger($this->logger, $build);
+        $builder = new Builder(
+            $this->configuration,
+            $this->databaseManager,
+            $this->storeRegistry,
+            $build,
+            $buildLogger
+        );
+
+        try {
+            $builder->execute();
+        } catch (Throwable $e) {
+            $builder->getBuildLogger()->log('');
+            $builder->getBuildLogger()->logFailure(
+                sprintf(
+                    'BUILD FAILED! Exception: %s',
+                    $e->getMessage()
+                ),
+                $e
+            );
+
+            $build->setStatusFailed();
+            $build->setFinishDate(new DateTime());
+
+            $buildDbLog->flush();
+
+            $buildStore->save($build);
+
+            $build->sendStatusPostback();
+        } finally {
+            // After execution we no longer want to record the information back to this specific build so the handler
+            // should be flushed and removed.
+            $buildDbLog->close();
+            $this->logger->popHandler();
+            unset($buildDbLog);
         }
     }
 
