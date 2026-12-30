@@ -154,6 +154,7 @@ PHP Censor',
                             dados? Se a checkbox não exister marcada, então as configurações do banco de dados serão
                             incorporadas as configurações do arquivo.',
     'allow_public_status' => 'Habilitar página de status pública e imagem para este projeto?',
+    'disable_parallel_builds' => 'Desativar builds paralelos? Os builds deste projeto serão executados um por vez, na ordem de criação (recomendado se fizerem deploy).',
     'archived' => 'Arquivado',
     'archived_menu' => 'Arquivado',
     'save_project' => 'Salvar Projeto',

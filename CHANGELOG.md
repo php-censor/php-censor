@@ -18,6 +18,8 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/) a
 - `.yaml` extension support for the in-repository project config (`.php-censor.yaml`). If both files exist,
   `.php-censor.yaml` takes precedence. **A `.php-censor.yaml` file that was ignored until now becomes the build config**.
 - OpenID Connect authentication provider (`type: openid`). See: [documentaion](docs/en/configuring_application.md). Pull request [#454](https://github.com/php-censor/php-censor/pull/454). Thanks to [@gnomii](https://github.com/gnomii).
+- "Disable parallel builds" project option: with several workers, the builds of the project run one at a time, in their
+  creation order, so a slow build cannot deploy an old version over a newer one. Pull request [#487](https://github.com/php-censor/php-censor/pull/487). Thanks to [@gnomii](https://github.com/gnomii).
 
 ### Changed
 
@@ -43,8 +45,6 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/) a
   a shell command; for a local project with a bare repository, `git archive --output=<path>` emptied an arbitrary
   file). The branch is now passed to `hg` as the value of `--rev=`, `git archive` is called with
   `--end-of-options` (Git 2.24 or newer), and such values are rejected when a build is created.
-- With several workers, builds of a same project could run at the same time, and a slow one could deploy an old version
-  over a newer one. The builds of a project now run one at a time, in their creation order.
 
 ### Removed
 

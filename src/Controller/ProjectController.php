@@ -472,6 +472,7 @@ class ProjectController extends WebController
             'allow_public_status' => (bool) $this->getParam('allow_public_status', false),
             'default_branch' => $defaultBranch ?: Branch::getDefaultBranchName($type),
             'default_branch_only' => (bool) $this->getParam('default_branch_only', false),
+            'disable_parallel_builds' => (bool) $this->getParam('disable_parallel_builds', false),
             'group' => $this->getParam('group_id', null),
             'environments' => $this->getParam('environments', null),
         ];
@@ -558,6 +559,7 @@ class ProjectController extends WebController
             'allow_public_status' => (bool) $this->getParam('allow_public_status', false),
             'archived' => (bool) $this->getParam('archived', false),
             'default_branch_only' => (bool) $this->getParam('default_branch_only', false),
+            'disable_parallel_builds' => (bool) $this->getParam('disable_parallel_builds', false),
             'group' => $this->getParam('group_id', null),
             'environments' => $formValues['environments'] ?? null,
         ];
@@ -715,6 +717,16 @@ class ProjectController extends WebController
         $field = Form\Element\Checkbox::create(
             'allow_public_status',
             Lang::get('allow_public_status'),
+            false
+        );
+        $field->setContainerClass('form-group');
+        $field->setCheckedValue(1);
+        $field->setValue(0);
+        $form->addField($field);
+
+        $field = Form\Element\Checkbox::create(
+            'disable_parallel_builds',
+            Lang::get('disable_parallel_builds'),
             false
         );
         $field->setContainerClass('form-group');

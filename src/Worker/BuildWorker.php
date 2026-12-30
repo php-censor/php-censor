@@ -201,13 +201,18 @@ class BuildWorker
     }
 
     /**
-     * Locks the project of the build, so that its builds run one at a time and in their creation order: otherwise a slow
-     * worker could deploy an old version over the newer one deployed by another worker.
+     * Locks the project of the build when its parallel builds are disabled, so that its builds run one at a time and in
+     * their creation order: otherwise a slow worker could deploy an old version over the newer one deployed by another
+     * worker.
      *
      * @return bool false when the build must be postponed
      */
     protected function lockProject(Build $build): bool
     {
+        if (!$build->getProject()?->getDisableParallelBuilds()) {
+            return true;
+        }
+
         $buildId = (int) $build->getId();
         $projectId = (int) $build->getProjectId();
 

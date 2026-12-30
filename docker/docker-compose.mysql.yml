@@ -89,6 +89,8 @@ services:
         condition: service_started
     volumes:
       - ./artifacts:/var/www/html/public/artifacts
+      # Shared by all the workers (--scale worker=N): see "Disable parallel builds" in the project settings.
+      - worker_locks:/var/www/html/runtime/locks
     networks:
       - php-censor
 
@@ -98,3 +100,4 @@ networks:
 
 volumes:
   mysql_data:
+  worker_locks:

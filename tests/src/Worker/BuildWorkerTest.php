@@ -17,6 +17,7 @@ use Pheanstalk\Values\JobStats;
 use Pheanstalk\Values\TubeName;
 use PHPCensor\BuildFactory;
 use PHPCensor\Model\Build;
+use PHPCensor\Model\Project;
 use PHPCensor\Store\BuildStore;
 use PHPCensor\StoreRegistry;
 use PHPCensor\Worker\BuildWorker;
@@ -92,8 +93,11 @@ class BuildWorkerTest extends TestCase
     /**
      * @param PheanstalkMockInterface $pheanstalk queue which always has the job of the build ready
      */
-    private function createWorker(PheanstalkMockInterface $pheanstalk, ?int $previousPendingBuildId = null): RecordingBuildWorker
-    {
+    private function createWorker(
+        PheanstalkMockInterface $pheanstalk,
+        ?int $previousPendingBuildId = null,
+        bool $disableParallelBuilds = true,
+    ): RecordingBuildWorker {
         $job = new Job(new JobId(1), '{"type":"php-censor.build","build_id":' . self::BUILD_ID . '}');
         $pheanstalk->method('peekReady')->willReturn($job);
         $pheanstalk->method('reserve')->willReturn($job);
@@ -114,7 +118,11 @@ class BuildWorkerTest extends TestCase
             kicks: 0
         ));
 
+        $project = $this->createStub(Project::class);
+        $project->method('getDisableParallelBuilds')->willReturn($disableParallelBuilds);
+
         $build = $this->createStub(Build::class);
+        $build->method('getProject')->willReturn($project);
         $build->method('getId')->willReturn(self::BUILD_ID);
         $build->method('getProjectId')->willReturn(self::PROJECT_ID);
         $build->method('getStatus')->willReturn(Build::STATUS_PENDING);
@@ -169,6 +177,21 @@ class BuildWorkerTest extends TestCase
 
         $this->assertTrue($lockedDuringBuild);
         $this->assertTrue($otherWorkerLock->acquire(self::PROJECT_ID));
+    }
+
+    public function testParallelBuildsAreAllowedByTheProject(): void
+    {
+        // Neither the lock of another worker nor an older pending build postpones the build.
+        $otherWorkerLock = new ProjectLock($this->lockDirectory);
+        $otherWorkerLock->acquire(self::PROJECT_ID);
+
+        $pheanstalk = $this->createMock(PheanstalkMockInterface::class);
+        $pheanstalk->expects($this->never())->method('release');
+
+        $worker = $this->createWorker($pheanstalk, self::BUILD_ID - 1, false);
+        $worker->startWorker();
+
+        $this->assertSame([self::BUILD_ID], $worker->executed);
     }
 
     public function testProjectIsUnlockedWhenTheBuildThrows(): void

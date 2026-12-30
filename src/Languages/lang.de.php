@@ -154,6 +154,7 @@ generiert. Um es zu verwenden, fügen Sie einfach den folgenden Public Key im Ab
     'default_branch_only' => 'Nur den Standard-Branch bauen',
     'overwrite_build_config' => 'Dateikonfiguration im Repository durch Datenbankkonfiguration überschreiben? Wenn das Kontrollkästchen nicht aktiviert ist, wird die Datenbankkonfiguration mit der Dateikonfiguration zusammengeführt.',
     'allow_public_status' => 'Öffentliche Statusseite und -bild für dieses Projekt einschalten?',
+    'disable_parallel_builds' => 'Parallele Builds deaktivieren? Die Builds dieses Projekts werden einzeln in der Reihenfolge ihrer Erstellung ausgeführt (empfohlen, wenn sie deployen).',
     'archived' => 'Archiviert',
     'archived_menu' => 'Archiviert',
     'save_project' => 'Projekt speichern',
