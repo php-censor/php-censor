@@ -9,8 +9,10 @@ use Symfony\Component\Dotenv\Exception\FormatException;
 use Symfony\Component\Dotenv\Exception\PathException;
 
 use function array_key_exists;
+use function explode;
 use function getenv;
 use function is_file;
+use function is_string;
 use function rtrim;
 
 /**
@@ -51,6 +53,32 @@ final class EnvLoader
 
         $dotenv ??= new Dotenv(self::APP_ENV_KEY, self::APP_DEBUG_KEY);
         $dotenv->bootEnv($envPath, self::DEFAULT_APP_ENV, self::TEST_ENVS);
+    }
+
+    /**
+     * Names of the variables that come from the ".env" files, with those Dotenv creates to keep track of them.
+     *
+     * They belong to PHP Censor and must not reach the commands of a build: a Symfony project would take its own
+     * APP_ENV for a value read from a file, and replace it by the one of its ".env".
+     *
+     * @return string[]
+     */
+    public static function getLoadedVariables(): array
+    {
+        $loaded = $_SERVER['SYMFONY_DOTENV_VARS'] ?? $_ENV['SYMFONY_DOTENV_VARS'] ?? null;
+        if (!is_string($loaded)) {
+            return [];
+        }
+
+        $names = ['SYMFONY_DOTENV_VARS', 'SYMFONY_DOTENV_PATH'];
+        foreach ([self::APP_DEBUG_KEY, ...explode(',', $loaded)] as $name) {
+            // Dotenv does not call putenv(): what getenv() returns was set by the system or by the build
+            if ('' !== $name && false === getenv($name)) {
+                $names[] = $name;
+            }
+        }
+
+        return $names;
     }
 
     private static function exportSystemVariables(): void

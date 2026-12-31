@@ -6,6 +6,7 @@ namespace PHPCensor\Helper;
 
 use Override;
 use PHPCensor\Common\Exception\RuntimeException;
+use PHPCensor\Environment\EnvLoader;
 use PHPCensor\Logging\BuildLogger;
 use Symfony\Component\Process\Process;
 
@@ -451,6 +452,11 @@ class CommandExecutor implements CommandExecutorInterface
                 }
                 $env[$keyval[0]] = $keyval[1];
             }
+        }
+
+        // Process adds $_ENV to the given variables: only "false" keeps one of them out
+        foreach (EnvLoader::getLoadedVariables() as $name) {
+            $env[$name] = false;
         }
 
         return $env;

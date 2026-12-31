@@ -43,6 +43,9 @@ automatically from `APP_ENV` (`true` for `dev` and `test`, `false` otherwise).
 If none of `.env`/`.env.dist` exists, nothing is loaded and only real environment variables are used — this is the
 recommended setup for production (`php-fpm`, `Apache`, `systemd`, `Docker`).
 
+The variables loaded from these files are not passed to the commands of the builds. To give a variable to a build, use
+the [Env plugin](plugins/env.md) or a real environment variable of the worker.
+
 Referencing variables in configuration files
 --------------------------------------------
 
