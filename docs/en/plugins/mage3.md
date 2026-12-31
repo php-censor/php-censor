@@ -3,6 +3,8 @@ Plugin Mage v3
 
 Triggers a deployment of the project to run via [Mage v3](https://github.com/andres-montanez/Magallanes) (Magallanes).
 
+**Magallanes is archived and no longer maintained.** Its maintained fork, Hermod, has its own plugin: [hermod](hermod.md).
+
 Configuration
 -------------
 

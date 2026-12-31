@@ -78,6 +78,7 @@ Plugins
 
 * [Mage](plugins/mage.md) - `mage`
 * [Mage v3](plugins/mage3.md) - `mage3`
+* [Hermod](plugins/hermod.md) - `hermod`
 * [Phing](plugins/phing.md) - `phing`
 * [Deployer](plugins/deployer.md) - `deployer`
 * [DeployerOrg](plugins/deployer_org.md) - `deployer_org`
