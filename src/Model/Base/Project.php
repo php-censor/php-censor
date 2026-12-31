@@ -51,6 +51,7 @@ class Project extends Model
         'overwrite_build_config' => 1,
         'allow_public_status' => 0,
         'archived' => 0,
+        'disable_parallel_builds' => 0,
         'group_id' => 1,
         'create_date' => null,
         'user_id' => null,
@@ -59,6 +60,7 @@ class Project extends Model
     protected array $dataTypes = [
         'allow_public_status' => 'boolean',
         'archived' => 'boolean',
+        'disable_parallel_builds' => 'boolean',
         'group_id' => 'integer',
         'default_branch_only' => 'boolean',
         'create_date' => 'datetime',
@@ -210,6 +212,16 @@ class Project extends Model
     public function setArchived(bool $value): bool
     {
         return $this->setDataItem('archived', $value);
+    }
+
+    public function getDisableParallelBuilds(): bool
+    {
+        return $this->getDataItem('disable_parallel_builds');
+    }
+
+    public function setDisableParallelBuilds(bool $value): bool
+    {
+        return $this->setDataItem('disable_parallel_builds', $value);
     }
 
     public function getGroupId(): int

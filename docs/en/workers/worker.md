@@ -8,6 +8,14 @@ creation.
 The worker is the recommended way to run PHP Censor builds. You can run several workers all watching one queue,
 allowing jobs to be run simultaneously without the overhead of polling your database.
 
+With several workers, builds of a same project can also run in parallel. If they deploy the project, a slow worker can
+then deploy an old version over a newer one. To prevent it, check "Disable parallel builds" in the project settings: the
+builds of the project run one at a time, in their creation order, and still in parallel with the builds of the other
+projects. A build whose project is already building goes back to the queue and is tried again a few seconds later.
+
+This option uses lock files in the `runtime/locks` directory, so all the workers must run on the same host and share
+this directory (the provided docker-compose files share it with a volume).
+
 Pre-Requisites
 --------------
 

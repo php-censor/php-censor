@@ -154,6 +154,7 @@ PHP Censor',
         la base de données ? Si la case à cocher n'est pas cochée, la configuration dans la base de données sera
         fusionnée avec celle du fichier.",
     'allow_public_status' => 'Activer la page de statut publique et l\'image pour ce projet&nbsp;?',
+    'disable_parallel_builds' => 'Désactiver les builds en parallèle&nbsp;? Les builds de ce projet seront exécutés un par un, dans leur ordre de création (recommandé s\'ils déploient).',
     'archived' => 'Archivé',
     'archived_menu' => 'Archivé',
     'save_project' => 'Enregistrer le projet',

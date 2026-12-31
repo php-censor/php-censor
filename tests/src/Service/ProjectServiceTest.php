@@ -279,6 +279,7 @@ class ProjectServiceTest extends TestCase
             'overwrite_build_config' => false,
             'archived' => true,
             'default_branch_only' => true,
+            'disable_parallel_builds' => true,
             'build_config' => 'config',
             'default_branch' => 'testbranch',
             'group' => 11,
@@ -300,6 +301,7 @@ class ProjectServiceTest extends TestCase
         $this->assertFalse($returnValue->getOverwriteBuildConfig());
         $this->assertTrue($returnValue->getArchived());
         $this->assertTrue($returnValue->getDefaultBranchOnly());
+        $this->assertTrue($returnValue->getDisableParallelBuilds());
         $this->assertTrue($returnValue->getAllowPublicStatus());
         $this->assertSame(11, $returnValue->getGroupId());
         $this->assertSame([], $returnValue->getEnvironmentsNames());

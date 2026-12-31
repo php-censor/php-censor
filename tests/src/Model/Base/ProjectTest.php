@@ -58,6 +58,7 @@ class ProjectTest extends TestCase
             'overwrite_build_config' => 1,
             'allow_public_status' => 0,
             'archived' => 0,
+            'disable_parallel_builds' => 0,
             'group_id' => 1,
             'create_date' => null,
             'user_id' => null,
@@ -212,6 +213,19 @@ class ProjectTest extends TestCase
         $this->assertTrue($project->getAllowPublicStatus());
 
         $result = $project->setAllowPublicStatus(true);
+        $this->assertFalse($result);
+    }
+
+    public function testDisableParallelBuilds(): void
+    {
+        $project = new Project($this->storeRegistry);
+        $this->assertFalse($project->getDisableParallelBuilds());
+
+        $result = $project->setDisableParallelBuilds(true);
+        $this->assertTrue($result);
+        $this->assertTrue($project->getDisableParallelBuilds());
+
+        $result = $project->setDisableParallelBuilds(true);
         $this->assertFalse($result);
     }
 

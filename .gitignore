@@ -25,6 +25,8 @@
 /runtime/status_cache
 !/runtime/status_cache/.gitkeep
 
+/runtime/locks
+
 /public/artifacts
 !/public/artifacts/.gitkeep
 

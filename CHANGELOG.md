@@ -18,6 +18,8 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/) a
 - `.yaml` extension support for the in-repository project config (`.php-censor.yaml`). If both files exist,
   `.php-censor.yaml` takes precedence. **A `.php-censor.yaml` file that was ignored until now becomes the build config**.
 - OpenID Connect authentication provider (`type: openid`). See: [documentaion](docs/en/configuring_application.md). Pull request [#454](https://github.com/php-censor/php-censor/pull/454). Thanks to [@gnomii](https://github.com/gnomii).
+- "Disable parallel builds" project option: with several workers, the builds of the project run one at a time, in their
+  creation order, so a slow build cannot deploy an old version over a newer one. Pull request [#487](https://github.com/php-censor/php-censor/pull/487). Thanks to [@gnomii](https://github.com/gnomii).
 - **[Hermod]** Deployment plugin for [Hermod](https://github.com/gnomii/hermod), the maintained fork of Magallanes (Mage). See: [documentation](docs/en/plugins/hermod.md).
 
 ### Changed

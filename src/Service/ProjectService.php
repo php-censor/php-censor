@@ -79,6 +79,10 @@ class ProjectService
             $project->setArchived($options['archived']);
         }
 
+        if (array_key_exists('disable_parallel_builds', $options)) {
+            $project->setDisableParallelBuilds($options['disable_parallel_builds']);
+        }
+
         if (array_key_exists('default_branch', $options)) {
             $project->setDefaultBranch($options['default_branch']);
         }

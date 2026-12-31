@@ -22,5 +22,6 @@ runtime/cache/*
 !runtime/cache/.gitkeep
 runtime/status_cache/*
 !runtime/status_cache/.gitkeep
+runtime/locks
 tests
 vendor
