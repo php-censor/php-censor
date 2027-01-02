@@ -134,7 +134,7 @@ class LocalBuildTest extends TestCase
         $build->method('handleConfig')->willReturn(true);
 
         $build->createWorkingCopy(
-            $this->createExecutingBuilder(),
+            $this->createExecutingBuilder(true),
             $this->workDir . '/build-victim/'
         );
 
@@ -189,13 +189,17 @@ class LocalBuildTest extends TestCase
         return $build;
     }
 
-    private function createExecutingBuilder(): Builder
+    private function createExecutingBuilder(bool $discardErrors = false): Builder
     {
         $builder = $this->createStub(Builder::class);
         $builder
             ->method('executeCommand')
-            ->willReturnCallback(static function (string $command, string ...$arguments): bool {
-                shell_exec(vsprintf($command, $arguments));
+            ->willReturnCallback(static function (string $command, string ...$arguments) use ($discardErrors): bool {
+                $cmd = vsprintf($command, $arguments);
+                // The option-injection test runs a command that must fail; its expected stderr
+                // (git's "invalid object name" and tar's "not a tar archive") must not pollute
+                // the test output. The subshell redirect covers the whole pipeline.
+                shell_exec($discardErrors ? '(' . $cmd . ') 2>/dev/null' : $cmd);
 
                 return true;
             })

@@ -67,6 +67,14 @@ class Build extends Model
         'errors_new' => null,
         'test_coverage' => null,
         'test_coverage_previous' => null,
+        'worker_id' => null,
+        'lease_token' => null,
+        'heartbeat_at' => null,
+        'lease_expires_at' => null,
+        'cancel_requested_at' => null,
+        'deleted_at' => null,
+        'process_group_id' => null,
+        'queued_at' => null,
     ];
 
     protected array $dataTypes = [
@@ -83,6 +91,14 @@ class Build extends Model
         'errors_total_previous' => 'integer',
         'errors_new' => 'integer',
         'parent_id' => 'integer',
+        'worker_id' => 'string',
+        'lease_token' => 'string',
+        'heartbeat_at' => 'datetime',
+        'lease_expires_at' => 'datetime',
+        'cancel_requested_at' => 'datetime',
+        'deleted_at' => 'datetime',
+        'process_group_id' => 'integer',
+        'queued_at' => 'datetime',
     ];
 
     protected array $allowedStatuses = [
@@ -430,5 +446,95 @@ class Build extends Model
     public function isDebug(): bool
     {
         return (defined('DEBUG_MODE') && DEBUG_MODE) || $this->getExtra('debug');
+    }
+
+    public function getWorkerId(): ?string
+    {
+        return $this->getDataItem('worker_id');
+    }
+
+    public function setWorkerId(?string $value): bool
+    {
+        return $this->setDataItem('worker_id', $value);
+    }
+
+    public function getLeaseToken(): ?string
+    {
+        return $this->getDataItem('lease_token');
+    }
+
+    public function setLeaseToken(?string $value): bool
+    {
+        return $this->setDataItem('lease_token', $value);
+    }
+
+    public function getHeartbeatAt(): ?DateTime
+    {
+        return $this->getDataItem('heartbeat_at');
+    }
+
+    public function setHeartbeatAt(?DateTime $value): bool
+    {
+        return $this->setDataItem('heartbeat_at', $value);
+    }
+
+    public function getLeaseExpiresAt(): ?DateTime
+    {
+        return $this->getDataItem('lease_expires_at');
+    }
+
+    public function setLeaseExpiresAt(?DateTime $value): bool
+    {
+        return $this->setDataItem('lease_expires_at', $value);
+    }
+
+    public function getCancelRequestedAt(): ?DateTime
+    {
+        return $this->getDataItem('cancel_requested_at');
+    }
+
+    public function setCancelRequestedAt(?DateTime $value): bool
+    {
+        return $this->setDataItem('cancel_requested_at', $value);
+    }
+
+    public function isCancelRequested(): bool
+    {
+        return null !== $this->getCancelRequestedAt();
+    }
+
+    public function getDeletedAt(): ?DateTime
+    {
+        return $this->getDataItem('deleted_at');
+    }
+
+    public function setDeletedAt(?DateTime $value): bool
+    {
+        return $this->setDataItem('deleted_at', $value);
+    }
+
+    public function isDeleted(): bool
+    {
+        return null !== $this->getDeletedAt();
+    }
+
+    public function getProcessGroupId(): ?int
+    {
+        return $this->getDataItem('process_group_id');
+    }
+
+    public function setProcessGroupId(?int $value): bool
+    {
+        return $this->setDataItem('process_group_id', $value);
+    }
+
+    public function getQueuedAt(): ?DateTime
+    {
+        return $this->getDataItem('queued_at');
+    }
+
+    public function setQueuedAt(?DateTime $value): bool
+    {
+        return $this->setDataItem('queued_at', $value);
     }
 }

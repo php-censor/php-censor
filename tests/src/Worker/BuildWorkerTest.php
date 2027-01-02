@@ -6,6 +6,7 @@ namespace Tests\PHPCensor\Worker;
 
 use Closure;
 use Exception;
+use Monolog\Logger;
 use Override;
 use Pheanstalk\Contract\PheanstalkManagerInterface;
 use Pheanstalk\Contract\PheanstalkPublisherInterface;
@@ -15,11 +16,19 @@ use Pheanstalk\Values\JobId;
 use Pheanstalk\Values\JobState;
 use Pheanstalk\Values\JobStats;
 use Pheanstalk\Values\TubeName;
+use PHPCensor\Builder;
 use PHPCensor\BuildFactory;
+use PHPCensor\Common\Application\ConfigurationInterface;
+use PHPCensor\DatabaseManager;
 use PHPCensor\Model\Build;
 use PHPCensor\Model\Project;
+use PHPCensor\Service\BuildRecoveryService;
+use PHPCensor\Service\BuildService;
 use PHPCensor\Store\BuildStore;
+use PHPCensor\Store\EnvironmentStore;
+use PHPCensor\Store\SecretStore;
 use PHPCensor\StoreRegistry;
+use PHPCensor\Worker\BuildLease;
 use PHPCensor\Worker\BuildWorker;
 use PHPCensor\Worker\ProjectLock;
 use PHPUnit\Framework\TestCase;
@@ -56,7 +65,7 @@ class RecordingBuildWorker extends BuildWorker
     public ?Closure $onExecute = null;
 
     #[Override]
-    protected function executeBuild(Build $build): void
+    protected function executeBuild(Build $build, Builder $builder, BuildLease $lease): void
     {
         $this->executed[] = $build->getId();
         $this->stopWorker();
@@ -100,7 +109,7 @@ class BuildWorkerTest extends TestCase
     ): RecordingBuildWorker {
         $job = new Job(new JobId(1), '{"type":"php-censor.build","build_id":' . self::BUILD_ID . '}');
         $pheanstalk->method('peekReady')->willReturn($job);
-        $pheanstalk->method('reserve')->willReturn($job);
+        $pheanstalk->method('reserveWithTimeout')->willReturn($job);
         $pheanstalk->method('statsJob')->willReturn(new JobStats(
             id: new JobId(1),
             tube: new TubeName('test'),
@@ -129,24 +138,67 @@ class BuildWorkerTest extends TestCase
 
         $buildFactory = $this->createStub(BuildFactory::class);
         $buildFactory->method('getBuildById')->willReturn($build);
+        $buildFactory->method('getBuild')->willReturn($build);
 
         $buildStore = $this->createStub(BuildStore::class);
         $buildStore->method('getPreviousPendingBuildId')->willReturn($previousPendingBuildId);
+        $buildStore->method('claimBuild')->willReturn($build);
+
+        $secretStore = $this->createStub(SecretStore::class);
+        $secretStore->method('getAll')->willReturn(['items' => [], 'count' => 0]);
+
+        $environmentStore = $this->createStub(EnvironmentStore::class);
 
         $storeRegistry = $this->createStub(StoreRegistry::class);
-        $storeRegistry->method('get')->willReturn($buildStore);
+        $storeRegistry->method('get')->willReturnCallback(static function (string $name) use ($buildStore, $secretStore, $environmentStore) {
+            return match ($name) {
+                'Build' => $buildStore,
+                'Secret' => $secretStore,
+                'Environment' => $environmentStore,
+                default => null,
+            };
+        });
 
         $worker = new ReflectionClass(RecordingBuildWorker::class)->newInstanceWithoutConstructor();
         $projectLock = new ProjectLock($this->lockDirectory);
 
-        (function () use ($pheanstalk, $buildFactory, $storeRegistry, $projectLock): void {
+        $configuration = $this->createStub(ConfigurationInterface::class);
+        $configuration->method('get')->willReturn(120);
+
+        $databaseManager = $this->createStub(DatabaseManager::class);
+
+        $buildService = $this->createStub(BuildService::class);
+
+        $recoveryService = $this->createStub(BuildRecoveryService::class);
+        $recoveryService->method('recover')->willReturn(0);
+
+        (function () use (
+            $pheanstalk,
+            $buildFactory,
+            $storeRegistry,
+            $projectLock,
+            $configuration,
+            $databaseManager,
+            $buildService,
+            $recoveryService
+        ): void {
             $this->pheanstalk = $pheanstalk;
             $this->buildFactory = $buildFactory;
             $this->storeRegistry = $storeRegistry;
             $this->projectLock = $projectLock;
-            $this->logger = new NullLogger();
+            $this->logger = new Logger('test');
             $this->queueTube = 'test';
             $this->canPeriodicalWork = false;
+            $this->configuration = $configuration;
+            $this->databaseManager = $databaseManager;
+            $this->buildService = $buildService;
+            $this->workerId = 'test-worker';
+            $this->hostname = 'test-host';
+            $this->leaseSeconds = 120;
+            $this->recoveryInterval = 30;
+            $this->reserveTimeout = 5;
+            $this->lastRecovery = 0;
+            $this->recoveryService = $recoveryService;
         })->bindTo($worker, BuildWorker::class)();
 
         return $worker;
