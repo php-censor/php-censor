@@ -94,6 +94,14 @@ class BuildTest extends TestCase
             'errors_new' => null,
             'test_coverage' => null,
             'test_coverage_previous' => null,
+            'worker_id' => null,
+            'lease_token' => null,
+            'heartbeat_at' => null,
+            'lease_expires_at' => null,
+            'cancel_requested_at' => null,
+            'deleted_at' => null,
+            'process_group_id' => null,
+            'queued_at' => null,
         ], $build->getDataArray());
 
         try {

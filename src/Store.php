@@ -96,8 +96,12 @@ abstract class Store
             $key = $this->fieldCheck($key);
 
             if (!is_array($value)) {
-                $params[] = $value;
-                $wheres[] = $key . ' = ?';
+                if (null === $value) {
+                    $wheres[] = $key . ' IS NULL';
+                } else {
+                    $params[] = $value;
+                    $wheres[] = $key . ' = ?';
+                }
             }
         }
 
