@@ -6,11 +6,28 @@ namespace Tests\PHPCensor\Helper;
 
 use Exception;
 use Override;
+use PHPCensor\Environment\EnvLoader;
 use PHPCensor\Helper\CommandExecutor;
 use PHPCensor\Logging\BuildLogger;
 use PHPUnit\Framework\TestCase;
 use Prophecy\PhpUnit\ProphecyTrait;
 use Symfony\Component\Process\Exception\ProcessTimedOutException;
+
+use function array_combine;
+use function array_filter;
+use function array_map;
+use function array_values;
+use function explode;
+use function file_put_contents;
+use function getenv;
+use function in_array;
+use function mkdir;
+use function putenv;
+use function rmdir;
+use function sort;
+use function sys_get_temp_dir;
+use function uniqid;
+use function unlink;
 
 /**
  * @internal
@@ -61,6 +78,64 @@ class CommandExecutorTest extends TestCase
         $returnValue = $this->testedExecutor->executeCommand(['eerfdcvcho "%s" > /dev/null 2>&1', 'Hello World']);
 
         $this->assertFalse($returnValue);
+    }
+
+    public function testCommandsDoNotInheritTheEnvFilesOfPhpCensor(): void
+    {
+        $directory = sys_get_temp_dir() . '/php-censor-env-' . uniqid();
+        mkdir($directory);
+        file_put_contents(
+            $directory . '/.env',
+            "PHPC_TEST_SECRET=secret\nPHPC_TEST_SYSTEM=file\nPHPC_TEST_PLUGIN=file\n"
+        );
+
+        $names = [
+            'PHPC_TEST_SECRET',
+            'PHPC_TEST_SYSTEM',
+            'PHPC_TEST_PLUGIN',
+            'APP_ENV',
+            'APP_DEBUG',
+            'SYMFONY_DOTENV_VARS',
+            'SYMFONY_DOTENV_PATH',
+        ];
+        $env = $_ENV;
+        $server = $_SERVER;
+        $system = array_combine($names, array_map(getenv(...), $names));
+
+        try {
+            foreach ($names as $name) {
+                unset($_ENV[$name], $_SERVER[$name]);
+                putenv($name);
+            }
+            putenv('PHPC_TEST_SYSTEM=system');
+
+            EnvLoader::load($directory);
+            $this->assertSame('secret', $_ENV['PHPC_TEST_SECRET']);
+            $this->assertSame('prod', $_ENV['APP_ENV']);
+            $this->assertArrayHasKey('SYMFONY_DOTENV_VARS', $_ENV);
+
+            // As the "env" plugin does during a build:
+            putenv('PHPC_TEST_PLUGIN=plugin');
+
+            $this->testedExecutor->executeCommand(['env']);
+            $lines = explode(\PHP_EOL, $this->testedExecutor->getLastOutput());
+        } finally {
+            $_ENV = $env;
+            $_SERVER = $server;
+            foreach ($system as $name => $value) {
+                putenv(false === $value ? $name : $name . '=' . $value);
+            }
+            unlink($directory . '/.env');
+            rmdir($directory);
+        }
+
+        $inherited = array_values(array_filter(
+            $lines,
+            static fn (string $line): bool => in_array(explode('=', $line, 2)[0], $names, true)
+        ));
+        sort($inherited);
+
+        $this->assertSame(['PHPC_TEST_PLUGIN=plugin', 'PHPC_TEST_SYSTEM=system'], $inherited);
     }
 
     public function testDefaultTimeouts(): void

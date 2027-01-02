@@ -46,6 +46,9 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/) a
   a shell command; for a local project with a bare repository, `git archive --output=<path>` emptied an arbitrary
   file). The branch is now passed to `hg` as the value of `--rev=`, `git archive` is called with
   `--end-of-options` (Git 2.24 or newer), and such values are rejected when a build is created.
+- The variables of PHP Censor's own `.env` files (database password included) were passed to the commands of the
+  builds. With them, a Symfony project ignored the `APP_ENV` set in a command (`APP_ENV=prod composer install --no-dev`)
+  and used the one of its `.env` file. **A build that relied on these variables must now define them itself**.
 
 ### Removed
 
